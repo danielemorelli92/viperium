@@ -11,15 +11,28 @@ addon.ToolsOverlap = Overlap
 
 -- `module` is a tool of World of Tools, `off` whether it starts off; `theirs` are the
 -- switches that show the same thing as Viperium, `ours` the setting of Viperium. A row
--- without `theirs` turns the whole tool off, and needs a /reload.
+-- without `theirs` turns the whole tool off, and needs a /reload. `also` are switches
+-- that not every version has: they follow the others where they are. `oursAlso` are
+-- settings of Viperium that go with the first one. With `weights` the arrows of its
+-- bags follow the weights of Viperium (ToolsWeights).
 Overlap.rows = {
-    { key = "gear", module = "gear", theirs = { "bagsScoreTip" }, ours = "gainRows" },
+    {
+        key = "gear",
+        module = "gear",
+        theirs = { "bagsScoreTip" },
+        also = { "bagsScoreRoll", "gearBisPanel" },
+        ours = "gainRows",
+        oursAlso = { "gearBeside", "rollHint", "bagMarks" },
+        weights = true,
+    },
     { key = "dungeon", module = "journal", theirs = { "journalBookAuto" }, ours = "dungeonWalk" },
     { key = "professions", module = "profession", theirs = { "professionBeside", "professionLine" } },
     { key = "levelling", module = "journey", off = true },
 }
 -- With it on, World of Tools' arrow says the names of the places Viperium sends.
 local NAMES = "arrowTomTom"
+-- Which weights its bags follow: counts from a /reload.
+local SCALE = "bagsScaleId"
 
 local function rowOf(key)
     for _, row in ipairs(Overlap.rows) do
@@ -66,13 +79,27 @@ local function known(settings, row)
     return true
 end
 
+-- The switches of a row that this version has.
+local function switches(settings, row)
+    local list = {}
+    for _, name in ipairs(row.theirs or {}) do
+        list[#list + 1] = name
+    end
+    for _, name in ipairs(row.also or {}) do
+        if type(settings[name]) == "boolean" then
+            list[#list + 1] = name
+        end
+    end
+    return list
+end
+
 local function theirsOn(settings, row)
     if not running(settings, row) then
         return false
     elseif not row.theirs then
         return true
     end
-    for _, name in ipairs(row.theirs) do
+    for _, name in ipairs(switches(settings, row)) do
         if settings[name] then
             return true
         end
@@ -127,6 +154,34 @@ function Overlap.attach(core)
             note(scope, row.module, running(settings, row))
         end
         note(scope, NAMES, namesOn(settings))
+        note(scope, SCALE, addon.ToolsWeights.chosen(core))
+        Overlap.weigh(core)
+    end
+end
+
+--- The weights of its bags follow the choice made for the gear: ours while Viperium is
+--- kept, those of before after it. The choice may be of the account and the weights are
+--- of each character, so it is called at the start and at the logout too.
+function Overlap.weigh(core)
+    local Weights = addon.ToolsWeights
+    local settings, scope = theirSettings(core)
+    local own = settings and Weights.chosen(core)
+    if own == nil then
+        return
+    end
+    local saved, row = before(core, scope), rowOf("gear")
+    local ours = saved ~= nil and saved.gear ~= nil and not theirsOn(settings, row)
+    local past = core.settings.toolsScales
+    past = type(past) == "table" and past or {}
+    local previous = past[core.character]
+    if ours and previous ~= nil then
+        Weights.renew(core)
+    elseif ours and Weights.give(core) then
+        past[core.character] = own
+        core.settings.toolsScales = past
+    elseif not ours and previous ~= nil then
+        Weights.take(core, previous)
+        past[core.character] = nil
     end
 end
 
@@ -167,10 +222,14 @@ local function remember(core, settings, scope, row)
     local tool, kept = toolOf(settings, row.module), { theirs = {} }
     -- False is kept apart from "never said".
     kept.enabled = tool and tool.enabled
-    for _, name in ipairs(row.theirs or {}) do
+    for _, name in ipairs(switches(settings, row)) do
         kept.theirs[name] = settings[name]
     end
     kept.ours = row.ours and core.settings[row.ours]
+    kept.oursAlso = {}
+    for _, name in ipairs(row.oursAlso or {}) do
+        kept.oursAlso[name] = core.settings[name]
+    end
     saved[row.key] = kept
 end
 
@@ -199,11 +258,17 @@ function Overlap.choose(core, key, side)
     if not row.theirs or theirs and not running(settings, row) then
         setTool(settings, row.module, theirs)
     end
-    for _, name in ipairs(row.theirs or {}) do
+    for _, name in ipairs(switches(settings, row)) do
         settings[name] = theirs
     end
     if row.ours then
         core.settings[row.ours] = not theirs
+    end
+    for _, name in ipairs(row.oursAlso or {}) do
+        core.settings[name] = not theirs
+    end
+    if row.weights then
+        Overlap.weigh(core)
     end
     return true
 end
@@ -228,8 +293,20 @@ function Overlap.undo(core, key)
     if row.ours then
         core.settings[row.ours] = kept.ours
     end
+    for _, name in ipairs(type(kept.oursAlso) == "table" and row.oursAlso or {}) do
+        core.settings[name] = kept.oursAlso[name]
+    end
     saved[key] = nil
+    if row.weights then
+        Overlap.weigh(core)
+    end
     return true
+end
+
+--- Whether World of Tools shows something of its own now: a switch of Gear+.
+function Overlap.opens(core, name)
+    local settings = theirSettings(core)
+    return settings ~= nil and settings[name] == true and running(settings, rowOf("gear"))
 end
 
 --- Whether World of Tools' arrow says the names of the places of Viperium: nil where it
@@ -269,6 +346,6 @@ function Overlap.waiting(core)
             return true
         end
     end
-    local named = namesOn(settings)
-    return note(scope, NAMES, named) ~= named
+    local named, scale = namesOn(settings), addon.ToolsWeights.chosen(core)
+    return note(scope, NAMES, named) ~= named or note(scope, SCALE, scale) ~= scale
 end

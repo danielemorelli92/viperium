@@ -278,6 +278,8 @@ SIGNS = {
         poly("g", (32, 7), (56, 29), (56, 39), (32, 19), (8, 39), (8, 29)),
         poly("g", (32, 28), (56, 50), (56, 60), (32, 40), (8, 60), (8, 50)),
     ],
+    # On an item that is better than the worn one, over its picture.
+    "better": [poly("g", (32, 4), (59, 33), (44, 33), (44, 60), (20, 60), (20, 33), (5, 33))],
     # A bare quest mark: the lozenge around it fills up at 14 units.
     "quest": [path("g", "M22 4H42L37 40H27Z"), gem("g", 32, 53, 9, 9)],
 }
@@ -299,7 +301,7 @@ TINTED = [
     "groups", "competitions", "tournaments", "notifications", "publicCopies", "diagnostics", "administration",
     "options", "close", "quest", "dungeon", "help", "left", "right", "treasury", "down",
     "diamond", "crest", "check", "search", "dot", "ring", "guild", "discoveries",
-    "classGuide",
+    "classGuide", "better",
 ]
 
 # The tinted set is read as light: white is opaque and black is cut out.

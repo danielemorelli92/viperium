@@ -242,6 +242,22 @@ function Theme.setItemSlot(slot, id, link)
     return color
 end
 
+--- The green arrow of a piece better than the worn one, in the corner of its
+--- picture. It takes no click. Created outside the client's windows, like all that
+--- goes in them, by who calls it.
+function Theme.betterMark(parent, size)
+    local mark = CreateFrame("Frame", nil, parent)
+    mark:SetSize(size, size)
+    -- The dark edge keeps it apart from any picture.
+    local under = Theme.icon(mark, "better", size, hex("#08130D"))
+    under:SetPoint("CENTER")
+    under:SetDrawLayer("ARTWORK", 0)
+    mark.icon = Theme.icon(mark, "better", size - 4, colors.successText)
+    mark.icon:SetPoint("CENTER")
+    mark.icon:SetDrawLayer("ARTWORK", 1)
+    return mark
+end
+
 -- Members ------------------------------------------------------------------
 
 Theme.classColors = {

@@ -754,6 +754,7 @@ LootDesk.lua
 RecruitCard.lua
 RecruitHud.lua
 Pointer.lua
+ToolsWeights.lua
 ToolsOverlap.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
@@ -764,6 +765,10 @@ DungeonShare.lua
 DungeonShareCard.lua
 WishCard.lua
 GainTooltip.lua
+GearBeside.lua
+GearBesideView.lua
+RollHint.lua
+BagMarks.lua
 MakersTooltip.lua
 WishCapture.lua
 GatheringMapView.lua

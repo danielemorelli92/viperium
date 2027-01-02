@@ -185,8 +185,16 @@ local function run(id)
             lootStrip = stage.ui.lootDesk.roll.strip,
             masterLoot = stage.ui.lootDesk.strip,
             wheel = runtime.GamepadWheel.frame,
+            beside = stage.ui.gearBeside and stage.ui.gearBeside.panel,
+            rollHint = stage.ui.rollHint and stage.ui.rollHint.panel,
         }) do
             seen[name] = seen[name] or frame:IsShown()
+        end
+        if id == "gearBeside" and stage.ui.gearBeside and stage.ui.gearBeside.panel:IsShown() then
+            local button = stage.ui.gearBeside.rows[1].wear
+            if button:IsVisible() and button:IsEnabled() then
+                button:Click()
+            end
         end
         if id:find("^loot") then
             -- Everything a member can press while the loot is given.
@@ -256,6 +264,8 @@ local wanted = {
     groupSearch = { "alert", "search" },
     outsideSearch = { "search" },
     gathering = { "gathering" },
+    gearBeside = { "beside" },
+    rollHint = { "rollHint" },
     wishSaved = { "wish" },
     wishFull = { "wishFull" },
     guildLink = { "link" },

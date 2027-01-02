@@ -544,6 +544,14 @@ L.rehearsalCases = {
         "Davanti a un Raid con un altro gruppo",
         "Il riquadro che avvisa prima di entrare in un Raid con chi non è della gilda, se in settimana lo stesso Raid è in calendario. «Ho capito» lo chiude, «Vedi l’evento» apre la pagina.",
     },
+    gearBeside = {
+        "Il tuo equipaggiamento accanto al personaggio",
+        "Il pannello che si apre con la finestra del personaggio, qui da solo. Premi «Indossa»: il primo pezzo sparisce dall’elenco, uno resta perché il gioco non risponde.",
+    },
+    rollHint = {
+        "Il consiglio quando si tira il dado",
+        "Due pezzi: uno per te, uno che serve di più a un gildano. Nel gioco la riga è sotto la finestra del dado e non ha pulsanti.",
+    },
     dungeonShare = {
         "Missioni da condividere nel dungeon",
         "Sei a Maraudon con due compagni a cui mancano missioni che hai tu. «Condividi» qui non invia nulla.",
@@ -566,7 +574,7 @@ L.rehearsalCases = {
     },
     pointer = {
         "Freccia verso un posto",
-        "Compare il riquadro con la freccia che apri dai pulsanti Mappa. Girati e cammina: la freccia segue il punto, 120 iarde a nord. Dopo dieci secondi il posto è lontano: la freccia porta allo zeppelin da prendere.",
+        "Compare la freccia che apri dai pulsanti Mappa. Girati e cammina: segue il punto, 120 iarde a nord. Dopo dieci secondi il posto è lontano: porta allo zeppelin da prendere. Con il mouse sopra leggi la destinazione, con il clic destro la togli.",
     },
     dungeon = {
         "Dungeon per il tuo livello",

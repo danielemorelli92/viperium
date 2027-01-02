@@ -155,3 +155,35 @@ test("its arrow says the names of our places when the player asks, from a reload
     equal(Overlap.named(core), nil)
     equal(choices(core), "professions=worldOfTools")
 end)
+
+test("the panel beside the character, the roll and the bags go with the numbers on the items", function()
+    local core, settings = client(function(_, settings)
+        settings.bagsScoreRoll, settings.gearBisPanel = true, true
+    end)
+    equal(Overlap.opens(core, "gearBisPanel"), true)
+    equal(Overlap.opens(core, "gearOther"), false)
+    Overlap.choose(core, "gear", "viperium")
+    equal(settings.bagsScoreRoll, false)
+    equal(settings.gearBisPanel, false)
+    equal(Overlap.opens(core, "gearBisPanel"), false)
+    for _, name in ipairs({ "gainRows", "gearBeside", "rollHint", "bagMarks" }) do
+        equal(core.settings[name], true, name)
+    end
+    Overlap.choose(core, "gear", "worldOfTools")
+    equal(settings.gearBisPanel, true)
+    equal(core.settings.gearBeside, false)
+    Overlap.undo(core, "gear")
+    equal(settings.bagsScoreRoll, true)
+    equal(settings.gearBisPanel, true)
+    for _, name in ipairs({ "gainRows", "gearBeside", "rollHint", "bagMarks" }) do
+        equal(core.settings[name], nil, name)
+    end
+end)
+
+test("a version without the panel has nothing written in its place", function()
+    local core, settings = client()
+    equal(Overlap.opens(core, "gearBisPanel"), false)
+    Overlap.choose(core, "gear", "viperium")
+    equal(settings.gearBisPanel, nil)
+    equal(settings.bagsScoreRoll, nil)
+end)

@@ -2894,3 +2894,25 @@ Owner, at 290 in Leatherworking, an hour after Winter Veil: the merchant the gui
 - **Two numbers for one piece, two windows in a dungeon, two next steps in a profession, two guides that move one arrow**: those are the overlaps. Left alone: what opens only when asked (its journal and lists), what we use when it is there (arrow, map, prices) and the arrows of its bags, where we cannot draw.
 - Never taken away without one of ours: the hints on the loot roll and the panel beside the character stay until Viperium has its own.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Gear+ inside Viperium (owner, 2027-01-02)
+
+Owner: "Gear+ che vorrei integrarlo direttamente nel nostro addon con i nostri pesi"; on the pictures, "Sì, tutto": the panel beside the character, the line under the roll, the sign in the bags, in a trial first. Supersedes the last two points on Gear+ of the section above.
+
+- **No second calculation.** The panel (`GearBeside`), the line (`RollHint`) and the arrows (`BagMarks`) say what Equipaggiamento, Percorso BIS and the item tooltips already say: the same numbers, from the same functions, in slices.
+- **One arrow for each place, not on every better piece**: three better helms would ask for a choice the addon has already made.
+- **The percentage of the panel** is that of the Percorso BIS, from level 60, where there is a list. Before, the panel says only what improves the character now, without a percentage: there is no set to be near to.
+- **The roll says who needs it more, never who should have it**: the gain of the members of the guild in the group is worked out from what they share already. Nothing is sent, and who has no Viperium is not guessed.
+- **Nothing is written on the frames of the client.** Ours are made outside and put beside, or on a button of the bags; only `hooksecurefunc` and `HookScript`. With the joystick they are not made at all (docs/ADDON-RULES.md).
+- **The weights for Backpack+** go in its own list of scales, under the name «Viperium» and the build, and the one chosen before is remembered for each character. Its list holds 20: with no room nothing is added and its arrows stay as they are.
+- **Gear+ is turned off only by a press**, in Opzioni or in the panel, for what overlaps: numbers, roll and panel. The rest of that tool stays. Until the choice the panel of Viperium is only a small button, so the two never stand one on the other.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## A small arrow (owner, 2027-01-02)
+
+Owner, on the picture of the arrow in its box: "facciamo qualcosa di poco invasivo tipo quella di world of tools".
+
+- **No ground, no cross, two short lines** with an outline, so they read on any land. What to take first takes the place of the destination, which is in the tooltip: it is what one looks for at that moment.
+- **Only the arrow takes the mouse** (`SetHitRectInsets`): around it the clicks go to the game. Without a direction (in flight, on another continent) there is no arrow and the words take it.
+- **A right click takes it away**, and the tooltip says so. With the joystick it is RB, never X, which does not undo.
+- The arrow is the picture Viperium already had. Nothing is taken from World of Tools.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The arrow of Viperium is small**: no box, only the arrow with the distance and the name under it, or what to take first when the place is far. The destination, where one leaves from and what to do there are in its tooltip. Only the arrow takes the mouse: a click opens the map, a right click takes it away, dragging moves it. With the joystick, RB takes it away. Not tried in the game.
+- **Beside the character window, «Il tuo equipaggiamento»**: from level 60 how near the character is to its best set before the Raids, at every level what to put on now from the bags with **Indossa**, the next three pieces from the easiest and a box for each place. Its cross leaves a small button that opens it again.
+- **Under the window of a roll**, one or two lines: what the piece is worth to you, whether it is in your Percorso BIS and the member of the guild in the group who gains more from it.
+- **In the bags of the game**, an arrow on the piece to put on for each place, the same as in Equipaggiamento.
+- **Viperium or Gear+ of World of Tools**: with that addon, Opzioni › «Consigli sui pezzi» keeps one of the two with a press, and «Com'era prima» puts everything back. With Viperium chosen the arrows of Backpack+ follow the weights of Viperium, from the next `/reload`. While both are on, the panel stays closed beside the other and offers the choice. Nothing of World of Tools changes without that press.
+- The three have their own switch in Opzioni. They are not there with the joystick, where nothing may stand in the windows of the game. New files and a changed picture: close and open the game again. Not tried in the game.
+
 ## 3.169.0
 
 - **Specializzazione sbloccata**: when Leatherworking reaches 225, or Blacksmithing and Engineering 200, a notice says that the specialization can be chosen; a click opens it. Once for each character and profession, and never to who already has one or has chosen it. Until it is opened the first time, its chapter and the card of the profession blink. The same with the joystick. New file: close and open the game again. Not tried in the game yet.

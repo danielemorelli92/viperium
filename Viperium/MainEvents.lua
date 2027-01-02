@@ -166,6 +166,9 @@ local handlers = {
             ui.wishCapture:attach()
             ui.questGuide = ui.questGuide or addon.QuestGuideButton.attach(ui)
             addon.ToolsOverlap.attach(core)
+            ui.gearBeside = addon.GearBesideView.attach(ui, ui.gearBeside)
+            ui.rollHint = addon.RollHint.attach(ui, ui.rollHint)
+            ui.bagMarks = addon.BagMarks.attach(ui, ui.bagMarks)
         end
     end,
     PLAYER_LOGOUT = function()
@@ -173,6 +176,8 @@ local handlers = {
             addon.DebugLog.event("logout")
         end
         core.profiles:recordLogout()
+        -- Written before the client saves the settings of the addons.
+        platform:read(addon.ToolsOverlap.weigh, core)
         private:checkpoint(platform:time())
         local record, at = private:record(), platform:serverTime()
         if record and at then

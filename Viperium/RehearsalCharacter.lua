@@ -143,6 +143,111 @@ add("scenes", "gearAtHand", function(stage)
     stage:openPage("upgrades")
 end)
 
+-- What the panel beside the character window reads, from the invented gear.
+local function besideState(stage, gear)
+    local core, total = stage.core, #addon.EquipmentChoices.slots
+    local state =
+        { percent = 88, name = addon.PreRaid.buildName(build), total = total, done = total - #toGet }
+    state.wear, state.next, state.slots = {}, {}, {}
+    local ready, better = {}, {}
+    for index, row in ipairs(gear.bags) do
+        state.wear[index] = { slot = row[1], id = row[2], held = "bags", percent = row[5] }
+        ready[row[1]] = "bags"
+    end
+    for index, row in ipairs(toGet) do
+        local detail = addon.L.equipmentSlots[row[1]]
+        local place = addon.GearBeside.place(core, row[2])
+        state.next[index] = { slot = row[1], id = row[2], detail = detail, place = place, percent = row[5] }
+        better[row[1]] = true
+    end
+    for index, slot in ipairs(addon.EquipmentChoices.slots) do
+        local worn = gear.worn[slot]
+        state.slots[index] = {
+            slot = slot,
+            id = worn and worn.id,
+            link = worn and worn.link,
+            tone = better[slot] and "better" or "best",
+            ready = ready[slot],
+        }
+    end
+    return state
+end
+
+-- The panel beside the character window, alone here: «Indossa» pretends.
+add("notices", "gearBeside", function(stage)
+    local gear = inventGear(stage)
+    local view = addon.GearBesideView.new(stage.core, {
+        page = Rehearsal.unavailable,
+        piece = Rehearsal.unavailable,
+        wear = function(row)
+            pretend(stage, { id = row.id, link = "item:" .. row.id })
+        end,
+        canWear = function()
+            return true
+        end,
+    })
+    view.model = {
+        stamp = function()
+            return { #gear.bags }
+        end,
+        read = function()
+            return besideState(stage, gear)
+        end,
+    }
+    function view.theirs()
+        return false
+    end
+    function view.shut()
+        view.panel:Hide()
+    end
+    stage.ui.gearBeside = view
+    view:present()
+    stage:after(25, function()
+        view.panel:Hide()
+    end)
+end)
+
+-- Two rolls with the line under them: a piece for the player, one that a member of
+-- the guild needs more. The window of the game is an empty box with the piece.
+add("notices", "rollHint", function(stage)
+    local texts = addon.L.rollHint
+    local panel = CreateFrame("Frame", nil, UIParent)
+    panel:SetSize(277, 220)
+    panel:SetPoint("CENTER", 0, 120)
+    local rolls = {
+        { 13340, { you = texts.you:format("+3,1%"), tone = "gain", bis = true, group = texts.nobody } },
+        {
+            13098,
+            {
+                you = texts.less,
+                tone = "less",
+                group = texts.other:format(addon.Widgets.memberName(stage.core.roster.namedMembers[2])),
+                gain = "+5,4%",
+            },
+        },
+    }
+    for index, roll in ipairs(rolls) do
+        local window = CreateFrame("Frame", nil, panel)
+        window:SetSize(277, 67)
+        window:SetPoint("TOP", 0, -(index - 1) * 110)
+        Theme.roundBox(window, Theme.colors.content, Theme.colors.dividerStrong)
+        local slot = Theme.itemSlot(window, 40)
+        slot:SetPoint("LEFT", 12, 0)
+        local color = Theme.setItemSlot(slot, roll[1])
+        local name = Theme.textLine(window, "body", color)
+        name:SetPoint("LEFT", 62, 0)
+        name:SetPoint("RIGHT", -10, 0)
+        name:SetText(addon.Widgets.display(addon.NameCatalog.itemName(stage.core.platform, roll[1]) or ""))
+        local box = addon.RollHint.box(panel)
+        box:SetPoint("TOP", window, "BOTTOM", 0, 2)
+        addon.RollHint.fill(box, roll[2], 261)
+    end
+    stage.ui.rollHint = { panel = panel }
+    stage:after(20, function()
+        panel:Hide()
+    end)
+end)
+
 -- The guide of Thrall's Resolve: two quests behind, one in progress inside a
 -- dungeon, one that comes later.
 add("scenes", "questPiece", function(stage)

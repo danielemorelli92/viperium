@@ -73,6 +73,8 @@ local function slotTexture(core, slot)
     return (type(texture) == "string" or type(texture) == "number") and texture or nil
 end
 
+Board.slotTexture = slotTexture
+
 --- go = { guide(choice), action(choice), dungeon(key), lists(),
 --- current(choice), wear(choice, again) }. `wear` asks the client to put a
 --- piece of the bags on, `again` when a first time did nothing; without it such

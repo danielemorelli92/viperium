@@ -454,6 +454,11 @@ function Rehearsal:hide()
     if ui.wishCard then
         ui.wishCard:hide()
     end
+    for _, name in ipairs({ "gearBeside", "rollHint" }) do
+        if ui[name] and ui[name].panel then
+            ui[name].panel:Hide()
+        end
+    end
     if ui.gatheringMap then
         ui.gatheringMap.frame:Hide()
     end
@@ -584,6 +589,8 @@ function Rehearsal:visible()
         ui.recruitHud and ui.recruitHud.card.frame,
         ui.recruitHud and ui.recruitHud.lineWindow and ui.recruitHud.lineWindow.frame,
         ui.gatheringMap and ui.gatheringMap.frame,
+        ui.gearBeside and ui.gearBeside.panel,
+        ui.rollHint and ui.rollHint.panel,
         ui.linkWindow and ui.linkWindow.frame,
         addon.WhisperWindow.frame,
         addon.GamepadLesson.shown and addon.GamepadLesson.shown.shade,

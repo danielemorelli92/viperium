@@ -74,10 +74,11 @@ function View:addRow(caption, make, hint)
     return line
 end
 
--- A preference of the player, on until it is switched off.
-local function addPreference(self, setting, caption, hint, changed)
+-- A preference of the player, on until it is switched off. `mouse` is for what is not
+-- there with the joystick.
+local function addPreference(self, setting, caption, hint, changed, mouse)
     local toggle
-    self:addRow(caption, function(line)
+    local row = self:addRow(caption, function(line)
         toggle = Theme.toggle(line, function(checked)
             self.core.settings[setting] = checked and true or false
             if changed then
@@ -86,7 +87,7 @@ local function addPreference(self, setting, caption, hint, changed)
         end)
         return toggle
     end, hint)
-    self.preferences[#self.preferences + 1] = { setting = setting, toggle = toggle }
+    self.preferences[#self.preferences + 1] = { setting = setting, toggle = toggle, row = row, mouse = mouse }
     return toggle
 end
 
@@ -186,6 +187,69 @@ local function addWindowRows(self)
     end)
 end
 
+-- The gear beside the windows of the game, and which addon says it where World of Tools
+-- does it too. What it was before the first press can come back.
+local function addGearRows(self)
+    local core, texts = self.core, L.toolsGear
+    local function changed()
+        local beside = addon.GameWindows.ui and addon.GameWindows.ui.gearBeside
+        if beside then
+            beside:follow()
+        end
+    end
+    addPreference(self, "gearBeside", L.beside.preference, L.beside.preferenceHint, function(shown)
+        if shown then
+            -- Closed with its cross, it would stay so.
+            core.settings.gearBesideShut = nil
+        end
+        changed()
+    end, true)
+    addPreference(self, "rollHint", L.rollHint.preference, L.rollHint.preferenceHint, nil, true)
+    addPreference(self, "bagMarks", L.bagMarks.preference, L.bagMarks.preferenceHint, nil, true)
+    self.toolsRow = self:addRow(texts.name, function(line)
+        local control = CreateFrame("Frame", nil, line)
+        control:SetSize(360, 32)
+        self.tools = Theme.segmented(
+            control,
+            { { "viperium", texts.viperium }, { "worldOfTools", texts.worldOfTools } },
+            function(side)
+                addon.ToolsOverlap.choose(core, "gear", side)
+                changed()
+                self:refresh()
+            end,
+            32
+        )
+        self.tools:SetPoint("RIGHT")
+        self.toolsBack = Theme.link(control, texts.back, function()
+            addon.ToolsOverlap.undo(core, "gear")
+            changed()
+            self:refresh()
+        end)
+        Theme.hint(self.toolsBack, texts.back, { texts.backHint })
+        self.toolsBack:SetPoint("RIGHT", self.tools, "LEFT", -10, 0)
+        return control
+    end, texts.hint)
+end
+
+local function refreshGear(self)
+    local pad, found = addon.GameWindows.gamepad(self.core.platform), nil
+    for _, row in ipairs(self.preferences) do
+        if row.mouse then
+            row.row:SetShown(not pad)
+        end
+    end
+    for _, row in ipairs(addon.ToolsOverlap.list(self.core)) do
+        found = row.key == "gear" and row or found
+    end
+    self.toolsRow:SetShown(found ~= nil and not pad)
+    if found then
+        self.tools.select(found.choice)
+        self.toolsBack:SetShown(found.changed)
+        local late = addon.ToolsOverlap.waiting(self.core)
+        Theme.setText(self.toolsRow.hint, late and L.toolsGear.late or L.toolsGear.hint)
+    end
+end
+
 -- What helps while playing: windows and arrows outside the addon.
 local function addPlayRows(self, onGuidamiPreference)
     self:addSection(L.optionsPlay)
@@ -208,6 +272,7 @@ local function addPlayRows(self, onGuidamiPreference)
     addPreference(self, "dungeonWalk", L.dungeonWalk.preference, L.dungeonWalk.preferenceHint)
     addPreference(self, "dungeonShare", L.dungeonShare.preference, L.dungeonShare.preferenceHint)
     addPreference(self, "gainRows", L.gainRows.preference, L.gainRows.preferenceHint)
+    addGearRows(self)
     addPreference(self, "makersRow", L.makersRow.preference, L.makersRow.preferenceHint)
     if addon.Wishes.enabled then
         addPreference(self, "wishRow", L.wish.row, L.wish.rowHint)
@@ -306,6 +371,9 @@ function View:refresh()
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)
     for _, row in ipairs(self.preferences) do
         row.toggle:SetChecked(settings[row.setting] ~= false)
+    end
+    if self.toolsRow then
+        refreshGear(self)
     end
     if self.entranceRow then
         self.entranceRow:SetShown(type(settings.entranceHidden) == "table")

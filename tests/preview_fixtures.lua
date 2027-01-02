@@ -3476,6 +3476,28 @@ function Fixtures.views(ui, client)
         end,
     })
     page("impostazioni-opzioni", "options")
+    -- The advice on the pieces, with World of Tools beside Viperium after a choice.
+    do
+        local api, settings = ui.core.platform.api, ui.core.settings
+        page("impostazioni-opzioni-pezzi", "options", {
+            function()
+                api.WorldOfToolsAPI, api.WorldOfToolsCharDB = { version = 1 }, {}
+                api.WorldOfToolsDB = { bagsScoreTip = true, bagsScoreRoll = true, gearBisPanel = true }
+                Fixtures.context.runtime.ToolsOverlap.choose(ui.core, "gear", "viperium")
+                ui.options:refresh()
+                client.settle()
+                local row = ui.options.toolsRow
+                local panel = row:GetParent()
+                panel:GetParent():SetVerticalScroll(panel:GetTop() - row:GetTop() - 420)
+            end,
+        })
+        list[#list].after = function()
+            Fixtures.context.runtime.ToolsOverlap.undo(ui.core, "gear")
+            settings.toolsBefore = nil
+            api.WorldOfToolsAPI, api.WorldOfToolsCharDB, api.WorldOfToolsDB = nil, nil, nil
+            ui.options:refresh()
+        end
+    end
     page("impostazioni-opzioni-tasto", "options", {
         function()
             ui.options.shortcut:listen()
@@ -5970,6 +5992,83 @@ function Fixtures.views(ui, client)
             legs = { { kind = tower.kind, from = tower[1], to = tower[2] }, { kind = "walk" } },
         })
     end)
+    -- Beside the character window of the game, here an empty box of its size.
+    local function beside(name, change, undo)
+        local env = core.platform.api
+        floating(name, function()
+            return ui.gearBeside.panel
+        end, function()
+            if not env.CharacterFrame then
+                local window = client.new("Frame", env.UIParent, { _name = "CharacterFrame" })
+                window:SetSize(398, 484)
+                window:SetPoint("TOPLEFT", 16, -116)
+                env.CharacterFrame = window
+                env.PaperDollFrame = client.new("Frame", window, { _name = "PaperDollFrame" })
+                env.PaperDollFrame:SetAllPoints()
+            end
+            env.CharacterFrame:Hide()
+            change()
+            ui.gearBeside = Fixtures.context.runtime.GearBesideView.attach(ui, ui.gearBeside)
+            env.CharacterFrame:Show()
+            client.tick(8)
+        end)
+        local view = list[#list]
+        local after = view.after
+        view.after = function()
+            env.CharacterFrame:Hide()
+            undo()
+            after()
+        end
+    end
+    -- Under the window of a roll of the game, here an empty box of its size.
+    floating("dado-riga", function()
+        return ui.rollHintShown
+    end, function()
+        local runtime = Fixtures.context.runtime
+        local texts, panel = runtime.L.rollHint, client.new("Frame", core.platform.api.UIParent, {})
+        panel:SetSize(277, 220)
+        panel:SetPoint("CENTER")
+        for index, line in ipairs({
+            { you = texts.you:format("+3,1%"), tone = "gain", bis = true, group = texts.nobody },
+            { you = texts.less, tone = "less", group = texts.other:format("Karolek"), gain = "+5,4%" },
+        }) do
+            local window = client.new("Frame", panel, {})
+            window:SetSize(277, 67)
+            window:SetPoint("TOP", 0, -(index - 1) * 110)
+            local box = runtime.RollHint.box(panel)
+            box:SetPoint("TOP", window, "BOTTOM", 0, 2)
+            runtime.RollHint.fill(box, line, 261)
+        end
+        ui.rollHintShown = panel
+    end)
+    beside("accanto-al-personaggio", function() end, function() end)
+    do
+        local member, unitLevel = core.roster.members[core.character], core.platform.api.UnitLevel
+        local level = member.level
+        local function set(value, read, chosen)
+            member.level, core.platform.api.UnitLevel = value, read
+            core.upgrades.chosenProfile = chosen
+            core.upgrades:dirty(true)
+        end
+        beside("accanto-al-personaggio-60", function()
+            set(60, function()
+                return 60
+            end, {
+                owner = core.character,
+                classID = member.classID,
+                key = "model:warriorFury",
+                name = "{Furia|Fury}",
+            })
+            ui.gearBeside.theirs = function()
+                return true
+            end
+            core.settings.gearBesideShut = false
+        end, function()
+            set(level, unitLevel, nil)
+            ui.gearBeside.theirs = nil
+            core.settings.gearBesideShut = nil
+        end)
+    end
     for name, asked in pairs({ chiave = "scholomance", sottacqua = "drownedCity", gnomeregan = "gnomeregan" }) do
         floating("entrata-" .. name, function()
             return ui.entrance.card.frame

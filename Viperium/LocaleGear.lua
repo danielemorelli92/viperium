@@ -97,6 +97,74 @@ L.gainRows = {
     preference = "Migliorie nel riquadro degli oggetti",
     preferenceHint = "Dice se un pezzo è meglio del tuo e, dal livello 56, se è nel tuo Percorso BIS",
 }
+-- The panel beside the character window.
+L.beside = {
+    title = "Il tuo equipaggiamento",
+    ofBest = "del tuo set migliore",
+    before = "%s, prima dei Raid",
+    build = "Per la build %s",
+    now = "Ciò che ti migliora adesso",
+    reading = "Sto leggendo il tuo equipaggiamento",
+    wear = "Da indossare subito",
+    bags = "Nelle borse",
+    bank = "In banca",
+    with = "insieme a %s",
+    notWorn = "Trascinalo tu sul personaggio",
+    more = { "e un altro in Equipaggiamento", "e altri %d in Equipaggiamento" },
+    next = "I prossimi, dal più facile",
+    nextRaids = "I prossimi, nei Raid",
+    none = "Apri Equipaggiamento: cerco tra tutti i pezzi del gioco quelli che ti migliorano.",
+    hands = "Le due armi",
+    chance = "%s, %d%%",
+    places = "Ogni posto",
+    best = "%d su %d già al meglio",
+    colors = {
+        "Verde: è già il migliore prima dei Raid",
+        "Oro: si può migliorare",
+        "Freccia: il pezzo migliore ce l'hai già",
+    },
+    tones = {
+        best = "È già il migliore prima dei Raid",
+        better = "Qui puoi migliorare",
+    },
+    open = "Apri Equipaggiamento",
+    close = "Chiudi. Si riapre dal pulsante accanto alla finestra del personaggio",
+    show = "Mostra il tuo equipaggiamento",
+    theirs = "Anche Gear+ di World of Tools apre un pannello qui.",
+    keep = "Tieni solo Viperium",
+    kept = "Fatto. Per tornare indietro c'è Opzioni.",
+    preference = "Pannello accanto al personaggio",
+    preferenceHint = "Cosa indossare subito e i prossimi pezzi, accanto alla finestra del gioco",
+}
+-- Under the window of a loot roll.
+L.rollHint = {
+    you = "Per te %s",
+    less = "Per te vale meno di ciò che indossi",
+    have = "Ce l'hai già",
+    class = "Non è per la tua classe",
+    bis = "nel tuo Percorso BIS",
+    onlyBis = "È nel tuo Percorso BIS",
+    nobody = "A nessun gildano serve di più",
+    useless = "Non serve a nessun gildano",
+    other = "A %s serve di più",
+    preference = "Consiglio quando si tira il dado",
+    preferenceHint = "Quanto vale il pezzo per te e se nel gruppo serve di più a un gildano",
+}
+-- The arrow on the pieces of the bags.
+L.bagMarks = {
+    preference = "Freccia sui pezzi migliori nelle borse",
+    preferenceHint = "Solo sul pezzo da indossare di ogni posto, nelle borse del gioco",
+}
+-- Which of the two addons says how good a piece is, where both are there.
+L.toolsGear = {
+    name = "Consigli sui pezzi",
+    hint = "Viperium oppure Gear+ di World of Tools: uno solo, così i numeri non sono doppi",
+    late = "Le frecce di Backpack+ cambiano dal prossimo /reload",
+    viperium = "Viperium",
+    worldOfTools = "World of Tools",
+    back = "Com'era prima",
+    backHint = "Rimette tutto com'era prima della tua scelta, anche in World of Tools.",
+}
 -- Who in the guild makes an item of the game.
 L.makersRow = {
     one = "Lo fa",

@@ -43,6 +43,8 @@ Rehearsal.order = {
     "lootMaster",
     "masterLootOff",
     "lootRecord",
+    "gearBeside",
+    "rollHint",
     "recipeWanted",
     "craftReady",
     "specializationNew",

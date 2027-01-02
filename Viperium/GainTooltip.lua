@@ -159,6 +159,7 @@ function Gain:compare(service, builds, held, input, id)
     return {
         text = text,
         tone = verdict.role and "role" or verdict.result and "gain" or "less",
+        percent = verdict.result and verdict.result.gainPercent or nil,
         bis = not verdict.less and not out and self.pieces[id] or nil,
         pending = verdict.reason == "upgradeLoading",
         -- What an item that arrives may still complete.
@@ -166,7 +167,7 @@ function Gain:compare(service, builds, held, input, id)
     }
 end
 
---- What is known of an item: { text, tone ("gain", "role" or "less"), bis }. In a
+--- What is known of an item: { text, tone ("gain", "role" or "less"), percent, bis }. In a
 --- fight only what was known before.
 function Gain:read(link, id)
     local core = self.core

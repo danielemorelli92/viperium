@@ -394,6 +394,14 @@ A search of a guildmate calls `FlashClientIcon()`, which makes the icon of the g
 - `hooksecurefunc` on `DressUpItemLink` and `DressUpItemLocation` (`C_Item.GetItemID(location)`) says what is tried on; `DressUpFrame` holds the button inside its lower edge.
 - `GetBindingKey`, `GetBindingAction`, `SetBinding`, `SaveBindings(GetCurrentBindingSet())` give `ALT-V` once, out of combat. No default binding of the client uses it (`Bindings_Camelot.xml`).
 
+## Beside the windows of the client
+
+`GearBesideView.lua`, `RollHint.lua`, `BagMarks.lua`. Read in the interface code of the `forever` branch (1.60.1.71619), **NOT RUN** on Forever by us. Only hooked and read, never written.
+
+- `CharacterFrame` with its tab `PaperDollFrame` (`OnShow`, `OnHide`): the panel stands to its right, on `UIParent`.
+- `GroupLootFrame1` to `GroupLootFrame4` with `rollID`; `GetLootRollItemLink(rollID)` gives the piece.
+- `ContainerFrameCombinedBags` and `ContainerFrameContainer.ContainerFrames`: `UpdateItems` runs at each change, `EnumerateValidItems` gives the buttons, whose `GetBagID` and `GetID` say the place.
+
 ## What a piece asks for
 
 `PieceCosts` reads the Tarnished Undermine Real with `C_CurrencyInfo.GetCurrencyInfo(3469)` (`quantity`), or the item 226404 in the bags when the client has no such currency, the quests done with `C_QuestLog.IsQuestFlaggedCompleted` and the standing with `C_Reputation.GetFactionDataByID`. **NOT RUN** on Forever: the currency ID comes from a web page.

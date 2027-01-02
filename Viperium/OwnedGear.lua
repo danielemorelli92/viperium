@@ -428,8 +428,10 @@ end
 --- the comparison of each and, for two weapons better only together, the other
 --- one. Two weapons count only when both are at hand. The second value is the set
 --- they come from, another one as soon as something of it changes. Nothing
---- while the worn pieces are being read.
-function Owned.toWear(core, selection)
+--- while the worn pieces are being read. `bank` adds what waits in the bank, `held`
+--- "bank", and then a weapon of the bags that is better only with one of the bank is
+--- left out as before.
+function Owned.toWear(core, selection, bank)
     local service, member, rows = core.upgrades, core.roster.members[core.character], {}
     if not service or not member or core.profiles.equipmentComparisonPending then
         return rows
@@ -451,7 +453,9 @@ function Owned.toWear(core, selection)
     for _, slot in ipairs(addon.Profile.slots) do
         local item = entry.swaps[slot]
         local weapon = slot == "MainHandSlot" or slot == "SecondaryHandSlot"
-        if item and item.held == "bags" and not (weapon and apart) then
+        local wanted = item
+            and (item.held == "bags" and not (weapon and apart) or bank and item.held == "bank")
+        if wanted then
             local result = steps[slot] and described(steps[slot], entry.loadout)
             local row = { slot = slot, item = item, result = result }
             rows[#rows + 1], bySlot[slot] = row, row

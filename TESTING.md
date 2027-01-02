@@ -2060,3 +2060,22 @@ Needs a character who met a merchant of the feast, or a guild that did.
 3. In the zone of the place the arrow is as before, and closes on arrival. In a dungeon it says the zone.
 4. Diagnostica › Prove, «Freccia verso un posto»: after ten seconds the far place with the zeppelin.
 5. With World of Tools 1.4.2, **Raccogli diagnostica**: the line `PROBE prices` has `gear=both dungeon=both professions=worldOfTools`. Without those words its settings are not where Viperium looks for them.
+
+## Small arrow (owner, 2027-01-02, NOT RUN on Forever)
+
+1. Without World of Tools, press **Mappa** on a person of the same city: only the arrow, the distance and the name, without a box. It reads well on sand, snow and in the dark.
+2. The pointer on the arrow: the destination, the way and the three things the mouse does. A click beside the arrow, on its words, turns the camera as always.
+3. Drag it elsewhere, `/reload`, choose a place again: it is where you left it. A right click takes it away, also in a fight.
+4. With the joystick, LT + View on the arrow: RB takes it away, B only gives the joystick back.
+
+## Gear+ inside Viperium (owner, 2027-01-02, NOT RUN on Forever)
+
+1. Without World of Tools, open the character window: beside it «Il tuo equipaggiamento». The percentage is that of Percorso BIS at level 60. It never covers the tabs or the statistics of the game, also on a small screen.
+2. **Indossa** on a piece in the bags: it is put on and the row goes away. In a fight the button is off and says why.
+3. The cross closes the panel and a small button stays; it opens it again, also after a `/reload`. On the tabs Reputation and Skills there is nothing of it.
+4. In a dungeon with Group Loot, a green or better piece: one or two lines under the window of the roll, which do not cover the one below. With somebody of the guild in the group who gains more, the name and how much. Rolling is as quick as before.
+5. Open the bags, one window for all and one each: an arrow on the pieces of «Da indossare subito», and on no other. Move one: the arrow follows. Put it on: the arrow goes.
+6. With World of Tools, open the character window: Gear+ is there and of Viperium only the small button. Open it, **Tieni solo Viperium**: the panel of Gear+, its numbers on the items and its hint on the roll are gone. The arrows of Backpack+ follow the weights after a `/reload`.
+7. Opzioni › «Consigli sui pezzi», **Com'era prima**: everything of Gear+ is back, with the weights chosen before. Look in its own settings too.
+8. With the joystick none of the three is there and the game never says that Viperium did something forbidden.
+9. Diagnostica › Prove: «Il tuo equipaggiamento» and the line under the roll.
