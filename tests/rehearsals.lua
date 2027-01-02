@@ -558,6 +558,23 @@ do
 end
 list.rehearsal:finish(true)
 
+list:start("questSpace")
+do
+    local page = list.rehearsal.window.views.rewardExperience.space
+    assert(page.title:GetText() == runtime.L.tours.space.places:format(38, 40))
+    assert(page.rows[3]:IsShown() and page.rows[1].mission.id == 8365)
+    page.pause = 0
+    page.rows[1].drop:Click()
+    assert(page.confirm:IsShown())
+    page.confirm.buttons[1]:Click()
+    assert(page.rows[3]:IsShown() and not page.confirm:IsShown())
+    page.rows[1].drop:Click()
+    page.confirm.buttons[2]:Click()
+    assert(not page.rows[3]:IsShown() and page.rows[1].mission.id == 1707)
+    page.pause = nil
+end
+list.rehearsal:finish(true)
+
 list:start("dungeonQuest")
 local quests = list.rehearsal.window.views.dungeonQuests
 assert(quests.quest == 7067 and quests.detail:IsShown() and not quests.list:IsShown())

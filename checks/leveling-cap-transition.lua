@@ -67,10 +67,11 @@ addon.Widgets.fitScroll = function() end
 -- The chapters of the page have their own tests (tests/quest_tours.lua).
 local opened
 local function chapter()
-    return { frame = frame(), missions = function() return {} end, draw = function() end,
+    return { frame = frame(), missions = function() return {} end, draw = function() end, badge = function() end,
         open = function(_, zone) opened = zone end }
 end
 addon.QuestTourPage, addon.QuestTourGroup = { new = chapter }, { new = chapter }
+addon.QuestTourSpace = { new = chapter }
 addon.PageParts = { chapters = frame }
 assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
 assert(loadfile("Viperium/ComparisonPresentation.lua"))("Viperium", addon)

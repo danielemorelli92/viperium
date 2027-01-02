@@ -406,6 +406,9 @@ test("pressing A again and again on Abbandona keeps the quest", function()
         return true
     end
     tours.keep = function() end
+    pad.run.Navigation.questStage = function()
+        return "active"
+    end
     local now = 100
     card.core.platform.time = function()
         return now

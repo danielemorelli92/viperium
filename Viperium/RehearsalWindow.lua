@@ -65,6 +65,7 @@ local pages = {
     "goals",
     "recruiting",
     "guildBoard",
+    "rewardExperience",
 }
 
 -- A banner that says it is a rehearsal, a rail with the pages and the content
@@ -193,6 +194,8 @@ local function makeView(self, page)
         return addon.BisView.new(core, window, window.anchor, go)
     elseif page == "guildBoard" then
         return addon.GuildBoardView.new(core, window, window.anchor, nowhere())
+    elseif page == "rewardExperience" then
+        return addon.RewardExperienceView.new(core, window, window.anchor)
     elseif page == "recruiting" then
         return addon.RecruitView.new(core, window, window.anchor, function()
             return self.ui.recruitHud

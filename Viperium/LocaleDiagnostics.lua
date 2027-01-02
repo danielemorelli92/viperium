@@ -516,6 +516,10 @@ L.rehearsalCases = {
         "Reclutamento: pagina e campagne passate",
         "Persone, contatti, numeri e testi di una campagna inventata. In Contatti: chi è da risentire, chi è rimasto senza seguito e chi ha detto no. Le campagne finite sono nel Quadro.",
     },
+    questSpace = {
+        "Fai spazio nel diario",
+        "Le missioni da lasciare, da quella che conviene meno, e la domanda prima di abbandonarne una.",
+    },
     dungeonQuest = {
         "Una missione di dungeon",
         "La pagina di The Pariah's Instructions a metà strada, con due compagni in gruppo: uno ha la missione, l’altro no. Le frecce in alto passano alle altre missioni.",

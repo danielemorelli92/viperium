@@ -853,6 +853,67 @@ test("what gives a fifth or less is for the end, and only that quest is abandone
     equal(#tours:leaves(), 0)
 end)
 
+test("room in the journal is made with what is worth the least, and never with what serves", function()
+    local game, scent = hunting()
+    local tours = game.core.tours
+    local function add(id, level, have)
+        table.insert(game.journal, {
+            id = id,
+            title = "Quest " .. id,
+            level = level,
+            objectives = { { type = "item", text = "Thing", numFulfilled = have or 0, numRequired = 10 } },
+        })
+    end
+    add(2875, 45) -- grey
+    add(1707, 44, 9) -- nearly done
+    add(4289, 55)
+    add(1690, 44)
+    game.changed()
+    game.settle()
+    local function proposed()
+        local rows, ids = tours:space(), {}
+        for index, mission in ipairs(rows) do
+            ids[index] = mission.id
+        end
+        return table.concat(ids, " "), rows
+    end
+    local words, rows = proposed()
+    assert(words:find("2875", 1, true) and words:find("4289", 1, true), words)
+    for index = 2, #rows do
+        local function cost(row)
+            return row.xp * (1 + row.part) * (row.elite and 0.5 or 1)
+        end
+        assert(cost(rows[index - 1]) <= cost(rows[index]), words)
+    end
+    local taken, limit = tours:places()
+    equal(taken, 5)
+    equal(limit, 40)
+    -- To be handed in: counted, never to be left.
+    game.finish(1707)
+    game.settle()
+    equal(select(2, tours:space()), 1)
+    equal(proposed():find("1707", 1, true), nil)
+    -- Nor what the player keeps, nor what is of the round under way.
+    tours:keep(2875)
+    equal(proposed():find("2875", 1, true), nil)
+    tours:start(1449)
+    game.settle()
+    equal(proposed():find("4289", 1, true), nil)
+    equal(proposed():find(tostring(scent.id), 1, true), nil)
+    -- Without what the client needs nothing is abandoned, and it says so.
+    local done, message = tours:drop({ id = 1690, name = "Wastewander Justice" })
+    equal(done, false)
+    equal(message, addon.L.tours.abandonFailed:format("Wastewander Justice"))
+    -- Handed in or gone meanwhile: nothing is asked to the client.
+    game.drop(1690)
+    tours.abandon = function()
+        error("a quest that is not there")
+    end
+    equal(tours:drop({ id = 1690, name = "Wastewander Justice" }), false)
+    game.fighting = true
+    equal(select(2, tours:drop({ id = 1690, name = "Wastewander Justice" })), addon.L.why.combat)
+end)
+
 -- Whether a line of a round is there, by its kind and quest: "take4292".
 local function has(round, words)
     return names(round):find(words, 1, true) ~= nil

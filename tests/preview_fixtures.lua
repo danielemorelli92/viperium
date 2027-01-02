@@ -1233,6 +1233,17 @@ function Fixtures.views(ui, client)
     page("progressione-esperienza-zone", "rewardExperience", { "Cambia zona" }, questsReady)
     page("progressione-esperienza-gruppo", "rewardExperience", { "In gruppo" }, questsReady)
     page("progressione-esperienza-tutte", "rewardExperience", { "Tutte" }, questsReady)
+    page("progressione-esperienza-spazio", "rewardExperience", { "Fai spazio" }, questsReady)
+    page("progressione-esperienza-spazio-chiedi", "rewardExperience", {
+        "Fai spazio",
+        function()
+            local space = ui.rewardExperience.space
+            local mission = (space:missions() or {})[1]
+            if mission then
+                space:ask(mission)
+            end
+        end,
+    }, questsReady)
     page(
         "progressione-esperienza-offerta",
         "rewardExperience",
@@ -8078,6 +8089,8 @@ function Fixtures.views(ui, client)
         { "missioni-zone", "rewardExperience", form = "tourZones" },
         { "missioni-gruppo", "rewardExperience", form = "tourGroup" },
         { "missioni-tutte", "rewardExperience", "PADDDOWN", form = "tourAll" },
+        { "missioni-spazio", "rewardExperience", form = "tourSpace" },
+        { "missioni-spazio-chiedi", "rewardExperience", "PAD1", form = "tourSpace" },
         { "classe", "classGuide" },
         { "classe-rotazione", "classGuide", form = "rotation" },
         { "professioni", "rewardRecipeMaterials" },
@@ -8653,6 +8666,7 @@ for name, chapter in pairs({
     tourZones = "tour",
     tourGroup = "group",
     tourAll = "all",
+    tourSpace = "space",
 }) do
     Fixtures.padForms[name] = function(ui, _, _, client)
         local view, advice = ui.rewardExperiencePad, ui.core.activities

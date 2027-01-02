@@ -1,7 +1,7 @@
 local _, addon = ...
 -- Missioni: the round of a zone, its window and what to leave.
 addon.L.tours = {
-    chapters = { tour = "Giro", group = "In gruppo", all = "Tutte" },
+    chapters = { tour = "Giro", group = "In gruppo", all = "Tutte", space = "Fai spazio" },
     level = "Livello %d",
     levels = "Livello %s",
     elite = "%s, élite",
@@ -181,6 +181,19 @@ addon.L.tours = {
     confirmNone = "Potrai riprenderla da chi la dà.",
     abandoned = "Missione abbandonata: %s",
     abandonFailed = "Il gioco non ha abbandonato %s. Puoi farlo dal diario.",
+    space = {
+        places = "%d posti occupati su %d",
+        ready = "%d sono da consegnare: consegnandole liberi posto senza perdere nulla.",
+        readyOne = "Una è da consegnare: consegnandola liberi posto senza perdere nulla.",
+        about = "In alto quella che conviene meno.",
+        xp = "%s esp.",
+        reduced = "Rende il %d%%",
+        empty = "Nessuna missione da lasciare: quelle che hai ti servono, o sono nel giro che segui.",
+        title = "Lasci %s?",
+        lose = "Perdi %s punti esperienza.",
+        part = "L’hai già fatta per il %d%%.",
+        protected = "Non trovi qui le missioni di classe, chiavi, accessi, Dungeon e ciò che segui.",
+    },
     over = "Giro finito",
     wait = "Cerco dove andare adesso…",
     now = "Adesso %s?",

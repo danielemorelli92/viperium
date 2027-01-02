@@ -99,6 +99,7 @@ Rehearsal.order = {
     "firstDungeon",
     "dungeonPlan",
     "dungeonQuest",
+    "questSpace",
     "reputationsLoading",
 }
 -- Those of "Lo voglio", with their texts, only while the list is shown.

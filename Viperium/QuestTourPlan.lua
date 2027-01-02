@@ -15,6 +15,8 @@ local Plan = {
     gain = 0.2,
     -- Under this level a useful piece never decides the zone: almost any would.
     settled = 40,
+    -- Quests in a journal, when the client does not say it.
+    places = 40,
     -- At this share or less a quest gives too little.
     poor = 0.2001,
     -- Zones shown.
@@ -718,27 +720,37 @@ local function survey(scan, rows, byID, room, wide)
     return found
 end
 
--- Too little to keep: it gives a fifth or less and serves nothing else.
-local function poor(platform, mission)
-    if
+-- Whether a quest may ever be proposed to be left: not to be handed in, with a worth
+-- that is known, and of no use for anything but experience.
+local function spare(mission)
+    return not (
         mission.ready
-        or mission.share > Plan.poor
         or not mission.full
         or mission.piece
         or mission.dungeon
         or mission.chain
         or mission.unlock
         or mission.class
-    then
-        return false
-    end
+    )
+end
+
+--- How much of a quest is done, from 0 to 1.
+function Plan.part(platform, mission)
     local done, total = 0, 0
     for _, objective in ipairs(Reader.objectives(platform, mission.id) or {}) do
         local need = objective.need or 1
         total = total + 1
         done = done + math.min(1, (objective.done and need or objective.have or 0) / math.max(1, need))
     end
-    mission.part = total > 0 and done / total or 0
+    return total > 0 and done / total or 0
+end
+
+-- Too little to keep: it gives a fifth or less and serves nothing else.
+local function poor(platform, mission)
+    if mission.share > Plan.poor or not spare(mission) then
+        return false
+    end
+    mission.part = Plan.part(platform, mission)
     return mission.part <= 0.5
 end
 
@@ -756,6 +768,7 @@ end
 
 --- { zones = { { id, name, missions, refused, value, piece?, dungeon?, skins?,
 --- gather?, handIn } }, the best first, group = { missions }, leave = { missions },
+--- space = { missions that may be left to make room },
 --- sign, loading? }. `scan.judged` are the quests of the journal with what was
 --- found; `loading` tells that the client still had to load something.
 function Plan.read(scan)
@@ -776,12 +789,15 @@ function Plan.read(scan)
             "profession:combined"
         ))
         and true
-    local result = { zones = {}, group = {}, leave = {}, sign = sign }
+    local result = { zones = {}, group = {}, leave = {}, space = {}, sign = sign }
     local rows, byID = {}, {}
     for _, entry in ipairs(scan.judged) do
         local mission = journalMission(scan, entry[1], entry[2])
         if mission.indoors or mission.elite and not mission.ready then
             result.group[#result.group + 1] = mission
+        end
+        if spare(mission) then
+            result.space[#result.space + 1] = mission
         end
         -- A level gained on the way does not take out what the round asked to take.
         if not (under and under.quests[mission.id]) and poor(platform, mission) then
@@ -803,7 +819,7 @@ function Plan.read(scan)
     end
     local log = platform.api.C_QuestLog
     local limit = log and platform:read(log.GetMaxNumQuestsCanAccept)
-    limit = addon.isInteger(limit, 10, 200) and limit or 40
+    limit = addon.isInteger(limit, 10, 200) and limit or Plan.places
     local room = math.max(0, limit - #(scan.journal or {}) - Plan.spare)
     local found = survey(scan, rows, byID, room)
     if not found[1] then

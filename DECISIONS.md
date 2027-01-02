@@ -2763,3 +2763,12 @@ The owner asked for what is needed to do the quest, short and clear, prettier, a
 - In a low window the parts go in this order: reward and what comes after, what is done meanwhile, the map, the steps, the other things to do here (a line with how many), the large figure, the quest and what follows. What not to take becomes a line with the count, never nothing.
 - The figure is `PlayerModel:SetCreature` over an icon: if the client refuses or has not loaded it, the icon stays.
 - Instructions are written by hand, at most three steps and one warning, and only where creature, item and count do not say enough.
+
+## Room in the journal (owner, 2027-01-02)
+
+The owner asked whether Missioni says what to abandon, and said yes to having it at any time. It is a chapter of the page, not a window, so mouse and joystick find it in the same place.
+
+- **Order**: the experience the quest still gives, more when part of it is done, half when it takes a group. No single quest is called useless: the player sees zone, progress and worth, and chooses.
+- **Never listed**: what `Plan` already protects at the end of a round (class, keys and accesses, dungeons, chains, useful rewards), what is ready to hand in, the round under way, what was answered with **Tienila**, and quests whose experience is not known.
+- **One at a time**, after a question with what is lost. `Tours:drop` is the only way to abandon, for this page and for the window of the round: it checks again that the quest is in the journal and unfinished, that the client allows it and that there is no fight. Half a second must pass before the answer, or a double click would give it.
+- Without the limit from the client, 40.

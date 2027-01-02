@@ -217,13 +217,9 @@ function Card:answer()
         return
     else
         self.asked = nil
-        local name = display(mission.name)
-        if self.core.platform:inCombat() then
-            addon.Widgets.printLine(L.why.combat)
-        elseif tours:canAbandon(mission.id) and tours:abandon(mission.id) then
-            addon.Widgets.printLine(texts.abandoned:format(name))
-        else
-            addon.Widgets.printLine(texts.abandonFailed:format(name))
+        local done, message = tours:drop(mission)
+        addon.Widgets.printLine(message)
+        if not done and not self.core.platform:inCombat() then
             tours:keep(mission.id)
         end
     end

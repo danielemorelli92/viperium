@@ -995,6 +995,47 @@ test("Missioni with the joystick: a round, the zones and the quests", function()
     equal(#view.list.entries, 2)
     pad.trigger("PADRTRIGGER")
     equal(#view.list.entries, 1)
+    -- «Fai spazio»: A asks before abandoning.
+    local left, dropped = { mission(2875, "WANTED"), mission(1707, "Water Pouch Bounty") }, {}
+    for _, row in ipairs(left) do
+        row.part, row.share = 0, 1
+    end
+    tours.space = function()
+        return { unpack(left) }, 0
+    end
+    tours.lost = function()
+        return {}
+    end
+    tours.drop = function(_, gone)
+        dropped[#dropped + 1] = gone.id
+        table.remove(left, 1)
+        return true, "gone"
+    end
+    pad.press("PADRSHOULDER")
+    pad.wait(0.4)
+    equal(view.chapter, "space")
+    equal(view.list.shown.key, 2875)
+    pad.press("PAD1")
+    pad.wait(0.4)
+    local confirm = view.space.confirm
+    assert(confirm:IsShown())
+    -- The red button is held down: a short press does nothing, and B keeps the quest.
+    pad.press("PAD1")
+    pad.wait(0.4)
+    assert(confirm:IsShown() and #dropped == 0)
+    pad.press("PAD2")
+    pad.wait(0.4)
+    assert(not confirm:IsShown() and #dropped == 0, "B keeps the quest")
+    assert(ui:onScreen(), "B closed the window")
+    view.space.pause = 0
+    pad.press("PAD1")
+    pad.wait(0.4)
+    confirm.buttons[2]:Click("LeftButton")
+    view.space.pause = nil
+    pad.wait(0.4)
+    equal(table.concat(dropped, " "), "2875")
+    equal(#view.list.entries, 1)
+    equal(view.list.shown.key, 1707)
     -- A link to a quest opens it among all of them.
     ui:navigate("rewardExperience", nil, { kind = "quest", id = 7068 })
     pad.wait(0.4)
@@ -1020,6 +1061,7 @@ test("Missioni with the joystick: a round, the zones and the quests", function()
         not (pad.page.strip.news:GetText() or ""):find("Ti porto", 1, true)
             or not pad.page.strip.news:IsShown()
     )
+    pad.press("PADRSHOULDER")
     pad.press("PADRSHOULDER")
     pad.wait(0.4)
     equal(view.chapter, "tour")

@@ -588,6 +588,7 @@ RewardExperienceQuest.lua
 QuestTourWords.lua
 QuestTourPage.lua
 QuestTourGroup.lua
+QuestTourSpace.lua
 CollectionView.lua
 ReputationRewards.lua
 ReputationDetailView.lua
