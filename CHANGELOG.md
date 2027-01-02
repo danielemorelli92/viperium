@@ -9,6 +9,7 @@
 - **Before a Raid, bags and repairs**: from the day before, the event says how many potions, elixirs and foods for your role are in your bags and how worn the worst piece is. In the last hour the list of who comes says how many have everything; what each one lacks is for who organizes. One notice half an hour before, only to who lacks something, with its entry in Avvisi and in Suoni.
 - **Who is ready for a Raid of ten**, in the squad of Raid di gilda: level 60, what opens the Raid and equipment that is enough for the build, not perfect. Everybody sees how many are ready, the officers what each one lacks. What an earlier version does not tell counts as not known, never as missing.
 - All of it with the joystick too, and in Diagnostica › Prove. New files: close and open the game again. Not tried in the game.
+- **With the joystick, the keys that open Viperium can be chosen**: Opzioni has the rows **Tasto della ruota** and **Tasto della finestra**. Each takes LT or RT held with Menu, View, L3 or R3; what the game already uses is not in the list, and choosing the keys of the other row makes the two change places. Pictures, texts and the sheet of the buttons follow. Both sticks held for a second open the wheel whatever is chosen. Without a choice nothing changes. Not tried in the game.
 
 ## 3.164.0
 

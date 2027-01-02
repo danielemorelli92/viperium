@@ -577,7 +577,7 @@ local function writeNews(line)
     end
     local keys = not said and addon.GamepadWheel.complete and true or false
     local before = keys and 92 or 0
-    for index, button in ipairs({ "PADLTRIGGER", "PADBACK" }) do
+    for index, button in ipairs({ addon.GamepadWheel.chord("take") }) do
         line.newsKeys[index]:SetShown(keys)
         line.newsKeys[index]:SetAtlas(Keys.atlas(Page.ui.core.platform, button))
     end

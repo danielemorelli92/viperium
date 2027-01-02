@@ -8504,6 +8504,7 @@ function Fixtures.views(ui, client)
         { "cerca", "search" },
         { "cerca-trovati", "search", "PADDDOWN", found = "mar" },
         { "opzioni", "options" },
+        { "opzioni-tasti", "options", "PADDDOWN", "PADDDOWN", "PAD1", form = "joystickKeys" },
         { "suoni", "sounds" },
         { "avvisi", "notificationSettings" },
         { "festa", "worldEvents", form = "feast" },
@@ -8823,6 +8824,19 @@ end
 
 --- How each form of the joystick is opened.
 Fixtures.padForms = {
+    -- The wheel as it runs in the game, with the window opened by other keys.
+    joystickKeys = function(ui, step, addon)
+        local wheel, settings = addon.GamepadWheel, ui.core.settings
+        settings.joystickGreeted = true
+        wheel.tick(ui)
+        wheel.choose("take", "PADRTRIGGER+PADRSTICK")
+        ui:viewOf("options"):refresh()
+        addon.GamepadPage.said = nil
+        step.restore = function()
+            settings.joystickKeys, settings.joystickGreeted = nil, nil
+            wheel.stop()
+        end
+    end,
     log = function(ui, step)
         Fixtures.awardLog.open()
         step.restore = Fixtures.awardLog.after

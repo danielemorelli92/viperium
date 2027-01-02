@@ -349,7 +349,7 @@ L.optionsShortcutUse = "Usalo per Viperium"
 L.gamepadWheel = {
     option = "Joystick",
     hint = "Apre e usa Viperium senza tastiera e mouse",
-    ready = "%s apre la ruota di Viperium, %s + %s riapre la finestra dov'era",
+    ready = "%s apre la ruota di Viperium, %s riapre la finestra dov'era",
     sticks = "Tieni premute le due levette per un secondo: si apre la ruota di Viperium",
     faces = { "Il tuo personaggio", "La gilda" },
     help = "Punta con la levetta destra e lascia per aprire, clic per annullare\n%s %s    %s cerca gruppo    %s chiudi    %s ruota del gioco",
@@ -358,6 +358,12 @@ L.gamepadWheel = {
     bindingWheel = "Apri la ruota",
     bindingTake = "Usa il joystick nella finestra",
     lesson = "Tasti del joystick",
+    keys = { wheel = "Tasto della ruota", take = "Tasto della finestra" },
+    keysHint = {
+        wheel = "Apre la ruota mentre giochi",
+        take = "Riapre la finestra dov'era, o l'avviso che aspetta",
+    },
+    keysReserve = "Se un tasto non va, tieni premute le due levette per un secondo: la ruota si apre sempre.",
     lessonShow = "Vedi",
     -- Beside the wheel: what a page is and what waits there.
     pages = {

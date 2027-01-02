@@ -64,8 +64,16 @@ for _, group in ipairs(Shell.groups) do
     groups[group.key] = group
 end
 
--- The two keys: the button pressed with LT and what it does.
-local keys = { { "PADFORWARD", "VIPERIUM_WHEEL" }, { "PADBACK", "VIPERIUM_TAKE" } }
+-- The two things that bring Viperium while playing, each with two keys together: the
+-- one held, the one pressed then, and the binding for who plays without the gamepad
+-- interface. The player may choose others in Opzioni (`Wheel.choose`).
+local keys = {
+    wheel = { "PADLTRIGGER", "PADFORWARD", "VIPERIUM_WHEEL" },
+    take = { "PADLTRIGGER", "PADBACK", "VIPERIUM_TAKE" },
+}
+-- What can be chosen: with a trigger held the game gives nothing to do to these
+-- buttons, while the cross and the letters are its action bars.
+local held, pressed = { "PADLTRIGGER", "PADRTRIGGER" }, { "PADFORWARD", "PADBACK", "PADLSTICK", "PADRSTICK" }
 local cross = { PADDUP = { 0, 1 }, PADDRIGHT = { 1, 0 }, PADDDOWN = { 0, -1 }, PADDLEFT = { -1, 0 } }
 
 local function native(name, ...)
@@ -93,14 +101,46 @@ local function sound(name)
     end
 end
 
--- Whether LT is down, as a key or as the modifier it makes.
-local function holding()
+local function stored(name)
+    local settings = Wheel.ui and Wheel.ui.core.settings
+    local own = type(settings) == "table" and settings.joystickKeys
+    local value = type(own) == "table" and own[name]
+    for _, first in ipairs(held) do
+        for _, second in ipairs(pressed) do
+            if value == first .. "+" .. second then
+                return first, second, value
+            end
+        end
+    end
+end
+
+--- The two keys of "wheel" or "take": the one held and the one pressed.
+function Wheel.chord(name)
+    local first, second = stored(name)
+    if first then
+        return first, second
+    end
+    first, second = keys[name][1], keys[name][2]
+    -- Where Share opens the wheel, its own keys may have been chosen for the window.
+    if name == "wheel" then
+        local other, button = stored("take")
+        if other == first and button == second then
+            return keys.take[1], keys.take[2]
+        end
+    end
+    return first, second
+end
+
+-- Whether a trigger is down, LT unless it is named, as a key or as the modifier it
+-- makes.
+local function holding(key)
+    key = key or "PADLTRIGGER"
     if not Wheel.ui then
         return false
-    elseif native("IsKeyDown", "PADLTRIGGER") == true then
+    elseif native("IsKeyDown", key) == true then
         return true
     end
-    local made = Wheel.made
+    local made = Wheel.made and Wheel.made[key]
     return made and native("Is" .. made .. "KeyDown") == true or false
 end
 
@@ -115,13 +155,23 @@ local function pushed(name)
     return 0
 end
 
+-- Which of the two was asked for by this button, with what is held now.
+local function asked(button)
+    for name in pairs(keys) do
+        local first, second = Wheel.chord(name)
+        if button == second and holding(first) then
+            return name
+        end
+    end
+end
+
 -- The client makes Shift, Ctrl or Alt of a held trigger, so LT with a button is
 -- a key of its own. Which of the three is a setting of the client.
-local function trigger()
+local function trigger(key)
     local cvars = Wheel.ui.core.platform.api.C_CVar
     local read = type(cvars) == "table" and cvars.GetCVar
     for _, modifier in ipairs({ "Shift", "Ctrl", "Alt" }) do
-        if Wheel.ui.core.platform:read(read, "GamePadEmulate" .. modifier) == "PADLTRIGGER" then
+        if Wheel.ui.core.platform:read(read, "GamePadEmulate" .. modifier) == key then
             return modifier:upper() .. "-", modifier
         end
     end
@@ -148,22 +198,31 @@ end
 -- alone; else ours are laid over the keys of the player, which stay as they are:
 -- the client never saves these. Returns whether both are free.
 local function assign()
-    local held, made = trigger()
     local both = true
-    Wheel.made = made
-    Wheel.free = {}
-    Wheel.owner = Wheel.owner or CreateFrame("Frame", nil, UIParent)
-    for _, key in ipairs(keys) do
-        local chord = held and held .. key[1]
-        if chord and purpose(chord) == "" then
-            native("SetOverrideBinding", Wheel.owner, true, chord, key[2])
-        end
-        Wheel.free[key[1]] = not chord or purpose(chord) == key[2]
-        both = both and Wheel.free[key[1]]
+    Wheel.made, Wheel.free = {}, {}
+    for _, key in ipairs(held) do
+        Wheel.made[key] = select(2, trigger(key))
     end
-    Wheel.joystick = Keys.style(Wheel.ui.core.platform)
-    Wheel.single = Keys.share(Wheel.ui.core.platform) and purpose("PADSOCIAL") == ""
+    Wheel.owner = Wheel.owner or CreateFrame("Frame", nil, UIParent)
+    native("ClearOverrideBindings", Wheel.owner)
+    for name, key in pairs(keys) do
+        local first, second = Wheel.chord(name)
+        local before = trigger(first)
+        local chord = before and before .. second
+        if chord and purpose(chord) == "" then
+            native("SetOverrideBinding", Wheel.owner, true, chord, key[3])
+        end
+        Wheel.free[name] = not chord or purpose(chord) == key[3]
+        both = both and Wheel.free[name]
+    end
+    Wheel.joystick, Wheel.chosenKeys = Keys.style(Wheel.ui.core.platform), Wheel.written()
+    Wheel.single = Keys.share(Wheel.ui.core.platform) and not stored("wheel") and purpose("PADSOCIAL") == ""
     return both
+end
+
+--- The choice of the player in one text, to see that it changed.
+function Wheel.written()
+    return (select(3, stored("wheel")) or "") .. "/" .. (select(3, stored("take")) or "")
 end
 
 --- Which segment a direction points to, 1 at the top and then clockwise.
@@ -281,9 +340,9 @@ local function buildEar()
     return ear
 end
 
--- While the game has the joystick, and only while LT is held: every press goes on
--- to the game, but for Menu and View. Blizzard's own frames let a press go on by
--- returning true (FlyoutRadial.lua); the switch says the same.
+-- While the game has the joystick, and only while the trigger of one of the two is
+-- held: every press goes on to the game, but for those two. Blizzard's own frames
+-- let a press go on by returning true (FlyoutRadial.lua); the switch says the same.
 local function buildGate()
     local gate = CreateFrame("Frame", nil, UIParent)
     gate:SetFrameStrata("TOOLTIP")
@@ -300,12 +359,12 @@ local function buildGate()
             return true
         end
         local heard = button:match("PAD%w+$") or button
-        button = Keys.plain(Wheel.ui.core.platform, heard)
-        local ours = holding() and Wheel.free[button]
-        if Wheel.free[button] ~= nil then
-            Wheel.pressed = heard .. (holding() and "+lt" or "")
+        local name = asked(Keys.plain(Wheel.ui.core.platform, heard))
+        local ours = name ~= nil and Wheel.free[name] == true
+        if name then
+            Wheel.pressed = heard .. (Wheel.chord(name) == "PADLTRIGGER" and "+lt" or "+rt")
         end
-        if ours and button == "PADFORWARD" then
+        if ours and name == "wheel" then
             Wheel.open()
         elseif ours then
             Wheel.answer()
@@ -323,15 +382,16 @@ end
 -- would also close it if the client tells of it after its state.
 local function readShare()
     local down = native("IsKeyDown", "PADSOCIAL") == true
-    local pressed = down and not Wheel.share
+    local new = down and not Wheel.share
     Wheel.share = down
-    if not (pressed and Wheel.single) then
+    if not (new and Wheel.single) then
         return
     end
     Wheel.pressed = "PADSOCIAL"
-    local button = holding() and "PADBACK" or "PADFORWARD"
+    local name = holding() and "take" or "wheel"
+    local button = keys[name][2]
     if Wheel.mode then
-        Wheel.press(button)
+        Wheel.press(button, name)
     elseif button == "PADFORWARD" then
         Wheel.open()
     else
@@ -347,7 +407,9 @@ function Wheel.watch()
     if not fighting() then
         readShare()
     end
-    local wait = not Wheel.mode and not fighting() and holding()
+    local wait = not Wheel.mode
+        and not fighting()
+        and (holding((Wheel.chord("wheel"))) or holding((Wheel.chord("take"))))
     if wait then
         Wheel.gate = Wheel.gate or buildGate()
         if not Wheel.gate:IsShown() then
@@ -853,13 +915,11 @@ local function pressWheel(button)
         uncover()
         Boards.search(Wheel.ui)
     elseif button == "PADFORWARD" then
-        -- On to the game, which opens its own wheel; with LT it is the key that
-        -- opened ours, and would open it again.
-        -- Asked first: a rehearsal's wheel leaves nothing to ask through.
-        local opener = holding()
+        -- On to the game, which opens its own wheel; the keys that opened ours
+        -- would open it again.
         Wheel.release(button)
         uncover()
-        return opener
+        return Wheel.asked == "wheel"
     end
     return true
 end
@@ -867,12 +927,12 @@ end
 local function pressPage(button)
     if button == "PADFORWARD" then
         Wheel.open()
-    elseif button == "PADBACK" and holding() and not Page.ui.board and Boards.first(Wheel.ui) then
+    elseif button == "PADBACK" and Wheel.asked == "take" and not Page.ui.board and Boards.first(Wheel.ui) then
         -- The same keys as from the game: something arrived meanwhile.
         Wheel.answer()
     elseif button == "PADBACK" and not Page.ui.board then
         -- The page is over the whole game: back to it means closing the page,
-        -- which LT and View open again where it was.
+        -- which the keys of the window open again where it was.
         Wheel.ui.frame:Hide()
     elseif button == "PADBACK" then
         Wheel.release()
@@ -883,12 +943,26 @@ local function pressPage(button)
     return true
 end
 
---- A button of the joystick; returns whether the game must not have it.
-function Wheel.press(button)
+--- A button of the joystick; returns whether the game must not have it. `name` is
+--- the one of the two it stands for, when it is not seen from what is held.
+function Wheel.press(button, name)
+    if not Wheel.mode or fighting() or addon.releaseBlocked then
+        return false
+    end
+    -- The two keys chosen by the player do what LT with Menu and with View do.
+    Wheel.asked = name or asked(button)
+    if Wheel.asked then
+        -- The trigger is not let go alone any more: the page does not turn.
+        Wheel.held[button], Page.alone = true, button
+        button = keys[Wheel.asked][2]
+        local kept = (Wheel.mode == "wheel" and pressWheel or pressPage)(button)
+        Wheel.asked = nil
+        return kept
+    end
     -- The clicks of the sticks stay with the game (run, ping), but for the
     -- right one on the wheel, which takes the choice back as on the client's.
     local click = button == "PADLSTICK" or button == "PADRSTICK" and Wheel.mode ~= "wheel"
-    if not Wheel.mode or click or fighting() or addon.releaseBlocked then
+    if click then
         return false
     end
     Wheel.held[button] = true
@@ -903,21 +977,77 @@ function Wheel.about()
     if not Wheel.active then
         return words.hint
     end
-    local held = sign("PADLTRIGGER")
-    local opener = Wheel.single and sign("PADSOCIAL") or held .. " + " .. sign("PADFORWARD")
-    return Wheel.complete and words.ready:format(opener, held, sign("PADBACK")) or words.sticks
+    return Wheel.complete and words.ready:format(Wheel.caption("wheel"), Wheel.caption("take"))
+        or words.sticks
+end
+
+local function caption(first, second)
+    return sign(first) .. " + " .. sign(second)
+end
+
+--- The keys of one of the two in a sentence, and the value that stands for them in
+--- the list of `Wheel.offers`.
+function Wheel.caption(name)
+    return name == "wheel" and Wheel.single and sign("PADSOCIAL") or caption(Wheel.chord(name))
+end
+
+function Wheel.choice(name)
+    return select(3, stored(name)) or "default"
+end
+
+-- As it is without a choice, whatever is chosen now.
+local function usual(name)
+    local share = name == "wheel" and Keys.share(Wheel.ui.core.platform) and purpose("PADSOCIAL") == ""
+    return share and sign("PADSOCIAL") or caption(keys[name][1], keys[name][2]), not share
+end
+
+--- What can be chosen for one of the two, { value, caption }: first as it is from
+--- the start, then the keys that nothing else uses.
+function Wheel.offers(name)
+    local first, same = usual(name)
+    local list = { { "default", first } }
+    for _, key in ipairs(held) do
+        local before = trigger(key)
+        for _, button in ipairs(pressed) do
+            local does = before and purpose(before .. button) or ""
+            local own = does == "" or does == keys.wheel[3] or does == keys.take[3]
+            if own and not (same and key == keys[name][1] and button == keys[name][2]) then
+                list[#list + 1] = { key .. "+" .. button, caption(key, button) }
+            end
+        end
+    end
+    return list
+end
+
+--- Another choice for one of the two. The keys of the other one change places with
+--- these, so that none is left without.
+function Wheel.choose(name, value)
+    local settings = Wheel.ui.core.settings
+    local other = name == "wheel" and "take" or "wheel"
+    local was, before = table.concat({ Wheel.chord(name) }, "+"), table.concat({ Wheel.chord(other) }, "+")
+    local own = type(settings.joystickKeys) == "table" and settings.joystickKeys or {}
+    local _, same = usual(name)
+    local now = value ~= "default" and value or same and keys[name][1] .. "+" .. keys[name][2] or nil
+    own[name] = value ~= "default" and value or nil
+    -- Share needs no place of its own.
+    if now == before and not (other == "wheel" and Wheel.single) then
+        own[other] = was ~= keys[other][1] .. "+" .. keys[other][2] and was or nil
+    end
+    settings.joystickKeys = next(own) and own or nil
+    Wheel.tick(Wheel.ui)
 end
 
 --- What the wheel heard the last time it was open and what closed it, a line of
 --- the report in Diagnostica.
 function Wheel.trace()
-    local free = Wheel.free or {}
-    local waits = ("lt=%s menu=%s view=%s share=%s pressed=%s"):format(
-        Wheel.active and (Wheel.made or "plain") or "off",
-        free.PADFORWARD and "free" or "taken",
-        free.PADBACK and "free" or "taken",
+    local free, written = Wheel.free or {}, Wheel.written()
+    local waits = ("lt=%s menu=%s view=%s share=%s pressed=%s keys=%s"):format(
+        Wheel.active and (Wheel.made and Wheel.made.PADLTRIGGER or "plain") or "off",
+        free.wheel and "free" or "taken",
+        free.take and "free" or "taken",
         Wheel.single and "free" or "no",
-        Wheel.pressed or "none"
+        Wheel.pressed or "none",
+        written ~= "/" and written or "default"
     )
     if not Wheel.heard then
         return "WHEEL-01 | " .. waits .. " | not_opened"
@@ -990,7 +1120,8 @@ local function watchSticks()
     end
 end
 
--- Another joystick was connected while playing: its own buttons everywhere.
+-- Another joystick was connected while playing, or other keys chosen: its own buttons
+-- everywhere.
 local function changed(ui)
     Wheel.complete = assign()
     if Wheel.mode == "wheel" then
@@ -1023,7 +1154,8 @@ function Wheel.tick(ui)
     elseif Wheel.active and not wanted then
         Wheel.stop()
     elseif Wheel.active then
-        if not fighting() and Keys.style(ui.core.platform) ~= Wheel.joystick then
+        local other = Keys.style(ui.core.platform) ~= Wheel.joystick or Wheel.written() ~= Wheel.chosenKeys
+        if other and not fighting() then
             changed(ui)
         end
         watchSticks()

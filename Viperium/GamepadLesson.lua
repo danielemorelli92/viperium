@@ -39,15 +39,18 @@ local function words(parent, left, top, entry)
 end
 
 -- How Viperium is opened while playing: two keys together.
-local function opener(self, index, button)
+local function opener(self, index)
     local entry, box = L.gamepadLesson.openers[index], CreateFrame("Frame", nil, self.card)
     Theme.roundBox(box, colors.surface, colors.divider)
     box:SetSize((Lesson.width - 40 - 16) / 2, 76)
-    picture(self, box, "PADLTRIGGER", 30):SetPoint("LEFT", 14, 0)
+    box.keys = { box:CreateTexture(nil, "ARTWORK"), box:CreateTexture(nil, "ARTWORK") }
+    for place, key in ipairs(box.keys) do
+        key:SetSize(30, 30)
+        key:SetPoint("LEFT", place == 1 and 14 or 64, 0)
+    end
     local plus = Theme.text(box, "panel", colors.secondary)
     plus:SetPoint("LEFT", 50, 0)
     plus:SetText("+")
-    picture(self, box, button, 30):SetPoint("LEFT", 64, 0)
     box.detail = words(box, 108, -20, entry)
     return box
 end
@@ -78,7 +81,7 @@ local function build(parent)
         end
     end
     local y = -58 - #columns[1] * Lesson.row - 8
-    self.openers = { opener(self, 1, "PADFORWARD"), opener(self, 2, "PADBACK") }
+    self.openers = { opener(self, 1), opener(self, 2) }
     self.openers[1]:SetPoint("TOPLEFT", 20, y)
     self.openers[2]:SetPoint("TOPRIGHT", -20, y)
     -- With the two keys taken by something else.
@@ -97,6 +100,12 @@ end
 local function dress(self, platform)
     for _, entry in ipairs(self.pictures) do
         entry[1]:SetAtlas(Keys.atlas(platform, entry[2]))
+    end
+    for index, name in ipairs({ "wheel", "take" }) do
+        local keys = { addon.GamepadWheel.chord(name) }
+        for place, key in ipairs(self.openers[index].keys) do
+            key:SetAtlas(Keys.atlas(platform, keys[place]))
+        end
     end
     self.openers[1].detail:SetText(
         addon.GamepadWheel.single and L.gamepadLesson.share or L.gamepadLesson.openers[1][2]

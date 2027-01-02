@@ -106,6 +106,37 @@ local function addSizes(self, line)
     return self.windowSize
 end
 
+-- The keys of the joystick for the wheel and for the window, when others suit better.
+local function addKeys(self, name)
+    local wheel, words = addon.GamepadWheel, L.gamepadWheel
+    local row = self:addRow(words.keys[name], function(line)
+        local menu = addon.ChoiceList.dropdown(line)
+        menu:SetSize(200, 30)
+        menu:SetSelectionText(function()
+            return wheel.active and wheel.caption(name) or ""
+        end)
+        line.menu = menu
+        return menu
+    end, words.keysHint[name])
+    row.choices = function(_, root)
+        for _, offer in ipairs(wheel.active and wheel.offers(name) or {}) do
+            root:CreateRadio(offer[2], function(value)
+                return wheel.choice(name) == value
+            end, function(value)
+                wheel.choose(name, value)
+                row.menu.drawn = value
+                self:refresh()
+                if self.changed then
+                    self.changed()
+                end
+            end, offer[1])
+        end
+    end
+    row.menu:SetupMenu(row.choices)
+    row.key = name
+    return row
+end
+
 local function addWindowRows(self)
     local core = self.core
     self:addSection(L.optionsWindow)
@@ -133,6 +164,10 @@ local function addWindowRows(self)
         end)
         return self.wheel
     end, L.gamepadWheel.hint)
+    self.keyRows = {}
+    for index, name in ipairs({ "wheel", "take" }) do
+        self.keyRows[index] = addKeys(self, name)
+    end
     self.lessonRow = self:addRow(L.gamepadWheel.lesson, function(line)
         return Theme.actionButton(line, "secondary", L.gamepadWheel.lessonShow, 120, function()
             addon.GamepadLesson.open(core.platform, addon.GameWindows.ui.frame)
@@ -289,6 +324,13 @@ function View:refresh()
     local wheel = addon.GamepadWheel
     self.wheelRow:SetShown(settings ~= nil and addon.GameWindows.gamepad(core.platform))
     self.lessonRow:SetShown(self.wheelRow:IsShown() and not settings.joystickOff)
+    for _, row in ipairs(self.keyRows) do
+        row:SetShown(self.lessonRow:IsShown() and wheel.active == true)
+        if row:IsShown() and row.drawnKeys ~= wheel.caption(row.key) then
+            row.drawnKeys = wheel.caption(row.key)
+            row.menu:GenerateMenu()
+        end
+    end
     Theme.setText(self.wheelRow.hint, wheel.about())
     self.wheel:SetChecked(not (settings and settings.joystickOff))
     self.minimapRow:SetShown(self.window ~= nil and self.window.hasMinimap())
