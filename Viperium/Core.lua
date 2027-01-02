@@ -37,12 +37,14 @@ local services = {
     { key = "recruiting", class = "Recruiting", reset = true, start = "start", turn = 14 },
     { key = "wishes", class = "Wishes", reset = true, start = "start", turn = 15 },
     { key = "raidRoster", class = "RaidRoster", reset = true, start = "start", turn = 16 },
+    { key = "raidReport", class = "RaidReport", reset = true, start = "start", turn = 17 },
+    { key = "raidCheck", class = "RaidCheck", reset = true, start = "start", turn = 18 },
     { key = "lootNight", class = "LootNight", reset = true, start = "start" },
     { key = "upgrades", class = "Upgrades" },
     { key = "reputationGains", class = "ReputationGains" },
     { key = "prices", class = "AuctionPrices" },
-    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 17 },
-    { key = "liveCheckShare", class = "LiveCheckShare", turn = 18 },
+    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 19 },
+    { key = "liveCheckShare", class = "LiveCheckShare", turn = 20 },
     { key = "preload", class = "Preload" },
 }
 local turns = {}
@@ -573,6 +575,7 @@ function Core:tick()
         guard(self.lootNight.tick, self.lootNight, now)
         guard(addon.BagUpgrade.share, self, now)
         guard(addon.GearShare.tick, self, now)
+        guard(addon.EntryShare.tick, self, now)
         local silent = guard(addon.Silence.tick, self, now)
         if not silent then
             guard(self.sync.tick, self.sync, now)

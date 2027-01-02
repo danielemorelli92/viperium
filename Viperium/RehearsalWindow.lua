@@ -66,6 +66,7 @@ local pages = {
     "recruiting",
     "guildBoard",
     "rewardExperience",
+    "rewardAccess",
 }
 
 -- A banner that says it is a rehearsal, a rail with the pages and the content
@@ -193,6 +194,15 @@ local function makeView(self, page)
         return addon.GuildBoardView.new(core, window, window.anchor, nowhere())
     elseif page == "rewardExperience" then
         return addon.RewardExperienceView.new(core, window, window.anchor)
+    elseif page == "rewardAccess" then
+        local view = addon.RewardAccessView.new(core, window, window.anchor)
+        view.groupSearch = {
+            can = function()
+                return true
+            end,
+            open = Rehearsal.unavailable,
+        }
+        return view
     elseif page == "recruiting" then
         return addon.RecruitView.new(core, window, window.anchor, function()
             return self.ui.recruitHud
@@ -262,6 +272,7 @@ local openers = {
     goals = "choose",
     bisRoad = "choose",
     dungeonQuests = "open",
+    rewardAccess = "choose",
 }
 
 --- Shows a page of the invented guild, optionally on one of its records.

@@ -4,8 +4,8 @@ local _, addon = ...
 -- the rows of the agenda in CalendarAgendaView,
 -- one event in CalendarDetailView with who comes in CalendarComingView, every
 -- answer to it in CalendarLineupView and the form in CalendarForm. For a raid
--- the loot that is spoken for is in ReservesView and its rules in
--- ReserveRulesView.
+-- the loot that is spoken for is in ReservesView, its rules in ReserveRulesView
+-- and what the evening was in CalendarReportView.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes, hex = Theme.colors, Theme.sizes, Theme.hex
 local display = Widgets.display
@@ -135,7 +135,7 @@ View.ui = {
     statusChips = statusChips,
 }
 
---- `go` leads elsewhere: { access(key), pieces(), fights(raid) }; without it the
+--- `go` leads elsewhere: { access(key), pieces(), fights(raid, creature) }; without it the
 --- rows that need it have no button. `class` is the view that goes on from this
 --- one (PadCalendar.lua).
 function View.new(core, parent, heading, openCompetition, go, class)
@@ -184,6 +184,7 @@ addon.PageParts.lazy(View, {
     form = "buildForm",
     reserves = "buildReserves",
     rules = "buildRules",
+    report = "buildReport",
 })
 
 function View:buildForm()
@@ -318,6 +319,8 @@ function View:refresh(quiet)
         if not record then
             self.screen = "board"
             self.confirm:Hide()
+        elseif self.screen == "report" and not self:reportOf(record) then
+            self.screen = "detail"
         end
     end
     self.board:SetShown(ready and self.screen == "board" or false)
@@ -345,6 +348,8 @@ function View:refresh(quiet)
         self:refreshReserves(record, at)
     elseif self.screen == "rules" then
         self:refreshRules(record, at)
+    elseif self.screen == "report" then
+        self:refreshReport(record, at)
     else
         self.form:refresh()
     end

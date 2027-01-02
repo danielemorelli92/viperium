@@ -824,10 +824,10 @@ L.rewardDungeonBossDrop = "Lo lascia un boss del dungeon, non sempre."
 L.rewardMissingExternalEvidence = "Su questa ricompensa non abbiamo ancora dati certi."
 
 -- Raid di gilda: readiness for the raids.
-L.goalsKicker = "Obiettivo della gilda"
+L.goalsKicker = "Prossimo raid"
 L.goalsKickerNone = "Raid di gilda"
 L.goalsNoDate = "Nessuna uscita in calendario"
-L.goalsWhen = "%s · squadra di %d, la guida %s"
+L.goalsWhen = "%s · raid da %d, lo guida %s"
 L.goalsGuide = "Guida del raid"
 L.goalsEvent = "Vedi l’evento"
 L.goalsPlan = "Metti in calendario"
@@ -855,7 +855,6 @@ L.goalsOwnState = {
 L.goalsTotal = "Dove si può migliorare di più"
 L.goalsOf = "%d su %d"
 L.goalsLack = "manca a %d su %d"
-L.goalsMissing = "Chi manca"
 L.goalsSeatsOne = "ne manca 1"
 L.goalsSeatsMissing = "ne mancano %d"
 L.goalsSeatsFull = "al completo"
@@ -872,6 +871,16 @@ L.goalsMemberState = {
     level = "Non è ancora al livello 60",
     profile = "Profilo non ancora ricevuto: arriva quando entra con Viperium",
     build = "Talenti non ancora ricevuti: arrivano quando entra con Viperium",
+}
+-- Who is ready for a raid of ten (RaidReady).
+L.raidPrepared = {
+    count = "Pronti: %d su %d",
+    unknown = "non noti: %d",
+    ready = "Pronto",
+    lacks = "Manca: %s",
+    untold = "Non noto: %s",
+    parts = { level = "livello 60", access = "accesso", gear = "equipaggiamento" },
+    about = "È pronto chi è al livello 60, ha l’accesso al raid e un equipaggiamento sufficiente per la sua build.",
 }
 L.goalsNone = "Nessun raid in calendario"
 L.goalsOthers = "Altri obiettivi"
@@ -909,6 +918,48 @@ L.roster = {
     add = "aggiungi",
     remove = "nel roster, togli",
     refused = "Ora non si può cambiare il roster. Riprova tra poco.",
+}
+
+-- Who can enter the next raid: GoalsEntry.lua.
+L.raidEntry = {
+    title = "Chi può entrare %s",
+    ready = "%d nel roster al 60",
+    guests = "%d nel roster al 60 e %d da fuori",
+    no = { "uno non viene", "%d non vengono" },
+    silent = { "di uno non si sa ancora", "di %d non si sa ancora" },
+    free = { "può entrare", "possono entrare" },
+    freeBoth = "con l’accesso e la settimana libera",
+    freeItem = "con l’accesso",
+    freeWeek = "con la settimana libera",
+    lacks = "senza l’amuleto",
+    lacksInfo = "Drakefire Amulet ancora da prendere",
+    items = "con il Brooch",
+    itemsInfo = "ne basta uno, per i boss finali",
+    busy = { "già impegnato", "già impegnati" },
+    busyInfo = {
+        onyxiasLair = "Onyxia già uccisa con un altro gruppo",
+        other = "Raid già iniziato con un altro gruppo",
+    },
+    begun = { onyxiasLair = "già uccisa", other = "già iniziato" },
+    untilDay = "%s, fino a %s",
+    steps = { "amuleto: %d passo su %d", "amuleto: %d passi su %d" },
+    unknown = "accesso non noto",
+    shared = "L’accesso e la settimana si conoscono solo di chi usa Viperium.",
+}
+
+-- At the door of a raid with a group of others, in the week of the one of the guild.
+L.raidElsewhere = {
+    title = "%s c’è con la gilda",
+    text = "Se uccidi un boss con questo gruppo, %s non potrai entrare con noi.",
+    days = { "Manca 1 giorno", "Mancano %d giorni" },
+    answers = {
+        C = "sei tra chi viene",
+        R = "sei di riserva",
+        U = "hai risposto «Forse»",
+        none = "non hai ancora risposto",
+    },
+    done = "Ho capito",
+    see = "Vedi l’evento",
 }
 
 -- The probe labels join the stat tables the comparison views read.

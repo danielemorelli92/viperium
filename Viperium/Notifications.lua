@@ -44,6 +44,8 @@ local registry = {
     noticeCalendarSeated = { "calendar", "high" },
     noticeCalendarUnseated = { "calendar", "high" },
     noticeReserves = { "calendar", "high" },
+    -- What the player lacks, half an hour before a raid.
+    noticeRaidCheck = { "raidCheck", "high" },
     noticeAnnouncement = { "announcements", "high" },
     noticeRecipeUpgrade = { "upgrades", "medium" },
     noticeCraftOpportunity = { "upgrades", "low" },
@@ -92,6 +94,7 @@ local opportunities = {
     noticeSignalQuesting = true,
     noticeCompetition = true,
     noticeEvent = true,
+    noticeRaidCheck = true,
 }
 
 -- Technical faults moved to TechnicalLog (owner, 2026-12-21): the center
@@ -100,6 +103,7 @@ Notifications.categories = {
     "orders",
     "recipes",
     "calendar",
+    "raidCheck",
     "upgrades",
     "announcements",
     "groups",
@@ -141,6 +145,7 @@ local noticePages = {
     orders = "crafting",
     recipes = "recipeExchange",
     calendar = "calendar",
+    raidCheck = "calendar",
     upgrades = "upgrades",
     announcements = "announcements",
     scaglie = "treasury",
@@ -150,6 +155,7 @@ local categoryIcons = {
     orders = "crafting",
     recipes = "recipeExchange",
     calendar = "calendar",
+    raidCheck = "calendar",
     upgrades = "upgrades",
     announcements = "announcements",
     groups = "groups",

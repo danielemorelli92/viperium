@@ -53,6 +53,8 @@ function Store.open(saved)
             "recruiting",
             "wishes",
             "raidRoster",
+            "raidReports",
+            "raidChecks",
             "signals",
             "finalizations",
             "privateFinalizations",

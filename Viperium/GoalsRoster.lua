@@ -1,7 +1,8 @@
 local _, addon = ...
 -- Gilda › Raid di gilda, the roster (RaidRoster): the evenings of the player, which
 -- evening most can come and everybody who wants to raid, by role. With a raid in
--- the calendar each name has the answer to it in place of the evenings.
+-- the calendar each name has whether it can enter and its answer in place of the
+-- evenings, and each role how many are missing (GoalsEntry).
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, roleColors = Theme.colors, Theme.roleColors
 local Roster, Words = addon.RaidRoster, addon.CalendarWords
@@ -17,8 +18,6 @@ local chipWidth, chipHeight, buttonHeight = 92, 28, 28
 local cardHeight, boxSize, boxStep, roleGap = 86, 12, 16, 10
 -- From this width the strip of the player is one line, the columns side by side.
 local wide, abreast = 860, 700
-
-local statusColors = { C = colors.success, W = colors.goldTitle, U = colors.goldTitle, R = colors.goldTitle }
 
 local function evening(index)
     return Words.sentence(L.calendarWeekdayNames[Roster.evenings[index].weekday])
@@ -209,37 +208,35 @@ function Block:row(index)
     return control
 end
 
--- A member of the roster with the answer to the raid, when there is one.
-local function fill(control, row, answers)
+-- A member of the roster with what there is to know before the raid, when there is one.
+local function fill(control, row, found)
     control.entry = row
     Theme.setText(control.name, Widgets.memberName(row.member))
     control.name:SetTextColor(unpack(Theme.classColor(row.member.classID)))
     Theme.setText(control.level, row.ready and "" or text.level:format(row.level))
     control.fill:SetShown(row.ready)
-    local status = answers and answers[row.guid]
-    local words = ""
-    if answers then
-        -- Who cannot come yet is not asked.
-        words = status and L.calendarStates[status.status] or row.ready and text.silent or ""
+    local answer = found and found.answers[row.guid]
+    local words, color = "", colors.muted
+    -- Who cannot come yet is not asked.
+    if found and (answer or row.ready) then
+        words, color = addon.GoalsEntry.line(found.raid, found.states[row.guid], answer, found.known)
     end
     Theme.setText(control.state, words)
-    control.state:SetTextColor(
-        unpack(status and (statusColors[status.status] or colors.muted) or colors.goldTitle)
-    )
+    control.state:SetTextColor(unpack(color))
     for index, letter in ipairs(control.letters) do
-        letter:SetShown(not answers)
+        letter:SetShown(not found)
         letter:SetTextColor(unpack(has(row.evenings, index) and colors.goldBright or colors.placeholder))
     end
 end
 
---- shown = { rows, own = { inside, evenings, roles }, plan, best, seats, answers,
---- guests, edits, leads }. `answers` are the seats of the lineup by member and
---- `guests` who answered from outside the roster; `leads` lets the gold button
---- be the one that enters the roster.
+--- shown = { rows, own = { inside, evenings, roles }, plan, best, seats, entry, edits,
+--- leads }. `entry` is what GoalsEntry.read has found of the next raid; `leads` lets the
+--- gold button be the one that enters the roster.
 function Block:draw(shown)
-    for _, key in ipairs({ "plan", "best", "seats", "answers", "edits", "leads" }) do
+    for _, key in ipairs({ "plan", "best", "seats", "entry", "edits", "leads" }) do
         self[key] = shown[key]
     end
+    local found = self.entry
     self.inside, self.evenings, self.roles = unpack(shown.own, 1, 3)
     self:drawOwn()
     self:drawPlan()
@@ -249,7 +246,7 @@ function Block:draw(shown)
         self.groups[role] = { {}, {}, {} }
     end
     local function place(row, group)
-        local answer = self.answers and self.answers[row.guid]
+        local answer = found and found.answers[row.guid]
         local role = answer and answer.role or row.roles:sub(1, 1)
         if not self.groups[role] then
             unknown[#unknown + 1] = Widgets.memberName(row.member)
@@ -257,19 +254,21 @@ function Block:draw(shown)
         end
         used = used + 1
         local control = self:row(used)
-        fill(control, row, self.answers)
+        fill(control, row, found)
         table.insert(self.groups[role][group], control)
     end
     for _, row in ipairs(shown.rows) do
         ready = ready + (row.ready and 1 or 0)
         place(row, row.ready and 1 or 2)
     end
-    for _, row in ipairs(shown.guests or {}) do
+    for _, row in ipairs(found and found.guests or {}) do
         place(row, 3)
     end
     self.used, self.empty = used, used == 0
     local total = #shown.rows
-    Theme.setText(self.count, total > 0 and text.count:format(ready, total - ready) or "")
+    -- The boxes above have already said how many they are.
+    local counts = total > 0 and not (found and found.boxes)
+    Theme.setText(self.count, counts and text.count:format(ready, total - ready) or "")
     local notes = {}
     if total == 0 then
         notes[1] = text.nobody
@@ -278,7 +277,10 @@ function Block:draw(shown)
         notes[#notes + 1] = text.noRole:format(table.concat(unknown, ", "))
     end
     if total > 0 then
-        notes[#notes + 1] = (self.answers and text.away or text.shared):format(Roster.away)
+        notes[#notes + 1] = (found and text.away or text.shared):format(Roster.away)
+    end
+    if found and found.known then
+        notes[#notes + 1] = L.raidEntry.shared
     end
     Theme.setText(self.note, table.concat(notes, "\n"))
     self.edit:SetShown(shown.edits == true)
@@ -369,9 +371,23 @@ function Block:arrangeRole(index, x, y, size)
     if not head then
         head = line(self.frame, "bar", roleColors[role])
         head:SetText(L.calendarRoles[role])
+        head.count = line(self.frame, "body", colors.text)
+        head.count:SetPoint("LEFT", head, "RIGHT", 12, 0)
+        head.lack = line(self.frame, "body", colors.muted)
         self.heads[index] = head
     end
     put(head, x, y)
+    local place = self.entry and self.entry.places[role]
+    head.count:SetShown(place ~= nil)
+    head.lack:SetShown(place ~= nil)
+    if place then
+        local count, lack = addon.GoalsEntry.place(place)
+        Theme.setText(head.count, count)
+        Theme.setText(head.lack, lack)
+        head.lack:SetTextColor(unpack(place.lack > 0 and colors.goldTitle or colors.muted))
+        head.lack:ClearAllPoints()
+        head.lack:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", x + size - 2, -y - 2)
+    end
     y = y + 24
     for group, list in ipairs(self.groups[role]) do
         if captions[group] and #list > 0 then
@@ -384,7 +400,7 @@ function Block:arrangeRole(index, x, y, size)
         end
         for _, control in ipairs(list) do
             put(control, x, y, size)
-            local right = self.answers and width(control.state) or #Roster.evenings * 18
+            local right = self.entry and width(control.state) or #Roster.evenings * 18
             local level = (control.level:GetText() or "") ~= "" and width(control.level) + 8 or 0
             local name = math.min(width(control.name), size - right - level - 28)
             control.name:SetWidth(math.max(20, name))
@@ -414,8 +430,11 @@ function Block:arrange(room, between)
     self.captioned = 0
     for _, head in ipairs(self.heads) do
         head:Hide()
+        head.count:Hide()
+        head.lack:Hide()
     end
-    if not self.empty then
+    -- With a raid to come who is missing is said also when nobody has entered yet.
+    if not self.empty or self.entry then
         local across, bottom = room >= abreast, y
         local size = across and math.floor((room - 2 * gap) / 3) or room
         for index in ipairs(Roster.order) do

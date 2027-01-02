@@ -562,8 +562,9 @@ test("Percorso BIS is there from level 56, and nowhere before", function()
         current = {
             id = "raid",
             kind = "raid",
-            start = at + 86400,
-            cutoff = at + 86400,
+            -- Too early for bags and repairs.
+            start = at + 2 * 86400,
+            cutoff = at + 2 * 86400,
             minimum = 0,
             maximum = 0,
             cancelled = false,

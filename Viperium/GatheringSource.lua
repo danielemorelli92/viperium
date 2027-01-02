@@ -45,3 +45,15 @@ end
 function Source.matches(source, cast)
     return source and (source.node or (cast and cast.source == source.kind))
 end
+
+--- The creatures whose bodies are open, as a set of their numbers.
+function Source.creatures(platform)
+    local found, slots = {}, platform:read(platform.api.GetNumLootItems)
+    for slot = 1, addon.isInteger(slots, 1, 24) and slots or 0 do
+        local source = Source.read(platform, slot)
+        if source and source.kind == "Creature" then
+            found[source.entry] = true
+        end
+    end
+    return found
+end

@@ -285,6 +285,8 @@ GuildLinks.lua
 Discord.lua
 Wishes.lua
 RaidRoster.lua
+RaidReport.lua
+RaidCheck.lua
 DiscordCodec.lua
 DiscordNames.lua
 DiscordLinks.lua
@@ -514,12 +516,15 @@ CalendarComingView.lua
 CalendarLineupView.lua
 ReservesView.lua
 ReserveRulesView.lua
+CalendarReportView.lua
 RaidReservesTooltip.lua
 DungeonDraftView.lua
 PvpDraftView.lua
 HelpMatches.lua
 GearShare.lua
 Squads.lua
+RaidWeek.lua
+EntryShare.lua
 RaidReady.lua
 GuildRuns.lua
 GuildBoard.lua
@@ -541,7 +546,7 @@ BisDetailView.lua
 WishRoadView.lua
 BisGearView.lua
 BisView.lua
-GoalsSeats.lua
+GoalsEntry.lua
 GoalsRoster.lua
 GoalsView.lua
 RecruitLooks.lua
@@ -584,6 +589,7 @@ GuidesReaders.lua
 GuidesChoice.lua
 GuidePicker.lua
 StepList.lua
+AccessGuild.lua
 RewardAccessView.lua
 RewardExperienceView.lua
 RewardExperienceRows.lua
@@ -678,6 +684,7 @@ PadEvent.lua
 PadEventForm.lua
 PadRules.lua
 PadReserves.lua
+PadReport.lua
 PadOptions.lua
 PadSounds.lua
 PadNoticeOptions.lua
@@ -738,6 +745,7 @@ RecruitHud.lua
 Pointer.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
+RaidElsewhere.lua
 QuestTourSheet.lua
 QuestTourCard.lua
 DungeonShare.lua

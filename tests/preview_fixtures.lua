@@ -896,6 +896,103 @@ local function clicker(client, ui)
 end
 
 --- The recruiting rehearsals work on any core: here on that of the previews.
+-- What each member says of its accesses and of the raids of the week (EntryShare), by
+-- its place in the list above: steps done of Onyxia, or true with the amulet, and the
+-- raid already begun.
+local entries = {
+    { true },
+    { true },
+    { true, "onyxiasLair" },
+    { 1 },
+    { true },
+    { 0 },
+    { 2 },
+    false,
+    { true },
+    { 0 },
+    false,
+    { 0 },
+    { true, "onyxiasLair", true },
+    { 3 },
+    { 2 },
+    { 0 },
+    false,
+    { 1 },
+}
+local restoreEntries
+function Fixtures.entries(core)
+    -- The addon of the window, not the one of the other clients.
+    local addon, platform = Fixtures.context.runtime, core.platform
+    local Share, Keys, said = addon.EntryShare, addon.RewardKeys, {}
+    local at, index = platform:serverTime(), 0
+    for _, member in ipairs(core.roster.namedMembers) do
+        local row = member.guid ~= core.character and entries[index + 1]
+        index = index + (member.guid ~= core.character and 1 or 0)
+        row = member.guid == core.character and { 2 } or row
+        if row then
+            local access, has = {}, row[1] == true
+            for place, key in ipairs(addon.Guides.accesses) do
+                local total = key == "onyxia" and 4 or #Keys.routes[key].steps
+                local owns = key == "onyxia" and has
+                    or key ~= "onyxia" and index % 9 == place and member.guid ~= core.character
+                local done = owns and total or key == "onyxia" and row[1] or (index * place) % 3
+                done = type(done) == "number" and done or 0
+                access[key] = { done = done, total = total, step = owns and 0 or done + 1, has = owns }
+            end
+            local weeks = {}
+            if row[2] then
+                weeks[row[2]] = { til = at + 6 * 86400, down = 1, guild = row[3] }
+            end
+            said[member.guid] = { access = access, weeks = weeks }
+        end
+    end
+    local of, log = Share.of, platform.api.C_QuestLog
+    local flagged, onQuest = log.IsQuestFlaggedCompleted, log.IsOnQuest
+    -- The two halves of Blackrock Spire are in the group finder too.
+    local finder = platform.api.C_LFGList
+    local listed, described = finder.GetAvailableActivities, finder.GetActivityInfoTable
+    finder.GetAvailableActivities = function(...)
+        local ids = { 105, 106 }
+        for _, id in ipairs(listed(...)) do
+            ids[#ids + 1] = id
+        end
+        return ids
+    end
+    finder.GetActivityInfoTable = function(id)
+        local name = ({ [105] = "Lower Blackrock Spire", [106] = "Upper Blackrock Spire" })[id]
+        return name
+                and {
+                    shortName = name,
+                    fullName = name,
+                    categoryID = 2,
+                    minLevel = 55,
+                    minLevelSuggestion = 55,
+                    maxLevelSuggestion = 60,
+                }
+            or described(id)
+    end
+    Share.of = function(_, guid)
+        return said[guid]
+    end
+    log.IsQuestFlaggedCompleted = function(id)
+        return id == 98325 or id == 4903 or flagged(id)
+    end
+    log.IsOnQuest = function(id)
+        return id == 6569 or onQuest(id)
+    end
+    restoreEntries = function()
+        Share.of, log.IsQuestFlaggedCompleted, log.IsOnQuest = of, flagged, onQuest
+        finder.GetAvailableActivities, finder.GetActivityInfoTable = listed, described
+    end
+end
+
+function Fixtures.noEntries()
+    if restoreEntries then
+        restoreEntries()
+        restoreEntries = nil
+    end
+end
+
 function Fixtures.recruiting(core, recruiter)
     local addon = Fixtures.context.addon
     local guests = {}
@@ -1249,6 +1346,18 @@ function Fixtures.views(ui, client)
         upgradesReady
     )
     page("progressione-attunement", "rewardAccess")
+    -- The same with what the guild says of its accesses.
+    local function company(key)
+        return function()
+            Fixtures.entries(ui.core)
+            ui:viewOf("rewardAccess"):choose(key)
+            ui:viewOf("rewardAccess"):refresh(true)
+        end
+    end
+    page("accessi-gilda", "rewardAccess", { company("onyxia") })
+    list[#list].after = Fixtures.noEntries
+    page("accessi-gilda-chiave", "rewardAccess", { company("ubrs") })
+    list[#list].after = Fixtures.noEntries
     page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })
     page("progressione-attunement-dalaran", "rewardAccess", { "City of Dalaran" })
     page("progressione-attunement-scholomance", "rewardAccess", { "Scholomance" })
@@ -2094,17 +2203,20 @@ function Fixtures.views(ui, client)
         end
     end
     -- The next raid with who signed up and how close each one is to the list.
-    local function squad(officer)
+    local function squad(officer, known, ten)
         return function()
             local addon, core = Fixtures.context.addon, ui.core
+            if known then
+                Fixtures.entries(core)
+            end
             local at, me = core.platform:serverTime(), core.character
             local event = {
                 id = ("c"):rep(16),
                 owner = me,
                 actor = me,
                 kind = "raid",
-                title = "Onyxia's Lair",
-                location = "Onyxia's Lair",
+                title = ten and "The Barrow Deeps" or "Onyxia's Lair",
+                location = ten and "The Barrow Deeps" or "Onyxia's Lair",
                 description = "",
                 created = at - 90000,
                 changed = at - 90000,
@@ -2112,12 +2224,12 @@ function Fixtures.views(ui, client)
                 start = at + 4 * 86400,
                 cutoff = at + 4 * 86400,
                 duration = 180,
-                capacity = 20,
+                capacity = ten and 10 or 20,
                 minimum = 0,
                 maximum = 0,
                 tanks = 2,
-                healers = 5,
-                damage = 13,
+                healers = ten and 2 or 5,
+                damage = ten and 6 or 13,
                 cancelled = false,
             }
             local record, index = { origin = event, current = event, responses = {}, decisions = {} }, 0
@@ -2139,8 +2251,15 @@ function Fixtures.views(ui, client)
             policy.displayModerates = function()
                 return officer
             end
-            ui:viewOf("goals"):choose(nil)
-            ui:viewOf("goals").refresh = function() end
+            local view = ui:viewOf("goals")
+            view:choose(nil)
+            if ten and view.squadTitle then
+                -- The squad is under the roster.
+                client.settle()
+                local _, _, _, _, top = view.squadTitle:GetPoint(1)
+                view.scroll:SetVerticalScroll(-top)
+            end
+            view.refresh = function() end
             addon.Squads.of(core).fits = {}
             policy.displayModerates = nil
             core.calendar:data(true)[key] = nil
@@ -2398,12 +2517,15 @@ function Fixtures.views(ui, client)
             end),
         })
     end
-    Fixtures.goals = { roster(), squad(true) }
+    Fixtures.goals = { roster(), squad(true), squad(true, false, true) }
     page("obiettivi", "goals", { roster(true) })
     page("obiettivi-roster", "goals", { roster() })
     page("bis-manca", "bisRoad", { road })
     page("obiettivi-squadra", "goals", { roster(), squad(false) })
     page("obiettivi-squadra-ufficiale", "goals", { roster(), squad(true) })
+    page("obiettivi-pronti", "goals", { roster(), squad(true, false, true) })
+    page("obiettivi-entrata", "goals", { roster(), squad(true, true) })
+    list[#list].after = Fixtures.noEntries
     -- The board of who leads the guild, with a guild larger than the fixtures'.
     local function quadro(days, change)
         return function()
@@ -2916,6 +3038,8 @@ function Fixtures.views(ui, client)
                 end
                 view.key = key
                 if options.home then
+                    -- Made here when no page of the calendar came before.
+                    view.pane:Hide()
                     ui.dashboard:refresh(true)
                     ui.dashboard.refresh = function() end
                     return finish()
@@ -2936,6 +3060,43 @@ function Fixtures.views(ui, client)
             end
         )
     end
+    -- What the evening was, once it is over.
+    local function evening(options)
+        local title = options.title or "The Barrow Deeps"
+        return gathering({ title = title, location = title }, "TTHHHDDDD", "CD", function(key, finish)
+            local view = ui:pageView("calendar")
+            Fixtures.pastEvening(ui.core, key, options)
+            view.key, view.screen, view.message = key, "report", nil
+            view:refresh()
+            client.settle()
+            view:refresh()
+            view.refresh = function() end
+            Fixtures.noEvening(ui.core)
+            finish()
+        end)
+    end
+    page("raid-resoconto", "calendar", { evening({ mine = true }) })
+    page("raid-resoconto-assente", "calendar", { evening({ away = true }) })
+    page("raid-resoconto-onyxia", "calendar", { evening({ title = "Onyxia's Lair", raid = "onyxiasLair" }) })
+    -- Half an hour before: what the player has along, and who comes for who organizes.
+    local function before(screen, options)
+        local title = "The Barrow Deeps"
+        return gathering({ title = title, location = title }, "TTHHHDDDD", "CD", function(key, finish)
+            local view = ui:pageView("calendar")
+            Fixtures.hourBefore(ui.core, key, options)
+            view.key, view.screen, view.message = key, screen, nil
+            view:refresh()
+            client.settle()
+            view:refresh()
+            view.refresh = function() end
+            Fixtures.noHourBefore(ui.core)
+            finish()
+        end)
+    end
+    page("raid-prima", "calendar", { before("detail", {}) })
+    page("raid-prima-rotto", "calendar", { before("detail", { broken = true }) })
+    page("raid-prima-chi", "calendar", { before("lineup", { mine = true }) })
+    page("raid-prima-membro", "calendar", { before("lineup", {}) })
     page("raid-soft-reserve", "calendar", { reserves("reserves", { free = false }) })
     page("raid-soft-reserve-bottino", "calendar", { reserves("reserves", { filter = "all" }) })
     page(
@@ -5679,6 +5840,18 @@ function Fixtures.views(ui, client)
             ui.entrance:show(asked)
         end)
     end
+    floating("raid-altro-gruppo", function()
+        return ui.raidElsewhere.card
+    end, function()
+        local at, me = core.platform:serverTime(), core.character
+        local event = { start = at + 3 * 86400, owner = me, id = ("c"):rep(16) }
+        ui.raidElsewhere:show({
+            key = "sample",
+            raid = "onyxiasLair",
+            event = event,
+            record = { current = event, responses = { [me] = { status = "C" } } },
+        }, at, true)
+    end)
     -- The window of a round: a stop under way, what to leave, where to go next, while
     -- it is not known yet and when there is nowhere to go.
     for name, kind in pairs({
@@ -7072,6 +7245,72 @@ end
 
 -- The windows of the loot of a raid, each one from its rehearsal: `moves` are
 -- the seconds to let pass and what the player does then.
+--- Makes the event `key` one of yesterday, with what the evening was.
+function Fixtures.pastEvening(core, key, options)
+    local addon, record = Fixtures.context.runtime, core.calendar:data()[key]
+    local event, Date = record.current, addon.CalendarDate
+    local today = Date.midnight(Date.toRome(core.platform:serverTime()))
+    event.start = Date.fromRome(today - Date.day + 21 * 3600)
+    event.cutoff = event.start
+    if options.mine then
+        event.owner, event.actor = core.character, core.character
+        core.policy.displayModerates = function()
+            return true
+        end
+    end
+    local people = {}
+    for guid, answer in pairs(record.responses) do
+        answer.at = event.start - 7200
+        people[#people + 1] = guid
+    end
+    table.sort(people)
+    -- One of who was coming was not there.
+    table.remove(people)
+    addon.RehearsalCases.raidEvening(core, key, options.raid or "barrowDeeps", event.start + 240, people)
+    if options.away then
+        core.guild.lootLog = nil
+    end
+end
+
+--- Makes the event `key` begin in half an hour, with what each one has said to have.
+function Fixtures.hourBefore(core, key, options)
+    local record = core.calendar:data()[key]
+    local event, at, people = record.current, core.platform:serverTime(), {}
+    event.start, event.cutoff = at + 1700, at + 1700
+    if options.mine then
+        event.owner, event.actor = core.character, core.character
+    end
+    core.policy.displayModerates = function()
+        return options.mine == true
+    end
+    for guid in pairs(record.responses) do
+        people[#people + 1] = guid ~= core.character and guid or nil
+    end
+    table.sort(people)
+    local rows = {}
+    for index, guid in ipairs(people) do
+        rows[guid] = index ~= 6 and { repair = 100 - index, drinks = true, food = true } or nil
+    end
+    rows[people[2]].repair = 18
+    rows[people[4]].drinks, rows[people[4]].food = false, false
+    rows[people[5]].repair, rows[people[5]].drinks, rows[people[5]].food = 0, false, false
+    rows[people[7]].food = false
+    rows[core.character] = { repair = 34, drinks = false, food = true }
+    core.raidCheck:data(true)[key] = rows
+    core.raidCheck.reading = nil
+    core.raidCheck.sample = options.broken and { repair = 0, broken = 2, drinks = 3, food = 0 }
+        or { repair = 34, broken = 0, drinks = 0, food = 12 }
+end
+
+function Fixtures.noHourBefore(core)
+    core.guild.raidChecks, core.raidCheck.sample, core.raidCheck.reading = nil, nil, nil
+    core.policy.displayModerates = nil
+end
+
+function Fixtures.noEvening(core)
+    core.guild.lootLog, core.guild.raidReports, core.policy.displayModerates = nil, nil, nil
+end
+
 local lootNightViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = lootNightViews(ui, client)
@@ -8277,7 +8516,9 @@ function Fixtures.views(ui, client)
         { "obiettivi-sere", "goals", form = "goalsEvenings" },
         { "obiettivi-roster", "goals", form = "goalsRoster" },
         { "obiettivi-squadra", "goals", form = "goalsSquad" },
+        { "obiettivi-pronti", "goals", form = "goalsReady" },
         { "accessi", "rewardAccess" },
+        { "accessi-gilda", "rewardAccess", form = "accessGuild" },
         { "ricette", "recipeExchange", form = "recipes" },
         { "ricette-gilda", "recipeExchange", form = "recipesAsked" },
         { "calendario", "calendar", "PADDDOWN" },
@@ -8341,6 +8582,24 @@ function Fixtures.views(ui, client)
         { "raid-riserve-bottino", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reserves" },
         { "dove-farmare", "calendar", form = "farm" },
         { "dove-trovarlo", "calendar", form = "spots" },
+        {
+            "raid-resoconto",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "report",
+        },
+        {
+            "raid-prima",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "before",
+        },
+        {
+            "raid-prima-chi",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "beforeWho",
+        },
         { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
         { "torneo", "tournaments", form = "cup" },
         { "torneo-tappe", "tournaments", form = "cupStages" },
@@ -8590,6 +8849,14 @@ Fixtures.padForms = {
     accessKey = function(ui)
         ui:viewOf("rewardAccess"):choose("scholomance")
     end,
+    accessGuild = function(ui, step)
+        Fixtures.entries(ui.core)
+        step.restore = Fixtures.noEntries
+        ui:viewOf("rewardAccess"):choose("onyxia")
+        ui:viewOf("rewardAccess"):refresh(true)
+        ui:viewOf("rewardAccess").list:point("guild:here")
+        ui:viewOf("rewardAccess"):refresh(true)
+    end,
     discordChannels = function(ui)
         local view = ui:viewOf("discord")
         view.listed = "channels"
@@ -8627,6 +8894,28 @@ Fixtures.padForms = {
         view:book(pieces[3].id)
         view.reserveFilter = list or "all"
         view:refresh()
+    end,
+    report = function(ui, step)
+        local view, core = ui.calendarPad, ui.core
+        Fixtures.pastEvening(core, view.key, { mine = true })
+        view:openChapter("report")
+        step.restore = function()
+            Fixtures.noEvening(core)
+        end
+    end,
+    before = function(ui, step)
+        Fixtures.hourBefore(ui.core, ui.calendarPad.key, {})
+        ui.calendarPad:refresh()
+        step.restore = function()
+            Fixtures.noHourBefore(ui.core)
+        end
+    end,
+    beforeWho = function(ui, step)
+        Fixtures.hourBefore(ui.core, ui.calendarPad.key, { mine = true })
+        ui.calendarPad:openChapter("lineup")
+        step.restore = function()
+            Fixtures.noHourBefore(ui.core)
+        end
     end,
     reservesMine = function(ui)
         Fixtures.padForms.reserves(ui, nil, nil, "mine")
@@ -8937,6 +9226,7 @@ for name, listed in pairs({
     goalsEvenings = "evenings",
     goalsRoster = "roster",
     goalsSquad = "squad",
+    goalsReady = "squad",
 }) do
     Fixtures.padForms[name] = function(ui, step)
         local view = ui:viewOf("goals")
@@ -8945,7 +9235,7 @@ for name, listed in pairs({
             view:refresh()
         end
         local undo = Fixtures.goals[1]()
-        Fixtures.goals[2]()
+        Fixtures.goals[name == "goalsReady" and 3 or 2]()
         step.restore = function()
             view.refresh, view.choose = nil, nil
             undo()

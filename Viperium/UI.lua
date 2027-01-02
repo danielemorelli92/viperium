@@ -17,6 +17,7 @@ function UI.new(core)
         setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
     self.pointer = addon.Pointer and addon.Pointer.new(self)
     self.entrance = addon.DungeonEntrance and addon.DungeonEntrance.new(self)
+    self.raidElsewhere = addon.RaidElsewhere and addon.RaidElsewhere.new(self)
     self.tourCard = addon.QuestTourCard and addon.QuestTourCard.new(self)
     self.dungeonShare = addon.DungeonShare and addon.DungeonShare.new(self)
     self.lootDesk = addon.LootDesk and core.lootNight and addon.LootDesk.new(self) or nil
@@ -97,6 +98,9 @@ function UI:refreshFloating()
     end
     if self.entrance then
         self.entrance:tick()
+    end
+    if self.raidElsewhere then
+        self.raidElsewhere:tick()
     end
     if self.tourCard then
         self.tourCard:tick()
@@ -488,6 +492,7 @@ function UI:suspendRelease(required)
         self.pointer and self.pointer.card,
         self.dungeonWalk and self.dungeonWalk.card,
         self.entrance and self.entrance.card and self.entrance.card.frame,
+        self.raidElsewhere and self.raidElsewhere.card,
         self.tourCard and self.tourCard.frame,
         self.dungeonShare and self.dungeonShare.card and self.dungeonShare.card.frame,
         self.groupHud and self.groupHud.card,

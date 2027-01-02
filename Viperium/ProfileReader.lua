@@ -483,6 +483,7 @@ function ProfileReader.combat(platform, observedAt, previous)
         runs = previous.runs,
         bags = previous.bags,
         gear = previous.gear,
+        entry = previous.entry,
         waits = previous.waits,
         primary = primary,
         specialization = specialization,

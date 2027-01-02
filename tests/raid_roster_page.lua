@@ -103,24 +103,20 @@ page("the roster page: who may not create raids has no such button", function(co
     equal(main, false)
 end)
 
-page("the roster page: a raid shows each answer, also from outside the roster", function(core, view)
-    local data, at = core.raidRoster:data(true), core.platform:serverTime()
-    local members, me = others(core), core.character
-    local silent, guest, away
-    for _, member in ipairs(members) do
-        if member.level == 60 then
-            silent, guest, away = silent or member, guest or silent and member, guest and member
-        end
-    end
-    data.members[me] = { at = at, changed = at, evenings = 7, roles = "T" }
-    data.members[silent.guid] = { at = at, changed = at, evenings = 7, roles = "H" }
+local function answer(guid, status, role)
+    return { actor = guid, status = status, role = role or "D", revision = 1 }
+end
+
+-- A raid four days from now, led by the player, with its answers.
+local function plan(core, responses, name)
+    local at, me = core.platform:serverTime(), core.character
     local event = {
         id = ("d"):rep(16),
         owner = me,
         actor = me,
         kind = "raid",
-        title = "The Barrow Deeps",
-        location = "The Barrow Deeps",
+        title = name or "The Barrow Deeps",
+        location = name or "The Barrow Deeps",
         description = "",
         created = at - 90000,
         changed = at - 90000,
@@ -136,14 +132,29 @@ page("the roster page: a raid shows each answer, also from outside the roster", 
         damage = 6,
         cancelled = false,
     }
-    local function answer(guid, status)
-        return { actor = guid, status = status, role = "D", at = at - 60, revision = 1 }
+    for _, response in pairs(responses) do
+        response.at = at - 60
     end
-    core.calendar:data(true)[addon.CalendarEvent.key(me, event.id)] = {
-        current = event,
-        responses = { [guest.guid] = answer(guest.guid, "C"), [away.guid] = answer(away.guid, "N") },
-        decisions = {},
-    }
+    core.calendar:data(true)[addon.CalendarEvent.key(me, event.id)] =
+        { current = event, responses = responses, decisions = {} }
+    return event
+end
+
+page("the roster page: a raid shows each answer, also from outside the roster", function(core, view)
+    local data, at = core.raidRoster:data(true), core.platform:serverTime()
+    local members, me = others(core), core.character
+    local silent, guest, away
+    for _, member in ipairs(members) do
+        if member.level == 60 then
+            silent, guest, away = silent or member, guest or silent and member, guest and member
+        end
+    end
+    data.members[me] = { at = at, changed = at, evenings = 7, roles = "T" }
+    data.members[silent.guid] = { at = at, changed = at, evenings = 7, roles = "H" }
+    plan(core, {
+        [guest.guid] = answer(guest.guid, "C"),
+        [away.guid] = answer(away.guid, "N"),
+    })
     view:refresh()
     equal(view.guide:IsShown(), true)
     equal(view.roster.planTitle:IsShown(), false)
@@ -157,4 +168,88 @@ page("the roster page: a raid shows each answer, also from outside the roster", 
     -- Who says no from outside the roster is not listed.
     equal(states[away.guid], nil)
     equal(view.roster.captions[#view.roster.captions]:GetText(), L.roster.guests)
+end)
+
+page("the roster page: who can enter, who lacks the amulet and who is already in", function(core, view)
+    local data, at, me = core.raidRoster:data(true), core.platform:serverTime(), core.character
+    local people = {}
+    for _, member in ipairs(others(core)) do
+        if member.level == 60 and #people < 5 then
+            people[#people + 1] = member.guid
+            data.members[member.guid] = { at = at, changed = at, evenings = 7, roles = "D" }
+        end
+    end
+    local function says(has, done, week)
+        return { access = { onyxia = { done = done, total = 4, has = has } }, weeks = week or {} }
+    end
+    local said = {
+        [people[1]] = says(true, 4),
+        [people[2]] = says(true, 4, { onyxiasLair = { til = at + 5 * 86400 } }),
+        [people[3]] = says(false, 1),
+        -- The one of the guild goes on that evening.
+        [people[4]] = says(true, 4, { onyxiasLair = { til = at + 5 * 86400, guild = true } }),
+    }
+    core.profiles.memberProfile = function(_, guid)
+        return said[guid] and { combat = { entry = said[guid] } } or nil
+    end
+    local event = plan(core, {
+        [people[1]] = answer(people[1], "C", "T"),
+        [people[2]] = answer(people[2], "C", "T"),
+        [people[3]] = answer(people[3], "N"),
+        [people[4]] = answer(people[4], "C", "H"),
+    }, "Onyxia's Lair")
+    view:refresh()
+    local texts, states = L.raidEntry, {}
+    for index = 1, view.roster.used do
+        states[view.roster.rows[index].entry.guid] = view.roster.rows[index].state:GetText()
+    end
+    equal(states[people[1]], L.calendarStates.C)
+    equal(states[people[2]], texts.untilDay:format("già uccisa", addon.GoalsEntry.day(at + 5 * 86400)))
+    -- «Non posso» comes before all the rest.
+    equal(states[people[3]], L.calendarStates.N)
+    equal(states[people[4]], L.calendarStates.C)
+    equal(states[people[5]], texts.unknown)
+    local boxes = view.entering.boxes
+    equal(boxes[1].number:GetText() .. boxes[2].number:GetText() .. boxes[3].number:GetText(), "201")
+    -- Who is already in with others does not fill a place.
+    equal(view.roster.heads[1].count:GetText(), "1 su 2")
+    equal(view.roster.heads[1].lack:GetText(), L.goalsSeatsOne)
+    said[people[3]].access.onyxia.has = false
+    core.calendar:data(true)[addon.CalendarEvent.key(me, event.id)].responses[people[3]] = nil
+    view:refresh()
+    equal(boxes[2].number:GetText(), "1")
+    -- Nobody has said anything: no box, and no name is called unknown.
+    said = {}
+    view:refresh()
+    equal(view.entering.frame:IsShown(), false)
+    for index = 1, view.roster.used do
+        equal(view.roster.rows[index].state:GetText() ~= texts.unknown, true)
+    end
+    core.profiles.memberProfile = nil
+end)
+
+page("before the raid: the week of the player, only when it is taken", function(core, _, ui)
+    local at, me = core.platform:serverTime(), core.character
+    local event = plan(core, {}, "Onyxia's Lair")
+    local record = core.calendar:data(true)[addon.CalendarEvent.key(me, event.id)]
+    record.loot = { S = { slot = "S", raid = "onyxiasLair", actor = me, at = at - 50, revision = 1 } }
+    local named, week = L.raidReady.week, { til = at + 5 * 86400, down = 1 }
+    core.profiles.memberProfile = function()
+        return { combat = { entry = { access = {}, weeks = { onyxiasLair = week } } } }
+    end
+    local function row()
+        for _, found in ipairs(ui.calendar:readyRows(record, addon.RaidReserves.read(core, record, at), at)) do
+            if found.name == named then
+                return found.text
+            end
+        end
+    end
+    local member = core.roster.members[me]
+    local level = member.level
+    member.level = 60
+    equal(row(), "Già uccisa con un altro gruppo, fino a " .. addon.GoalsEntry.day(week.til))
+    week.til = event.start - 1
+    equal(row(), nil)
+    member.level = level
+    core.profiles.memberProfile = nil
 end)

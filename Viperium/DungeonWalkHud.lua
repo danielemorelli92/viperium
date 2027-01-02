@@ -89,11 +89,7 @@ function Hud:owned()
 end
 
 function Hud:group(creature)
-    for _, group in ipairs(addon.DungeonCatalogue.lootGroups(self.key).groups) do
-        if group.id == creature then
-            return group
-        end
-    end
+    return addon.DungeonCatalogue.group(self.key, creature)
 end
 
 -- What happens ---------------------------------------------------------------
@@ -323,10 +319,8 @@ function Hud:looted()
     if not self.run then
         return
     end
-    local slots, found = platform:read(platform.api.GetNumLootItems), false
-    for slot = 1, addon.isInteger(slots, 1, 24) and slots or 0 do
-        local source = addon.GatheringSource.read(platform, slot)
-        local creature = source and source.kind == "Creature" and source.entry
+    local found = false
+    for creature in pairs(addon.GatheringSource.creatures(platform)) do
         local step, boss = Walk.of(self.key, creature, self.run)
         if step and not self.run.done[boss[1]] then
             Walk.slay(self.run, step, boss[1], self:now(), self.active)

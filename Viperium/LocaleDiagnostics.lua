@@ -539,6 +539,10 @@ L.rehearsalCases = {
         "Davanti a un dungeon con la chiave",
         "Il riquadro che appare appena fuori quando hai premuto Portami qui: prima Scholomance, poi The Drowned City.",
     },
+    raidElsewhere = {
+        "Davanti a un Raid con un altro gruppo",
+        "Il riquadro che avvisa prima di entrare in un Raid con chi non è della gilda, se in settimana lo stesso Raid è in calendario. «Ho capito» lo chiude, «Vedi l’evento» apre la pagina.",
+    },
     dungeonShare = {
         "Missioni da condividere nel dungeon",
         "Sei a Maraudon con due compagni a cui mancano missioni che hai tu. «Condividi» qui non invia nulla.",
@@ -731,6 +735,10 @@ L.rehearsalCases = {
         "Soft reserve da scegliere",
         "Manca un’ora alla chiusura delle prenotazioni e non hai scelto niente. «Apri» porta ai pezzi del raid.",
     },
+    raidCheck = {
+        "Cosa manca prima di un Raid",
+        "Mezz’ora prima del Raid, una volta sola, a chi ha qualcosa da riparare o non ha pozioni o cibo. «Apri» porta all’evento, con le righe «Nelle borse» e «Riparazioni».",
+    },
     lootReserved = {
         "Bottino: tira un pezzo prenotato da te",
         "Si apre il bottino del boss, poi parte il tiro tra te e un altro. Premi Need: il dado si ferma su 87. Il numero è inventato, /roll non parte.",
@@ -767,6 +775,14 @@ L.rehearsalCases = {
         "Regole delle soft reserve",
         "Il raid lo organizzi tu: cambia raid e numero, aggiungi una hard reserve, chiudi e riapri le prenotazioni.",
     },
+    raidReport = {
+        "Resoconto della serata",
+        "L’evento di un Raid finito, visto da chi l’ha organizzato: boss, tentativi, presenti e bottino. «Strategia» apre la guida del boss da rivedere.",
+    },
+    raidChecks = {
+        "Chi ha tutto prima di un Raid",
+        "L’elenco di chi viene nell’ora prima del Raid, visto da chi organizza: quanti hanno tutto e, accanto al nome, cosa manca.",
+    },
     eventForm = {
         "Nuovo evento",
         "Il modulo con Maraudon già scelto: cambia dungeon, tipo e giorno e guarda cosa si compila. Apri «Altre opzioni» e premi Crea evento: resta nella prova.",
@@ -777,7 +793,11 @@ L.rehearsalCases = {
     },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",
-        "Raid di gilda con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
+        "Raid di gilda con una data per Onyxia: in alto chi può entrare, chi non ha l’amuleto e chi l’ha già uccisa con un altro gruppo. Sotto, per ruolo, quanti vengono e quanti ne mancano.",
+    },
+    accesses = {
+        "Accessi di tutti",
+        "Dungeon › Accessi da sbloccare con una gilda inventata: a destra chi è al tuo stesso passo, gli altri e chi ha già la chiave. «Cerca insieme» qui non apre la ricerca.",
     },
     milestones = {
         "Traguardi della gilda",

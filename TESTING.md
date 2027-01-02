@@ -1987,3 +1987,43 @@ The first thing to learn is whether `C_TradeSkillUI.GetRecipeCooldown` answers o
 2. Another member sees the same beside you, and «pronto» when it is over.
 3. When the wait ends: one notice, «Attesa finita», once, also if you were out of the game then.
 4. Opzioni › Avvisi, «Ricette e attese» turns it off. Diagnostica › Prove has «Creazione di nuovo pronta» and «Traguardi della gilda».
+
+## Who can enter the next Raid (owner, 2027-01-02, NOT RUN on Forever)
+
+Close and open the game again: there are new files. Alone: Diagnostica › Prove has «Raid di gilda», «Accessi di tutti», «Davanti a un Raid con un altro gruppo», «Resoconto della serata», «Cosa manca prima di un Raid» and «Chi ha tutto prima di un Raid».
+
+1. The first thing to learn is whether the client lists the Raids already begun. After a boss of a Raid, Gilda › Raid di gilda with an evening in the calendar: the character that killed it with others is «già iniziato, fino a …»; in an event of the same Raid «Prima del raid» has **La tua settimana**.
+2. The same with at least half a group of the guild: nobody is busy.
+3. Onyxia's Lair in the calendar: who has the Drakefire Amulet, in the bags or in the bank, is among those who can enter. The others say at which step they are.
+4. A member with the version before: «accesso non noto», and the title says of how many nothing is known.
+5. Dungeon › Accessi da sbloccare: on the right who is at your same step, at the others, and who has the key. **Cerca insieme** opens the search with that step; nothing is sent before you press there.
+6. In a raid group of strangers, with the same Raid of the guild in the calendar this week, walk to its door: the window comes once. **Ho capito** closes it for that event, **Vedi l'evento** opens it. In the group of the guild, or after «Non posso», it never comes.
+
+## The evening of a Raid (owner, 2027-01-02, NOT RUN on Forever)
+
+1. An event of the calendar for a Raid, and a group at least half of the guild. Pull a boss, wipe, pull again and kill it: nothing appears in the fight.
+2. Go out: within a minute the event has the tab **Resoconto**, with two squares for that boss, the second one full, and the time. The next day Soft reserve and Regole are gone.
+3. A member who was not there sees the same, without the loot.
+4. Two who were there saw a different number of tries (one came late): after both are out the pages are the same, with the higher one.
+5. **Strategia** opens the guide of the first boss that is still standing.
+6. Who had said «Ci sono» and was not there: only who organizes reads the name.
+7. /reload in the middle of the evening: the tries before it are still there.
+
+## Before a Raid, bags and repairs (owner, 2027-01-02, NOT RUN on Forever)
+
+1. An event of the calendar for a Raid of tomorrow, answered: «Prima del raid» has **Nelle borse** and **Riparazioni**. Compare them with the bags and with the worst piece of the character window. **Vedi** opens what to carry in the guide of the class.
+2. Drink the last potion, or repair: the rows follow within a few seconds.
+3. With a broken piece its sign is red.
+4. In the last hour, two members or more: Tutte le risposte says «8 su 9 hanno tutto, di uno non si sa». Who organizes sees beside each name what is missing, the others only beside their own.
+5. Half an hour before: one notice, only to who lacks something, once also after /reload. Opzioni › Avvisi has «Cosa manca prima di un Raid».
+6. Who organizes logs in twenty minutes before: within a minute the list is complete.
+7. A quarter of an hour after the beginning the list is the one of always.
+8. If **Riparazioni** never appears, send the diagnostics: the client does not give `GetInventoryItemDurability`.
+
+## Who is ready for a Raid of ten (owner, 2027-01-02, NOT RUN on Forever)
+
+1. Calendar: a Raid of ten (The Barrow Deeps) with some answers «Ci sono». Gilda › Raid di gilda, section Squadra: **Pronti: N su M**, and «non noti» for who has an earlier version or no profile yet.
+2. As an officer, the detail of the squad: each name says **Pronto** or **Manca** with level, access or equipment.
+3. Who you know to be well equipped is ready, who has just reached 60 with quest pieces is not. If not so, write down the build and the percentage of the row: the threshold is in `PreRaidData.enough`.
+4. With an event of more than ten places the word does not appear.
+5. With the joystick: Raid di gilda, the sheet of the Raid and the list Squadra say the same.

@@ -2,13 +2,15 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
 local Squads, Words, Date = addon.Squads, addon.CalendarWords, addon.CalendarDate
+local Ready = addon.RaidReady
 -- The raid the evenings are counted for while none is in the calendar: the one
 -- that needs the fewest people.
 local smallest = "barrowDeeps"
 
--- Gilda › Raid di gilda: the next raid, who is missing from it (GoalsSeats), who
--- wants to come to the raids and on which evenings (GoalsRoster) and how far the equipment of its squad is from the best one available before the
--- raids. Everybody sees the totals, member by member is for the officers.
+-- Gilda › Raid di gilda: the next raid, who can enter it (GoalsEntry), who wants to
+-- come to the raids and on which evenings (GoalsRoster) and how far the equipment of its
+-- squad is from the best one available before the raids. Everybody sees the totals,
+-- member by member is for the officers.
 local View = {}
 View.__index = View
 addon.GoalsView = View
@@ -66,10 +68,10 @@ function View.new(core, frame, heading, go)
     self.scroll:SetPoint("TOPLEFT", 0, -heroHeight - 14)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
-    self.seats = addon.GoalsSeats.new(content)
+    self.entering = addon.GoalsEntry.new(content)
     self.squadTitle = title(content, L.goalsSquad)
     self.squadCounts = {}
-    for index, color in ipairs({ colors.goldTitle, colors.secondary }) do
+    for index, color in ipairs({ colors.successText, colors.goldTitle, colors.secondary }) do
         self.squadCounts[index] = line(content, "body", color)
     end
     self.squadBar = meter(content, 12)
@@ -173,8 +175,14 @@ function View:drawTeam(at)
     if team then
         self.squads:request(team)
     end
+    self.prepared = team and Ready.team(self.core, entry, team)
+    Theme.setText(
+        self.shared,
+        self.prepared and L.raidPrepared.about .. " " .. L.goalsShared or L.goalsShared
+    )
     local texts = team
             and {
+                self.prepared and team.rows[1] and Ready.count(self.prepared) or "",
                 team.average and L.goalsAverage:format(team.average) or "",
                 L.goalsRead:format(team.read, #team.rows),
             }
@@ -193,7 +201,6 @@ function View:drawTeam(at)
     for index, row in ipairs(self.totals) do
         row:SetShown(index <= self.slotCount)
     end
-    self.seats:draw(team)
 end
 
 -- After a click on the roster: the page again, or why nothing happened.
@@ -238,25 +245,13 @@ function View:drawRoster(at)
     local core, entry, me = self.core, self.entry, self.core.character
     local roster = core.raidRoster
     local rows = roster:rows()
-    local answers, guests, plan, best
+    local found, plan, best
     self.goodDay, self.hint = nil, nil
     local seats = addon.CalendarPlan.seats[self.named or smallest]
     seats = { T = seats[2], H = seats[3], D = seats[4] }
     if entry then
-        answers, guests = {}, {}
-        local listed = {}
-        for _, row in ipairs(rows) do
-            listed[row.guid] = true
-        end
-        for _, seat in ipairs(core.calendar:lineup(entry.record, at)) do
-            answers[seat.guid] = seat
-            local member = core.roster.members[seat.guid]
-            -- Who says no from outside the roster is of no use here.
-            if member and not listed[seat.guid] and seat.status ~= "N" then
-                guests[#guests + 1] =
-                    { guid = seat.guid, member = member, evenings = 0, roles = seat.role or "", ready = true }
-            end
-        end
+        found = addon.GoalsEntry.read(core, entry, rows, at)
+        addon.GoalsEntry.request(core, rows)
     else
         plan, best = addon.RaidRoster.plan(rows, seats)
         if best then
@@ -269,14 +264,14 @@ function View:drawRoster(at)
             )
         end
     end
+    self.entering:draw(found)
     self.roster:draw({
         rows = rows,
         own = { roster:of(me) },
         plan = plan,
         best = best,
         seats = seats,
-        answers = answers,
-        guests = guests,
+        entry = found,
         edits = roster:decides(nil, true),
         -- One gold button: the one of the raid comes first.
         leads = not self.main:IsShown(),
@@ -390,6 +385,11 @@ function View:drawMembers()
                 or fit.percent < 100 and L.goalsMemberNear
                 or L.goalsMemberDone
         end
+        if self.prepared then
+            local found = self.prepared.byGuid[entry.guid]
+            -- Of who has told nothing the sentence says why.
+            text = (fit or found.lacks[1]) and addon.joined(Ready.line(found), fit and text) or text
+        end
         Theme.setText(row.name, Widgets.memberName(entry.member))
         row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))
         Theme.setText(row.role, L.calendarRoles[entry.role] or "")
@@ -404,10 +404,17 @@ end
 -- The squad: how many come and how ready they are on the average.
 local function arrangeSquad(self, put, y, width)
     put(self.squadTitle, 0, y)
+    local sizes, room = {}, width - math.ceil(Theme.textWidth(self.squadTitle, 8)) - 12
+    for index, text in ipairs(self.squadCounts) do
+        local size = (text:GetText() or "") ~= "" and math.ceil(Theme.textWidth(text, 7)) + 2 or 0
+        -- In a narrow window the last ones give way.
+        size = size <= room and size or 0
+        sizes[index], room = size, room - size - 18
+        text:SetShown(size > 0)
+    end
     local x = 0
     for index = #self.squadCounts, 1, -1 do
-        local text = self.squadCounts[index]
-        local size = (text:GetText() or "") ~= "" and math.ceil(Theme.textWidth(text, 7)) + 2 or 0
+        local text, size = self.squadCounts[index], sizes[index]
         text:ClearAllPoints()
         text:SetPoint("TOPRIGHT", self.scroll.content, "TOPLEFT", width - x, -y - 3)
         x = x + size + (size > 0 and 18 or 0)
@@ -522,11 +529,11 @@ function View:arrange()
     )
     put(self.roster.frame, 0, 0)
     local y = self.roster:arrange(width, function(top)
-        if not self.team then
+        if not self.entering.found then
             return top
         end
-        put(self.seats.frame, 0, top)
-        return top + self.seats:arrange(width) + 22
+        put(self.entering.frame, 0, top)
+        return top + self.entering:arrange(width) + 22
     end) + 26
     if self.team then
         y = arrangeSlots(self, put, arrangeSquad(self, put, y, width), width)

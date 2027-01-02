@@ -33,6 +33,7 @@ ItemSourceData.lua
 DropAreasData.lua
 PieceCostData.lua
 SpecializationData.lua
+RaidSupplyData.lua
 ClassTalents.lua
 GatheringSpots.lua
 MapOverlayData.lua

@@ -33,6 +33,7 @@ local function newRow(parent)
     row.state = Theme.text(row, "meta", colors.successText)
     row.state:SetJustifyH("RIGHT")
     row.state:SetWordWrap(false)
+    row.people = Theme.textLine(row, "meta", colors.successText, true)
     row.title = Theme.text(row, "body", colors.text)
     row.title:SetWordWrap(true)
     row.meta = Theme.text(row, "meta", colors.secondary)
@@ -81,7 +82,8 @@ end
 --- step = { title, meta, state = "done" | "current" | "todo", note, waiting = the
 --- note is of something that comes later, buttons =
 --- { { caption, action, disabled = } }, side = { caption, action } for a small
---- button on the right }. The next step is `chosen`, or the first one not
+--- button on the right, people = who else is at this step, under the note }. The
+--- next step is `chosen`, or the first one not
 --- done.
 function List:draw(steps, width, left, top, chosen)
     local y, next = top, chosen
@@ -121,12 +123,20 @@ function List:draw(steps, width, left, top, chosen)
             row.title:SetTextColor(unpack(done and colors.muted or colors.text))
             Theme.setText(row.title, step.title or "")
             local height = gap + math.ceil(row.title:GetStringHeight() or 16)
+            row.people:SetShown(step.people ~= nil)
+            Theme.setText(row.people, step.people or "")
+            local beside = 0
+            if step.people then
+                row.people:ClearAllPoints()
+                row.people:SetPoint("TOPRIGHT", -edge, -height - 3)
+                beside = math.ceil(Theme.textWidth(row.people, 6)) + 12
+            end
             row.meta:SetShown(step.meta ~= nil)
             Theme.setText(row.meta, step.meta or "")
             if step.meta then
                 row.meta:ClearAllPoints()
                 row.meta:SetPoint("TOPLEFT", inset + textLeft, -height - 3)
-                row.meta:SetWidth(step.side and room or math.max(60, width - inset * 2 - textLeft))
+                row.meta:SetWidth(step.side and room or math.max(60, width - inset * 2 - textLeft - beside))
                 height = height + 3 + math.ceil(row.meta:GetStringHeight() or 14)
             end
             local buttons, x = step.buttons or {}, inset + textLeft

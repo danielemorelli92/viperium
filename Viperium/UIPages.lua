@@ -487,8 +487,13 @@ function makers.calendar(ui, make)
         pieces = function()
             ui:navigate("bisRoad", nil, "todo")
         end,
-        fights = function(raid)
-            ui:navigate("dungeonGuide", nil, { key = raid, group = "boss" })
+        fights = function(raid, creature)
+            local group = creature and addon.DungeonCatalogue.group(raid, creature)
+            ui:navigate("dungeonGuide", nil, { key = raid, group = group or "boss" })
+        end,
+        -- What to carry, in the guide of the class.
+        supplies = function()
+            ui:navigate("classGuide", nil, "gear")
         end,
         lootRecord = function()
             ui.lootDesk:open("record")
@@ -507,7 +512,8 @@ function makers.dashboard(ui, make)
     end)
 end
 
-function makers.rewardAccess(ui, make)
+-- The links of the pages of what there is to earn.
+local function rewardPage(ui, make)
     return make(function()
         ui:navigate("overview")
     end, function(row, item)
@@ -515,8 +521,26 @@ function makers.rewardAccess(ui, make)
     end)
 end
 
+function makers.rewardAccess(ui, make)
+    local page = rewardPage(ui, make)
+    if page then
+        page.openMember = function(guid)
+            ui:openMember(guid)
+        end
+        page.groupSearch = {
+            can = function(search)
+                return ui:canSearchGroup(search)
+            end,
+            open = function(search)
+                ui:openGroupSearch(search)
+            end,
+        }
+    end
+    return page
+end
+
 function makers.rewardExperience(ui, make)
-    local page = makers.rewardAccess(ui, make)
+    local page = rewardPage(ui, make)
     if page then
         page.openHelp = function(quest)
             ui:openGroupHelp(quest)

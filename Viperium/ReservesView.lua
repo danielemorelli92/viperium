@@ -38,9 +38,25 @@ end
 
 -- The tabs of a raid -------------------------------------------------------------
 
-local screens = { detail = true, reserves = true, rules = true }
+local screens = { detail = true, reserves = true, rules = true, report = true }
 
---- The tabs over the page of a raid; the rules are for who organizes.
+--- The tabs of a raid: { key, caption }. The rules are for who organizes. Once it is over
+--- there is nothing left to choose, and what the evening was takes the place of both.
+function View:raidTabsOf(record)
+    local report, tabs = self:reportOf(record), { { "detail", text.tabs.detail } }
+    if not (report and self:reportOver(record, report)) then
+        tabs[2] = { "reserves", text.tabs.reserves }
+        if self.service:canAct(record.current, true) then
+            tabs[3] = { "rules", text.tabs.rules }
+        end
+    end
+    if report then
+        tabs[#tabs + 1] = { "report", L.raidReport.tab }
+    end
+    return tabs
+end
+
+--- The tabs over the page of a raid.
 function View:drawRaidTabs(record)
     local shown = record ~= nil and record.current.kind == "raid" and screens[self.screen] == true
     if not shown then
@@ -57,14 +73,14 @@ function View:drawRaidTabs(record)
         bar:SetPoint("TOPRIGHT", 0, 2)
         self.raidTabs = bar
     end
-    local manage = self.service:canAct(record.current, true) == true
-    if bar.manage ~= manage then
-        bar.manage = manage
-        bar:set({
-            { "detail", text.tabs.detail },
-            { "reserves", text.tabs.reserves },
-            manage and { "rules", text.tabs.rules } or nil,
-        })
+    local tabs, keys = self:raidTabsOf(record), {}
+    for index, tab in ipairs(tabs) do
+        keys[index] = tab[1]
+    end
+    local drawn = table.concat(keys, " ")
+    if bar.drawn ~= drawn then
+        bar.drawn = drawn
+        bar:set(tabs)
     end
     bar:select(self.screen)
     bar:Show()

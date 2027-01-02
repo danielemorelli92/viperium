@@ -113,8 +113,13 @@ function arrive.dungeonQuests(view, target)
     view:open(target.key, target.quest)
 end
 
+-- A quest of the class, or a chapter of the guide by its name.
 function arrive.classGuide(view, target)
-    view:openQuest(target)
+    if type(target) == "string" then
+        view:open(target)
+    else
+        view:openQuest(target)
+    end
 end
 
 function arrive.worldEvents(view, target)
@@ -490,5 +495,47 @@ function UI:openGroupHelp(quest)
     if groups.screen == "form" and input and input.kind == "help" then
         input.quests, input.questNames = { quest.id }, { [quest.id] = quest.name }
         groups:refresh()
+    end
+end
+
+-- The dungeon of the group finder for one of ours, at the level of the player.
+local function activityOf(ui, key)
+    local groups, platform = ui.core.groups, ui.core.platform
+    local rows = key and addon.SignalReader.dungeons(platform, groups and groups:level(), true)
+    return rows and select(2, addon.DungeonCatalogue.forActivities(platform, rows))[key]
+end
+
+--- Whether the form of a group search can open on { dungeon, quest }.
+function UI:canSearchGroup(search)
+    if not addon.pageAvailable("groups") then
+        return false
+    elseif search.dungeon then
+        return activityOf(self, search.dungeon) ~= nil
+    end
+    return search.quest ~= nil
+end
+
+--- The form of a group search with the dungeon and the quest already chosen: nothing is
+--- sent until the player publishes it.
+function UI:openGroupSearch(search)
+    local activity = activityOf(self, search.dungeon)
+    if not activity then
+        if not search.dungeon then
+            self:openGroupHelp(search.quest)
+        end
+        return
+    end
+    self:leavePreloadScreen()
+    local groups = self:goTo("groups")
+    if not groups then
+        return
+    end
+    groups:begin("dungeon", activity)
+    local input, quest = groups.input, search.quest
+    if groups.screen == "form" and input and input.activity == activity.id and quest then
+        if not input.questNames[quest.id] and #input.quests < addon.SignalModel.maxSelected then
+            input.quests[#input.quests + 1], input.questNames[quest.id] = quest.id, quest.name
+            groups:refresh()
+        end
     end
 end

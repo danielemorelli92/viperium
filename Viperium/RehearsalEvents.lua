@@ -122,6 +122,67 @@ add("notices", "raidReserves", function(stage)
     reservedRaid(stage, clock(stage) + 4400, stage.guests[1])
 end)
 
+-- At the door of Onyxia with a group of others, three days before the one of the guild.
+add("notices", "raidElsewhere", function(stage)
+    local at = clock(stage)
+    local record = calendarEvent(stage, 1, at + 3 * 86400, {
+        kind = "raid",
+        title = "Onyxia's Lair",
+        location = "Onyxia's Lair",
+        duration = 120,
+        capacity = addon.CalendarEvent.raidSizes[1],
+    })
+    record.responses[me(stage)] = { actor = me(stage), status = "C", role = "D", at = at - 60, revision = 1 }
+    local event = record.current
+    stage.ui.raidElsewhere:show({
+        key = addon.CalendarEvent.key(event.owner, event.id),
+        event = event,
+        record = record,
+        raid = "onyxiasLair",
+    }, at, true)
+end)
+
+-- Half an hour before a raid, with the gear worn and nothing to drink.
+local function beforeRaid(stage, owner)
+    local at = clock(stage)
+    local record = calendarEvent(stage, 1, at + 1700, {
+        kind = "raid",
+        title = "The Barrow Deeps",
+        location = "The Barrow Deeps",
+        duration = 180,
+        capacity = addon.CalendarEvent.raidSizes[1],
+        tanks = 2,
+        healers = 3,
+        owner = owner,
+        actor = owner,
+    })
+    answer(stage, record, { "CT", "CT", "CH", "CH", "CH", "CD", "CD", "CD", "CD" })
+    record.responses[me(stage)] = { actor = me(stage), status = "C", role = "D", at = at - 60, revision = 1 }
+    stage.core.raidCheck.sample = { repair = 34, broken = 0, drinks = 0, food = 12 }
+    return addon.CalendarEvent.key(owner, record.current.id)
+end
+
+add("notices", "raidCheck", function(stage)
+    beforeRaid(stage, stage.guests[1])
+end)
+
+-- The same hour for who organizes: what each one has said, and one who said nothing.
+add("scenes", "raidChecks", function(stage)
+    local key, rows = beforeRaid(stage, me(stage)), {}
+    for index = 1, 8 do
+        rows[stage.guests[index]] = { repair = 100 - index * 2, drinks = true, food = true }
+    end
+    rows[stage.guests[2]].repair = 18
+    rows[stage.guests[5]].drinks, rows[stage.guests[5]].food = false, false
+    rows[stage.guests[7]].food = false
+    stage.core.raidCheck:data(true)[key] = rows
+    function stage.core.policy.displayModerates()
+        return true
+    end
+    stage:openPage("calendar", key)
+    stage.window.views.calendar:openLineup()
+end, 10)
+
 -- The player comes and has still to choose: the rows before the raid, and the line on
 -- Panoramica.
 add("scenes", "raidReady", function(stage)
@@ -143,6 +204,83 @@ add("scenes", "raidRules", function(stage)
     stage:openPage("calendar", key)
     stage.window.views.calendar:openRaidTab("rules")
 end)
+
+-- The bosses of an invented evening: seconds from the first fight to the fall, and the
+-- tries. What is after the list was not tried.
+local fights = {
+    { 480, 1 },
+    { 1260, 1 },
+    { 3240, 3 },
+    { 3960, 1 },
+    { 5220, 2 },
+    { 7860, 4 },
+    { nil, 2 },
+}
+
+--- Writes what an evening in `raid` was, for the event `key`: who was there, its bosses
+--- and the pieces they left. Also for the previews.
+function Cases.raidEvening(core, key, raid, from, people)
+    local Report = addon.RaidReport
+    local report = { raid = raid, from = from, to = from + 9240, outside = 2, bosses = {}, present = {} }
+    for _, guid in ipairs(people) do
+        report.present[guid] = true
+    end
+    local log = { id = from, at = from, raid = raid, pieces = {}, names = {} }
+    local hows = { { "O" }, { "N", 87 }, { "S", 64 }, { "N", 71 }, { "B" } }
+    for index, boss in ipairs(Report.bosses(raid)) do
+        local fight = fights[index]
+        if fight then
+            report.bosses[boss.id] = { tries = fight[2], killedAt = fight[1] and from + fight[1] }
+        end
+        local group, how = addon.DungeonCatalogue.group(raid, boss.id), hows[index]
+        if fight and fight[1] and how and group then
+            log.pieces[index] = {
+                id = index,
+                boss = index,
+                item = group.items[1],
+                state = how[1] == "B" and "B" or "G",
+                how = how[1],
+                value = how[2],
+                target = how[1] ~= "B" and people[index] or nil,
+                at = from + fight[1] + 60,
+            }
+        end
+    end
+    core.raidReport:data(true)[key] = report
+    core.guild.lootLog = { log }
+    return report
+end
+
+-- The evening after a raid, seen by who organized it: one of who was coming was not there.
+add("scenes", "raidReport", function(stage)
+    local Date, at = addon.CalendarDate, clock(stage)
+    local start = Date.fromRome(Date.midnight(Date.toRome(at)) - Date.day + 21 * 3600)
+    local record = calendarEvent(stage, 1, start, {
+        kind = "raid",
+        title = "The Barrow Deeps",
+        location = "The Barrow Deeps",
+        duration = 180,
+        capacity = addon.CalendarEvent.raidSizes[1],
+        tanks = 2,
+        healers = 3,
+        owner = me(stage),
+        actor = me(stage),
+    })
+    answer(stage, record, { "CT", "CT", "CH", "CH", "CD", "CD", "CD", "CD" })
+    for _, response in pairs(record.responses) do
+        response.at = start - 7200
+    end
+    local key, people = addon.CalendarEvent.key(me(stage), record.current.id), { me(stage) }
+    for index = 1, 7 do
+        people[index + 1] = stage.guests[index]
+    end
+    Cases.raidEvening(stage.core, key, "barrowDeeps", start + 240, people)
+    function stage.core.policy.displayModerates()
+        return true
+    end
+    stage:openPage("calendar", key)
+    stage.window.views.calendar:openRaidTab("report")
+end, 10)
 
 -- The form of a new event with a dungeon chosen, also for who cannot create one
 -- in the guild.
@@ -188,6 +326,44 @@ local function fillRoster(stage, at)
     end
 end
 
+-- What an invented member says of its accesses and of its raids of the week: some have
+-- the amulet, some are on the way and every fifth one has already been to Onyxia.
+local function entryOf(stage, index, at)
+    local access = {}
+    for place, key in ipairs(addon.Guides.accesses) do
+        local guide = addon.Guides.of(stage.core):read(addon.Guides.id("access", key))
+        local total = guide and guide.total or 0
+        if total > 0 then
+            local has = (index + place) % 3 == 0
+            local done = has and total or (index + place) % math.min(4, total)
+            access[key] = { done = done, total = total, step = has and 0 or done + 1, has = has }
+        end
+    end
+    local weeks = {}
+    if index % 5 == 0 then
+        weeks.onyxiasLair = { til = at + 6 * 86400, down = 1 }
+    end
+    return { access = access, weeks = weeks }
+end
+
+-- The profiles of the invented guild with their accesses; the player's is read from the
+-- real character. The last ones have an earlier version: nothing is known of them.
+local function entries(stage, silent)
+    local at, own = clock(stage), me(stage)
+    profiles(stage, function(index, member)
+        local entry = member.guid == own and addon.EntryShare.read(stage.core, nil, at)
+            or index <= #stage.guests - (silent or 0) and entryOf(stage, index, at)
+            or nil
+        return { combat = { observedAt = at, entry = entry }, equipment = {} }
+    end)
+end
+
+-- The accesses with who else is on the way to each and who has the key.
+add("scenes", "accesses", function(stage)
+    entries(stage)
+    stage:openPage("rewardAccess", "onyxia")
+end, 16)
+
 -- No raid in the calendar: the evenings, the best one and who wants to come.
 add("scenes", "raidRoster", function(stage)
     fillRoster(stage, clock(stage))
@@ -212,9 +388,8 @@ add("scenes", "raidSquad", function(stage)
                 and lacking(build, percent, percent == 100 and 0 or math.ceil((100 - percent) / 4))
             or { state = index == 11 and "level" or "profile" }
     end
-    profiles(stage, function()
-        return { combat = { observedAt = at }, equipment = {} }
-    end)
+    -- Who can enter: some without the amulet, two already in with others.
+    entries(stage, 2)
     local record = calendarEvent(stage, 1, at + 4 * 86400, {
         kind = "raid",
         title = "Onyxia's Lair",

@@ -75,5 +75,18 @@ test("raid ready: level, access and equipment, and what is not known is not miss
         equal(tally.short, 1)
         equal(tally.unknown, 1)
         equal(tally.byGuid.bare.lacks[1], "gear")
+        -- In words, and only for the raids the rule was decided for.
+        local words = addon.L.raidPrepared
+        equal(Ready.line(tally.byGuid.fine), words.ready)
+        equal(Ready.line(tally.byGuid.bare), "Manca: equipaggiamento")
+        equal(Ready.line(tally.byGuid.quiet), "Non noto: accesso")
+        equal(Ready.line(Ready.of(core, "young", "onyxiasLair")), "Manca: livello 60, accesso")
+        equal(Ready.count(tally), "Pronti: 1 su 3 · non noti: 1")
+        local team = { rows = { { guid = "fine" } } }
+        local entry = { raid = "barrowDeeps", event = { capacity = 10 } }
+        equal(Ready.count(Ready.team(core, entry, team)), "Pronti: 1 su 1")
+        entry.event.capacity = 20
+        equal(Ready.team(core, entry, team), nil)
+        equal(Ready.team(core, entry, nil), nil)
     end)
 end)

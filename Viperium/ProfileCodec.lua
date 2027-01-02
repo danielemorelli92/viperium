@@ -116,8 +116,12 @@ local runsLine = rolesLine - 100
 local bagsLine = rolesLine - 200
 -- And for the equipment (GearShare): the whole, then one line for each place.
 local gearLine = rolesLine - 300
--- From `rolesLine - 400` to `- 499`: another use. And for the crafts with a wait
--- (CraftWaits), one line for each, down to `rolesLine - 599`.
+-- And for the accesses and the raids already begun (EntryShare): one line that says
+-- this version tells them, then one for each, down to `rolesLine - 499`.
+local entryLine = rolesLine - 400
+local entryLast = entryLine - 99
+-- And for the crafts with a wait (CraftWaits), one line for each, down to
+-- `rolesLine - 599`.
 local waitsLine = rolesLine - 500
 
 -- `write` puts one row together from its fields.
@@ -145,6 +149,9 @@ local function writeCombat(write, combat)
     end
     for index, row in ipairs(addon.GearShare.pack(combat.gear)) do
         write("W", gearLine - index + 1, row[1], row[2], combat.observedAt, field(row[3]))
+    end
+    for _, row in ipairs(addon.EntryShare.pack(combat.entry)) do
+        write("W", entryLine - row[1], row[2], row[3], combat.observedAt, field(row[4]))
     end
     for index, row in ipairs(addon.CraftWaits.pack(combat.waits)) do
         write("W", waitsLine - index + 1, 0, 0, combat.observedAt, field(row[1] .. ":" .. row[2]))
@@ -342,6 +349,14 @@ local function readWeapon(result, fields, state)
     end
     if combat and id and id < gearLine and id >= gearLine - #Profile.slots then
         addon.GearShare.add(combat.gear, rank, maximum, name)
+        return true
+    end
+    if combat and id == entryLine then
+        combat.entry = combat.entry or addon.EntryShare.head(rank)
+        return true
+    end
+    if combat and id and id < entryLine and id >= entryLast then
+        addon.EntryShare.add(combat.entry, rank, maximum, name, combat.observedAt)
         return true
     end
     if combat and id and id <= waitsLine and id > waitsLine - addon.CraftWaits.limit then

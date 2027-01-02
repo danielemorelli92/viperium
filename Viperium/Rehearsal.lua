@@ -236,6 +236,8 @@ function Rehearsal.new(core)
     sandbox.announcements = addon.Announcements.new(sandbox)
     sandbox.wishes = addon.Wishes.new(sandbox)
     sandbox.raidRoster = addon.RaidRoster.new(sandbox)
+    sandbox.raidReport = addon.RaidReport.new(sandbox)
+    sandbox.raidCheck = addon.RaidCheck.new(sandbox)
     function sandbox.lootWatch() end
     sandbox.lootNight = addon.LootNight.new(sandbox)
     sandbox.tours = addon.QuestTours.new(sandbox)
@@ -271,6 +273,8 @@ local services = {
     "recruiting",
     "wishes",
     "raidRoster",
+    "raidReport",
+    "raidCheck",
     "lootNight",
 }
 
@@ -429,6 +433,7 @@ function Rehearsal:hide()
     end
     ui.pointer:clear()
     ui.entrance:finish()
+    ui.raidElsewhere:close()
     ui.tourCard:close()
     ui.dungeonShare:rest()
     ui.dungeonWalk:leave()
@@ -568,6 +573,7 @@ function Rehearsal:visible()
         ui.pointer and ui.pointer.card,
         ui.dungeonWalk.card,
         ui.entrance.card and ui.entrance.card.frame,
+        ui.raidElsewhere.card,
         ui.tourCard.frame,
         ui.dungeonShare.card and ui.dungeonShare.card.frame,
         ui.groupHud and ui.groupHud.card,

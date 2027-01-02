@@ -123,6 +123,21 @@ local function noticePad(ui, card)
     return pad
 end
 
+-- At the door of a raid with others: nothing is asked, it is only read.
+local function elsewherePad(elsewhere)
+    local function answer(see)
+        return function()
+            elsewhere:answer(see)
+        end
+    end
+    local texts = L.raidElsewhere
+    return {
+        PAD1 = { texts.done, answer(), leaves = true },
+        PAD2 = { texts.done, answer(), leaves = true },
+        PAD3 = { texts.see, answer(true), leaves = true },
+    }
+end
+
 -- Seguimi: the step before and the one after beside the other buttons.
 local function walkPad(walk)
     local pad = {}
@@ -211,6 +226,13 @@ local function addStanding(ui, add)
     add(ui.pointer and ui.pointer.card)
     add(ui.gatheringMap and ui.gatheringMap.frame)
     add(ui.entrance and ui.entrance.card and ui.entrance.card.frame)
+    local elsewhere = ui.raidElsewhere
+    add(elsewhere and elsewhere.card, {
+        verb = words.answer,
+        pad = function()
+            return elsewherePad(elsewhere)
+        end,
+    })
     add(ui.tourCard and ui.tourCard.frame, { keep = true })
     add(ui.groupQuick and ui.groupQuick.card, {})
     add(group and group.card)

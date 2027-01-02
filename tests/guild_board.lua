@@ -340,6 +340,8 @@ end)
 
 test("board: the profiles nobody has asked for yet come while the page is open", function()
     local core, cores, world = guild(4)
+    -- The first time each one says its accesses (EntryShare).
+    world:step(addon.EntryShare.first + 20)
     own(core)
     for index = 2, 4 do
         own(cores[index]).combat.runs = { since = 1, { key = "deadmines", at = 2, mates = index } }
