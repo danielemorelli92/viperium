@@ -81,10 +81,19 @@ test("item steps: every quest before the reward says how it stands", function()
         end
         return table.concat(list, ","), guide
     end
-    -- Nothing done: six before it, three named and the others together.
+    -- Nothing done: six before it, three named and the others together. The one
+    -- to take now says in the next step what it asks for.
     local text, guide = notes()
-    equal(text, table.concat({ states.offer, states.later, states.later, states.later, states.later }, ","))
-    equal(guide.steps[5].title, L.itemStepMore:format(3))
+    equal(text, states.offer .. "," .. table.concat({
+        states.later,
+        states.later,
+        states.later,
+        states.later,
+        states.later,
+        states.later,
+    }, ","))
+    equal(guide.steps[3].title, L.itemStepFinish:format(guide.steps[2].title:match("missione (.+)$")))
+    equal(guide.steps[6].title, L.itemStepMore:format(3))
     finish(journal, 3906, 3981, 3982)
     text, guide = notes()
     equal(select(2, text:gsub(states.done, "")), 3)
@@ -104,6 +113,40 @@ test("item steps: every quest before the reward says how it stands", function()
     has(text, L.itemStepTaken)
     equal(guide.next.title, L.itemStepHandIn:format("The Princess Saved?"))
     equal(guide.next.actions[1][2], 4004)
+end)
+
+test("item steps: every quest on the way says who, where and what to do", function()
+    local core, journal = character()
+    -- Penelope's Rose: Eva Sarkhoff shows nothing until her story is heard.
+    local function steps()
+        return Steps.read(core, 15805).steps
+    end
+    local list = steps()
+    local hidden = L.dungeonQuestTake:format("Eva Sarkhoff") .. ": " .. L.questTaken.talk
+    equal(#list, 7)
+    equal(list[1].title, L.itemStepLevel:format(56))
+    has(list[2].meta, hidden)
+    for index, boss in pairs({ [3] = "Krastinov", [4] = "Jandice Barov", [6] = "Kirtonos the Herald" }) do
+        has(list[index].meta, L.itemStepWhere:format("Scholomance"))
+        has(list[index].meta, boss)
+        has(list[index].meta, "Eva Sarkhoff")
+    end
+    assert(not list[4].meta:find(L.questTaken.talk, 1, true), "the others are offered at once")
+    has(list[6].meta, L.itemStepReward)
+    -- In the journal the step to do now says it too.
+    journal.taken[5382] = "active"
+    has(steps()[2].meta, "Scholomance")
+    -- The map and the arrow, for who is seen only by the dead too.
+    local _, detail = Lead.words(core.platform, 5382, nil, addon.QuestPlaces.start(5382))
+    equal(detail, hidden)
+    _, detail = Lead.words(core.platform, 3802, nil, addon.QuestPlaces.start(3802))
+    has(detail, L.questTaken.dead)
+    -- Somebody to talk to is not somebody to kill.
+    core.platform.api.C_QuestLog.GetQuestObjectives = function()
+        return {}
+    end
+    local work = Lead.work(core.platform, 4941)
+    equal(work[#work], "Parla con Eitrigg")
 end)
 
 test("item sources: a quest that asks for several counts them all, each open or not", function()
@@ -163,7 +206,7 @@ test("item steps: a long chain names each quest once and six at most", function(
     local way = { kind = "quest", data = { questID = 95063, name = "Bloodmaster's Ring" } }
     local more
     for _, step in ipairs(Steps.read(core, piece, { way }).steps) do
-        if step.note == L.dungeonQuestStates.later and step.meta then
+        if step.title:find("^Poi altre") then
             more = step.meta
         end
     end

@@ -56,13 +56,14 @@ local function make(platform, mission, row)
     local part, objective = row.part, row.objective
     local from = part.from or {}
     return {
-        act = ACTS[part.kind],
+        act = part.talk and "talk" or ACTS[part.kind],
         quest = mission.id,
         mission = mission,
         name = nameOf(platform, part, mission),
         npc = from.npc,
-        level = from.level,
-        elite = from.elite,
+        -- How strong a friend is says nothing.
+        level = not part.talk and from.level or nil,
+        elite = not part.talk and from.elite or nil,
         item = part.item,
         leaves = part.leaves,
         spot = from.npc and "d" .. from.npc or part.object and "o" .. part.object or nil,
@@ -82,6 +83,11 @@ local function open(platform, mission, index)
         end
     end
     return deeds
+end
+
+--- What a quest asks for, one thing at a time, before it is in the journal.
+function Deeds.asked(platform, id)
+    return open(platform, { id = id })
 end
 
 -- A task whose quest the data does not tell.
@@ -211,7 +217,7 @@ function Deeds.title(stop)
     for _, task in ipairs(stop.tasks) do
         if task.kind == "work" then
             local row = Details.asked(task.quest, nil, task.index)[1]
-            local act = row and ACTS[row.part.kind]
+            local act = row and (row.part.talk and "talk" or ACTS[row.part.kind])
             local words = act and addon.L.tours.lines[act]
             local part = row and row.part
             local name = part

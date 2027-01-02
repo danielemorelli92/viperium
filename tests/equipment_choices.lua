@@ -570,7 +570,11 @@ test("item steps: the reward of a quest says the level of the piece too", functi
     end
     -- Fordring's Seal: the quest from 52, the ring from 58. Shadowy Bracers:
     -- the quest comes after the level of the piece.
+    -- Who has both reads one step; the others the second before wearing it.
+    equal(levels(16058), "58")
+    core.roster.members[core.character].level = 55
     equal(levels(16058), "52 58")
+    core.roster.members[core.character].level = 58
     equal(levels(10461), "46")
 end)
 

@@ -577,14 +577,18 @@ end
 -- Who to talk to, and for which quests.
 local function people(self, state, y)
     local stop, round, sheet = state.stop, state.round, self.sheet
-    local hands, takes = false, false
+    local hands, takes, hidden = false, false, nil
     for _, line in ipairs(stop.lines) do
         hands, takes = hands or line.kind == "hand", takes or line.kind == "take"
+    end
+    for _, task in ipairs(stop.tasks) do
+        hidden = hidden or addon.QuestLead.hidden(task.kind == "take" and task.quest or nil, task.npc)
     end
     y = hero(self, y, {
         subject = { npc = Deeds.person(stop) },
         verb = hands and not takes and texts.handTo or texts.talk,
         title = display(stop.title),
+        how = hidden and hidden:gsub("^%l", string.upper) or nil,
     }) + 8
     for _, row in ipairs(Words.words(stop, 5)) do
         y = add(self, y, {
