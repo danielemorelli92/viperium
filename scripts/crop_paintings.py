@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the paintings into wide pictures of the addon: Viperium/Cover*, Rep*, Prof*, Event*, Banner* and GuildFire.
+"""Turn the paintings into wide pictures of the addon: Viperium/Cover*, Rep*, Prof*, Spec*, Event*, Banner* and GuildFire.
 
 The paintings, about 2 MB each, are not in the repository: FOLDER is where the owner keeps them.
 `scripts/pictures/painted.py` says which file is for which texture and what stays of it. Usage:
@@ -36,13 +36,13 @@ def main():
     if unknown:
         parser.error(f"not painted: {', '.join(unknown)}; there are {', '.join(PAINTED)}")
     for name in options.names or PAINTED:
-        file, middle, away = (*PAINTED[name], 0)[:3]
+        file, middle, away, end = (*PAINTED[name], 0, 0)[:4]
         painting = Image.open(options.folder / file).convert("RGB")
         wide, tall = painting.size
-        left = away * wide
-        band = (wide - left) / ASPECT
+        left, right = away * wide, wide - end * wide
+        band = (right - left) / ASPECT
         top = min(max(0, middle * tall - band / 2), tall - band)
-        strip = painting.crop((round(left), round(top), wide, round(top + band)))
+        strip = painting.crop((round(left), round(top), round(right), round(top + band)))
         picture = finish.fit(np.asarray(strip, np.float32) / 255, *TEXTURE)
         blp.write(ROOT / "Viperium" / f"{name}.blp", picture)
         print(name, flush=True)

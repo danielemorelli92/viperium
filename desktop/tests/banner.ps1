@@ -42,10 +42,10 @@ function Get-Banner {
     if ($window -ne [IntPtr]::Zero -and [Screen32]::IsWindowVisible($window)) { $window }
 }
 # Once the game is in front nothing may take its place, not even for a moment,
-# until the notice has been there for three seconds.
+# until the notice has been there for a second and a half.
 function Watch-Front([IntPtr]$Game) {
     $end, $played, $shown = (Get-Date).AddSeconds(60), $false, $null
-    while ((Get-Date) -lt $end -and -not ($shown -and ((Get-Date) - $shown).TotalSeconds -gt 3)) {
+    while ((Get-Date) -lt $end -and -not ($shown -and ((Get-Date) - $shown).TotalSeconds -gt 1.5)) {
         $front = [Screen32]::GetForegroundWindow()
         if ($front -eq $Game) { $played = $true }
         elseif ($played) {
@@ -68,7 +68,6 @@ function Test-Banner([bool]$Restart) {
     Watch-Front $window
     $banner = Wait-For "the notice: $case" { Get-Banner } 1
     $since = Get-Date
-    Save-Picture "banner-$case"
     if ([Screen32]::GetForegroundWindow() -ne $window) { throw 'The notice took the focus from the game' }
     $area, $screen = [Screen32+Area]::new(), [Screen32+Area]::new()
     [Screen32]::GetWindowRect($banner, [ref]$area) | Out-Null
@@ -88,12 +87,16 @@ function Test-Banner([bool]$Restart) {
     $corner = $picture.GetPixel(0, $picture.Height - 1)
     Write-Host "corner $($corner.R),$($corner.G),$($corner.B), inside $($picture.GetPixel(12, 12).R)"
     if ($corner.G -lt 90) { throw 'The corners are not cut' }
-    $words = [Windows.Automation.AutomationElement]::FromHandle($banner).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
-    Write-Host "gold dots $gold, words: $($words -join ' | ')"
+    Write-Host "gold dots $gold"
     if ($gold -lt 60) { throw 'The notice is empty' }
     $spot = [Screen32+Spot]@{ X = ($area.Left + $area.Right) / 2; Y = ($area.Top + $area.Bottom) / 2 }
     if ([Screen32]::WindowFromPoint($spot) -ne $window) { throw 'The notice takes the clicks of the game' }
-    if ($Restart) {
+    if (-not $Restart) {
+        # Slow, so after what must be seen in the few seconds of the notice.
+        Save-Picture 'banner-reload'
+        $words = [Windows.Automation.AutomationElement]::FromHandle($banner).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }
+        Write-Host "words: $($words -join ' | ')"
+    } else {
         # The X closes it at once; a button already down when the mouse gets there does not.
         $x, $y = ($area.Right - 15), $spot.Y
         [Screen32]::SetCursorPos($spot.X, $y) | Out-Null
@@ -125,6 +128,8 @@ function Test-Banner([bool]$Restart) {
     Stop-Process $app, $playing
     $app.WaitForExit()
 }
+# The first picture is the slowest: not while the notice is shown.
+Save-Picture 'banner-before'
 Test-Banner $false
 Test-Banner $true
 Remove-Item "$store\impostazioni.json", "$store\memoria.json"

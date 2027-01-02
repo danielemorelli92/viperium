@@ -67,7 +67,7 @@ end
 
 --- { id, name, stage = "offer" | "active" | "ready" | "done", state (its word),
 --- title, meta?, place?, caption? (of the map button, nil when it would lead
---- nowhere) }. `start` is a reviewed place of who gives it. What the giver
+--- nowhere) }, and what `meta` is made of: first, left, npc, where. `start` is a reviewed place of who gives it. What the giver
 --- still wants comes first in `meta`; `plain` leaves it out.
 function Lead.read(platform, id, name, start, plain)
     local L, Navigation = addon.L, addon.Navigation
@@ -88,6 +88,10 @@ function Lead.read(platform, id, name, start, plain)
     local need = not stage and not plain and addon.QuestNeeds.read(platform, id)[1]
     local meta = addon.joined(need and L.dungeonQuestFirst:format(need.title), detail, where)
     lead.meta = meta ~= "" and meta or nil
+    -- The same, one by one, for who shows them in rows.
+    lead.first, lead.where = need and L.dungeonQuestFirst:format(need.title) or nil, where
+    lead.left = stage == "active" and detail or nil
+    lead.npc = place and place.npc and display(addon.GameNames.npc(place.npc)) or nil
     if lead.place then
         local here = place.inside and place.inside == addon.DungeonLootModel.current(platform)
         lead.caption = not here and (place.inside and L.dungeonQuestGate or L.questLeadMap[lead.stage]) or nil

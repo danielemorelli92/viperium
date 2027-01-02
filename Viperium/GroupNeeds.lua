@@ -67,7 +67,11 @@ function Needs.phrases(needs, short)
         return parts
     end
     add(#needs.quests, L.groupNeedsQuestOne, L.groupNeedsQuests)
-    add(#needs.pickup, L.groupNeedsPickupOne, L.groupNeedsPickup)
+    if short and #needs.quests > 0 and #needs.pickup > 0 then
+        parts[1] = parts[1] .. L.groupNeedsPickupToo:format(#needs.pickup)
+    else
+        add(#needs.pickup, L.groupNeedsPickupOne, L.groupNeedsPickup)
+    end
     if short then
         add(#needs.items, L.groupNeedsItemOneShort, L.groupNeedsItemsShort)
     else

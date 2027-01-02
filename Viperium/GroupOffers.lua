@@ -12,8 +12,8 @@ local AGAIN = 30 * 60
 local CALM = 4
 -- "For today" ends at this hour of the next morning.
 local MORNING = 6 * 3600
--- The rows of the quick panel, and how many of them can be searches of others.
-local ROWS, OFFERED = 3, 2
+-- How many searches of others the quick panel shows apart from the dungeons.
+local OFFERED = 2
 
 -- The roles that each class can play, with the bits of Model.roles.
 local classRoles = { [1] = 5, [2] = 7, [3] = 4, [4] = 4, [5] = 6, [7] = 6, [8] = 4, [9] = 4, [11] = 7 }
@@ -322,10 +322,11 @@ end
 
 -- The dungeons of the level of the player, the closest first. The client gives
 -- the same list until the level changes.
-local function nearby(self)
+local function nearby(self, everything)
     local level = self:level()
-    if not self.near or self.near.level ~= level then
-        local rows = Reader.dungeons(self.platform, level)
+    everything = everything or false
+    if not self.near or self.near.level ~= level or self.near.everything ~= everything then
+        local rows = Reader.dungeons(self.platform, level, everything)
         if not rows then
             return {}
         end
@@ -336,49 +337,50 @@ local function nearby(self)
             local first, second = distance(a), distance(b)
             return first < second or first == second and a.id < b.id
         end)
-        self.near = { level = level, rows = rows }
+        self.near = { level = level, everything = everything, rows = rows }
     end
     return self.near.rows
 end
 
---- The rows of the quick panel, at most three: the searches that wait for an
---- answer, the last dungeon searched, then those with something for the player.
---- Each is { id, key, row, own, activity, last }: with `key` somebody is already
---- looking, else `activity` can be searched.
-function Groups:quickRows(at)
-    local rows, listed = {}, {}
-    local function add(activity, entry, last)
+--- What the quick panel shows: the searches that wait for an answer, then the
+--- dungeons: the last one searched, those with something for the player and the
+--- others of their level, or every one (`everything`). A row is { id, key, row,
+--- own, activity }: with `key` somebody is already looking, else `activity` can
+--- be searched. `apart` keeps the searches over the dungeons to those keys; the
+--- others stay where their dungeon is.
+function Groups:quickRows(at, everything, apart)
+    local calling, dungeons, listed = {}, {}, {}
+    local function add(list, activity, entry)
         local id = activity and "dungeon/" .. activity.id or entry.key
-        if #rows < ROWS and not listed[id] then
+        if not listed[id] then
             listed[id] = true
-            rows[#rows + 1] = {
+            list[#list + 1] = {
                 id = id,
                 key = entry and entry.key,
                 row = entry and entry.row,
                 own = entry and entry.own or nil,
                 activity = activity,
-                last = last,
             }
         end
     end
     for index, offer in ipairs(self:offers(at)) do
-        if index <= OFFERED then
+        if apart and apart[offer.key] or not apart and index <= OFFERED then
             local row = offer.row
-            add(row.kind == "dungeon" and Reader.activity(self.platform, row.activity) or nil, offer)
+            add(calling, row.kind == "dungeon" and Reader.activity(self.platform, row.activity) or nil, offer)
         end
     end
     local last = self:lastDungeon()
     if last then
-        add(last, self:openFor(last.id, at), true)
+        add(dungeons, last, self:openFor(last.id, at))
     end
     local result = self.core.activities and self.core.activities:snapshot()
     for _, row in ipairs(result and result.dungeons or {}) do
         if row.activity and self.needs:dungeon(row.activity, at).strong then
-            add(row.activity, self:openFor(row.activity.id, at))
+            add(dungeons, row.activity, self:openFor(row.activity.id, at))
         end
     end
-    for _, activity in ipairs(#rows < ROWS and nearby(self) or {}) do
-        add(activity, self:openFor(activity.id, at))
+    for _, activity in ipairs(nearby(self, everything)) do
+        add(dungeons, activity, self:openFor(activity.id, at))
     end
-    return rows
+    return calling, dungeons
 end

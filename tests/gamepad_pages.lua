@@ -1953,9 +1953,57 @@ test("Professioni with the joystick: a picture each, the guide of one opens over
     equal(#view:more(), 2)
     view.stop:GetScript("OnClick")(view.stop)
     equal(#view:more(), 1)
+    -- No chapter of the specialization before the rank of the game.
+    equal(view:head().chapters, nil)
+    equal(view:head().chapter, "path")
+end)
+
+test("Specializzazione with the joystick: the choice, then its guide, and X starts Guidami on it", function()
+    local pad = start("rewardRecipeMaterials")
+    local core, view, mouse = pad.ui.core, pad.ui.rewardRecipeMaterialsPad, pad.ui.rewardRecipeMaterials
+    core.profiles:localProfile(core.character).professions = {
+        values = { { slot = 1, id = 165, name = "Leatherworking", rank = 284, maximum = 300 } },
+    }
+    core.roster.members[core.character].level = 57
+    mouse:refresh(true)
+    mouse:openSkill(165)
+    view:settle()
+    equal(#view:head().chapters, 2)
     view:show("special")
-    equal(mouse.chapter, 2)
     equal(view:head().chapter, "special")
+    local page = mouse.specialization
+    assert(page.choice.frame:IsShown() and not view:head().gold)
+    local function look()
+        pad.wait(0.5)
+        view:settle()
+        pad.wait(0.5)
+    end
+    look()
+    -- It begins on the advised path, and X takes the one it stands on.
+    local columns = page.choice.columns
+    equal(pad.page.chosen.control, page.choice.begin)
+    equal(pad.page.golden(), columns[1].gold)
+    pad.press("PADDRIGHT")
+    equal(pad.page.golden(), columns[2].gold)
+    pad.press("PAD3")
+    look()
+    local taken = addon.Specializations.followed(core, 165)
+    equal(page.key, taken)
+    assert(not page.advised[taken], "X took the advised path from another one")
+    assert(mouse.guidamiState.special == taken)
+    -- On the guide A does the step and X, from anywhere, starts Guidami.
+    equal(pad.page.chosen.control, page:begin())
+    equal(pad.page.chosen.control.kind, "secondary")
+    equal(pad.page.caption(pad.page.golden()), addon.L.farmToggleOff)
+    -- «Cambia scelta» compares them again; B goes back to the guide.
+    page.change:GetScript("OnClick")(page.change)
+    look()
+    assert(not page.key and not view:head().gold)
+    equal(pad.page.chosen.control, page.choice.begin)
+    pad.press("PAD2")
+    look()
+    equal(page.key, taken)
+    equal(pad.ui.page, "rewardRecipeMaterials")
 end)
 
 test("the buttons drawn over a card are reached by the cross, and are in «Altro» too", function()

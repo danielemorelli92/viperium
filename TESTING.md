@@ -1542,17 +1542,23 @@ A new file: close and open the game again. Simulated only, **NOT RUN** on Foreve
 
 New files: close and open the game again. Simulated only, **NOT RUN** on Forever.
 
-1. Professioni › a profession › Specializzazione: one card is **Consigliata per te** and the side column says why.
+1. Professioni › a profession with the rank › Specializzazione: the paths side by side, one is **Consigliata per te** with its reason. Below the rank (225 Leatherworking, 200 Blacksmithing and Engineering) there is no such chapter; the point that reaches it makes it appear.
 2. Who has a specialization: its card says **È la tua**. If it does not, note the profession and the rank.
 3. The steps agree with the journal and the bags: a quest done is behind, each thing to hand in counts bags and bank.
 4. **Mostra dove si prende**, **Mostra dove prendere la ricetta** and **Mostra i nemici** open the map on the right place.
 5. **Li compro o li ordino**: the steps lead to the orders. The choice stays after /reload.
 6. **In Panoramica** adds the card; a click on it opens this chapter.
-7. Alchemy, Enchanting, Herbalism, Skinning, Cooking, Fishing, First Aid: one line says there is no specialization.
+7. Alchemy, Enchanting, Herbalism, Skinning, Cooking, Fishing, First Aid: no second chapter. Tailoring and Mining from 230: **Missione speciale**.
 8. Blacksmithing 200, level 40: The Way of the Weaponsmith (or The Art of the Armorsmith) is not offered; after the choice with Krathok Moltenfist in Orgrimmar it is.
 9. Who begins Engineering again: at 225 the book in Tanaris offers the choice. Blacksmithing: Krathok does.
 10. After an update of the game, whether Leatherworking can be changed: then take `[165]` out of `Data.fixed` and put it in `Data.book.professions`.
 11. Blacksmithing and Mining together: from Panoramica Smelt Dark Iron opens its own card. In Cerca, **specializzazione** and the name of a path open the chapter.
+12. **Scegli questa** opens the guide of that path; **Cambia scelta** goes back to the comparison and **Torna alla guida** to the steps. The choice stays after /reload.
+13. Guidami, started on that profession: the window says SPECIALIZZAZIONE with the same step as the page. Take the quest, loot one of the things asked for, hand it in: the window moves on within a second or two, without opening Viperium. **Portami qui** leads to the person, the merchant or the enemies.
+14. With a step that needs a higher rank, Guidami shows the ranks; at that rank the specialization comes back.
+15. Hand in the last quest: the card says **È la tua** and Guidami goes on with the ranks.
+16. With the joystick: LB RB change the chapter, A on a path chooses it, X starts Guidami on it.
+17. Guidami on a piece to make: with a recipe just learned at the trainer the step becomes the crafting at once, with its materials; with the pattern bought and still in the bags it says to use it; on a character whose profession was never opened it asks to open it. With Mining, **Mappa** on Mithril Bar opens where to farm.
 
 ## Rounded corners (owner, 2027-01-01)
 
@@ -1856,7 +1862,11 @@ Automated tests (`tests/sounds.lua`, the preview pages `impostazioni-suoni*`) co
 Automated tests (`tests/group_offers.lua`, `tests/group_calls.lua`, `tests/rehearsals.lua`, the preview pages `gruppo-rapido*` and `gruppo-proposta*`) cover who is called, the answers, the silence, being busy, the pulse, the sound, the panel and the joystick. Alone, from Diagnostica › Prove: **Due ricerche mentre sei occupato**, **Riquadro rapido**, **Dungeon che ti serve**. **NOT RUN** on Forever:
 
 1. The button with the two heads is beside the minimap without any search, and covers neither the one of Viperium nor those of the game. Opzioni › Generali › "Cerca gruppo accanto alla minimappa" takes it away.
-2. Click it: the panel opens beside it. Choose a Dungeon and a role, press **Cerca gruppo**: the search starts and the panel closes. Stop it and click again: that Dungeon is the first, with "Ultimo cercato". Drag the panel by its title: it opens there from now on. Escape closes it.
+2. Click it: the window opens beside it, whole on the screen. The emblems of the roles are sharp, and a click ticks one or more. Choose a Dungeon, press **Cerca gruppo**: the search starts and the window closes. Stop it and click again: that Dungeon is the first and already chosen. Drag the window by its title: it opens there from now on. Escape closes it.
+   - **Tutti**: the list scrolls with the wheel and holds the dungeons of every level, red those too high and grey those too low. Is any without a picture, or with the wrong levels?
+   - No line is cut off, and each can be read over its picture.
+   - **Missioni, bg, altro** opens Compagni.
+   - A guildmate searches: they are in "Cercano adesso" with the places taken, and the gold button says **Mi interessa**. Keep the pointer on the window while another starts: nothing moves until it is away.
 3. With a guildmate (A searches, B reads): B hears one sound, the button pulses with "1", the card stays. Leave it for five minutes: it is still there and silent. **Mi interessa**: A gets "Vuole unirsi al tuo gruppo".
 4. B fights when A searches: no card and no sound, the number without the pulse. Some seconds after the fight the card comes with "Mentre eri occupato". The same in a Dungeon, a battleground and in a group with somebody else.
 5. A withdraws the search while B is busy: nothing comes afterwards, and the number goes.

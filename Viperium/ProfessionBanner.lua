@@ -59,6 +59,11 @@ function View:createBanner(guide)
         self:openChapter(index)
     end, true, 30)
     self.chapters.views = true
+    -- On the ranks, while Guidami leads through the other chapter first.
+    self.specialLead = Theme.link(guide, "", function()
+        self:openChapter(2)
+    end)
+    self.specialLead:Hide()
 end
 
 --- Opens a chapter of the guide on the page: 1 the ranks, 2 the specialization,
