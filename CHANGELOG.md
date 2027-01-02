@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+
+
 ## 3.155.0
 
 - **Guidami in the dungeons, the window takes the size you give it.** Its corner now changes the height too. In a low window the parts that matter most stay, and the words never get smaller; an advice that does not fit leaves a «!» that opens it. In a wide one the map stands beside the words. The wheel in the header has three ready shapes: **Alta**, as before, **Larga** and **Bassa**. **Mappa**, among the buttons, puts the map away and brings it back; at a boss it is **Posizioni**, remembered by itself. One new file: close and open the game again. Not tried in the game.
