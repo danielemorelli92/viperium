@@ -76,6 +76,17 @@ function Kit.names(night, list, most)
     return table.concat(words, ", ")
 end
 
+--- How a piece was given: "Need 71", "unica soft reserve".
+function Kit.reason(piece)
+    local how = piece.how and addon.L.lootNight.how[piece.how]
+    if not how then
+        return ""
+    elseif piece.how == "N" or piece.how == "G" then
+        return addon.LootRollView.choiceName(piece.how) .. " " .. (piece.value or "")
+    end
+    return piece.how == "S" and how:format(piece.value or 0) or how
+end
+
 --- The name of a piece: nil until the client knows it.
 function Kit.itemName(core, id)
     return addon.NameCatalog.itemName(core.platform, id) or addon.L.lootNight.piece:format(id)

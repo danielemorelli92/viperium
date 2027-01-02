@@ -89,11 +89,7 @@ function Hud:owned()
 end
 
 function Hud:group(creature)
-    for _, group in ipairs(addon.DungeonCatalogue.lootGroups(self.key).groups) do
-        if group.id == creature then
-            return group
-        end
-    end
+    return addon.DungeonCatalogue.group(self.key, creature)
 end
 
 -- What happens ---------------------------------------------------------------

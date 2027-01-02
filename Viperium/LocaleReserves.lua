@@ -167,3 +167,36 @@ L.adminAllLootHelp = {
     [true] = "Si prenota tutto, anche cavalcature, giocattoli e collezioni. Vale subito, anche per le liste già chiuse.",
 }
 L.adminAllLootSaved = "Salvato. Vale per tutta la gilda."
+
+-- What a raid evening was, once it has been: CalendarReportView.lua.
+L.raidReport = {
+    tab = "Resoconto",
+    hours = "%s · dalle %s alle %s",
+    hour = "%s · %s",
+    fallen = "%d boss su %d",
+    together = "%d presenti, %d della gilda",
+    allGuild = "%d presenti",
+    bosses = "Boss",
+    tries = "tentativi",
+    many = "%d tentativi",
+    standing = "non ucciso",
+    untried = "non provato",
+    legend = "Un quadrato è un tentativo: pieno se il boss è caduto.",
+    present = "Presenti",
+    guild = { "1 gildano", "%d gildani" },
+    outside = { "1 esterno", "%d esterni" },
+    absent = {
+        "Aveva risposto «Ci sono», assente: %s",
+        "Avevano risposto «Ci sono», assenti: %s",
+    },
+    loot = "Bottino",
+    pieces = { "1 pezzo", "%d pezzi" },
+    nextTime = "La prossima volta",
+    again = "Da rivedere: %s",
+    strategy = "Strategia",
+    -- With the joystick.
+    at = "ucciso alle %s",
+    atOnce = "ucciso alle %s, al primo tentativo",
+    atLast = "ucciso alle %s, al tentativo %d",
+    failed = { "non ucciso, 1 tentativo", "non ucciso, %d tentativi" },
+}

@@ -2979,6 +2979,24 @@ function Fixtures.views(ui, client)
             end
         )
     end
+    -- What the evening was, once it is over.
+    local function evening(options)
+        local title = options.title or "The Barrow Deeps"
+        return gathering({ title = title, location = title }, "TTHHHDDDD", "CD", function(key, finish)
+            local view = ui:pageView("calendar")
+            Fixtures.pastEvening(ui.core, key, options)
+            view.key, view.screen, view.message = key, "report", nil
+            view:refresh()
+            client.settle()
+            view:refresh()
+            view.refresh = function() end
+            Fixtures.noEvening(ui.core)
+            finish()
+        end)
+    end
+    page("raid-resoconto", "calendar", { evening({ mine = true }) })
+    page("raid-resoconto-assente", "calendar", { evening({ away = true }) })
+    page("raid-resoconto-onyxia", "calendar", { evening({ title = "Onyxia's Lair", raid = "onyxiasLair" }) })
     page("raid-soft-reserve", "calendar", { reserves("reserves", { free = false }) })
     page("raid-soft-reserve-bottino", "calendar", { reserves("reserves", { filter = "all" }) })
     page(
@@ -7127,6 +7145,37 @@ end
 
 -- The windows of the loot of a raid, each one from its rehearsal: `moves` are
 -- the seconds to let pass and what the player does then.
+--- Makes the event `key` one of yesterday, with what the evening was.
+function Fixtures.pastEvening(core, key, options)
+    local addon, record = Fixtures.context.runtime, core.calendar:data()[key]
+    local event, Date = record.current, addon.CalendarDate
+    local today = Date.midnight(Date.toRome(core.platform:serverTime()))
+    event.start = Date.fromRome(today - Date.day + 21 * 3600)
+    event.cutoff = event.start
+    if options.mine then
+        event.owner, event.actor = core.character, core.character
+        core.policy.displayModerates = function()
+            return true
+        end
+    end
+    local people = {}
+    for guid, answer in pairs(record.responses) do
+        answer.at = event.start - 7200
+        people[#people + 1] = guid
+    end
+    table.sort(people)
+    -- One of who was coming was not there.
+    table.remove(people)
+    addon.RehearsalCases.raidEvening(core, key, options.raid or "barrowDeeps", event.start + 240, people)
+    if options.away then
+        core.guild.lootLog = nil
+    end
+end
+
+function Fixtures.noEvening(core)
+    core.guild.lootLog, core.guild.raidReports, core.policy.displayModerates = nil, nil, nil
+end
+
 local lootNightViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = lootNightViews(ui, client)
@@ -8385,6 +8434,12 @@ function Fixtures.views(ui, client)
         { "raid-riserve-bottino", "calendar", event = { {}, "THDDDDD", "CD" }, form = "reserves" },
         { "dove-farmare", "calendar", form = "farm" },
         { "dove-trovarlo", "calendar", form = "spots" },
+        {
+            "raid-resoconto",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "report",
+        },
         { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
         { "torneo", "tournaments", form = "cup" },
         { "torneo-tappe", "tournaments", form = "cupStages" },
@@ -8679,6 +8734,14 @@ Fixtures.padForms = {
         view:book(pieces[3].id)
         view.reserveFilter = list or "all"
         view:refresh()
+    end,
+    report = function(ui, step)
+        local view, core = ui.calendarPad, ui.core
+        Fixtures.pastEvening(core, view.key, { mine = true })
+        view:openChapter("report")
+        step.restore = function()
+            Fixtures.noEvening(core)
+        end
     end,
     reservesMine = function(ui)
         Fixtures.padForms.reserves(ui, nil, nil, "mine")

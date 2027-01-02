@@ -35,13 +35,11 @@ end
 
 --- The chapters of an event.
 function View:chaptersOf(record)
-    local words, tabs = L.padEvent, L.reserves.tabs
+    local words = L.padEvent
     local list = { { "detail", words.event }, { "lineup", words.answers } }
-    if record.current.kind == "raid" then
-        list[3] = { "reserves", tabs.reserves }
-        if self.service:canAct(record.current, true) then
-            list[4] = { "rules", tabs.rules }
-        end
+    for index, tab in ipairs(record.current.kind == "raid" and self:raidTabsOf(record) or {}) do
+        -- The first is the event itself.
+        list[#list + 1] = index > 1 and tab or nil
     end
     return list
 end
@@ -51,6 +49,9 @@ function View:openChapter(chapter)
         self:openLineup()
     else
         self:openRaidTab(chapter)
+        if chapter == "report" then
+            self.evening:begin()
+        end
     end
 end
 

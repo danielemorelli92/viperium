@@ -487,8 +487,9 @@ function makers.calendar(ui, make)
         pieces = function()
             ui:navigate("bisRoad", nil, "todo")
         end,
-        fights = function(raid)
-            ui:navigate("dungeonGuide", nil, { key = raid, group = "boss" })
+        fights = function(raid, creature)
+            local group = creature and addon.DungeonCatalogue.group(raid, creature)
+            ui:navigate("dungeonGuide", nil, { key = raid, group = group or "boss" })
         end,
         lootRecord = function()
             ui.lootDesk:open("record")

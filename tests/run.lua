@@ -130,6 +130,7 @@ local suites = {
     "raid_report",
     "random_reports",
     "raid_pages",
+    "raid_report_page",
     "recruiting",
     "random_recruiting",
     "search_index",

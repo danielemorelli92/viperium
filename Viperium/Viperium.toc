@@ -514,6 +514,7 @@ CalendarComingView.lua
 CalendarLineupView.lua
 ReservesView.lua
 ReserveRulesView.lua
+CalendarReportView.lua
 RaidReservesTooltip.lua
 DungeonDraftView.lua
 PvpDraftView.lua
@@ -679,6 +680,7 @@ PadEvent.lua
 PadEventForm.lua
 PadRules.lua
 PadReserves.lua
+PadReport.lua
 PadOptions.lua
 PadSounds.lua
 PadNoticeOptions.lua

@@ -135,6 +135,15 @@ function Catalogue.lootGroups(key)
     return dropLists[key]
 end
 
+--- The group of a boss, as the guide of its dungeon opens on it.
+function Catalogue.group(key, creature)
+    for _, group in ipairs(Catalogue.lootGroups(key).groups) do
+        if group.id == creature then
+            return group
+        end
+    end
+end
+
 function Catalogue.drops(key)
     local list = Catalogue.lootGroups(key)
     return list and list.items

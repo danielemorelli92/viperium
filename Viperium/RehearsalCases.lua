@@ -80,6 +80,7 @@ Rehearsal.order = {
     "raidReady",
     "raidReserve",
     "raidRules",
+    "raidReport",
     "eventForm",
     "raidRoster",
     "raidSquad",

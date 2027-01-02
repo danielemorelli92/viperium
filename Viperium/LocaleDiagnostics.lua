@@ -766,6 +766,10 @@ L.rehearsalCases = {
         "Regole delle soft reserve",
         "Il raid lo organizzi tu: cambia raid e numero, aggiungi una hard reserve, chiudi e riapri le prenotazioni.",
     },
+    raidReport = {
+        "Resoconto della serata",
+        "L’evento di un Raid finito, visto da chi l’ha organizzato: boss, tentativi, presenti e bottino. «Strategia» apre la guida del boss da rivedere.",
+    },
     eventForm = {
         "Nuovo evento",
         "Il modulo con Maraudon già scelto: cambia dungeon, tipo e giorno e guarda cosa si compila. Apri «Altre opzioni» e premi Crea evento: resta nella prova.",

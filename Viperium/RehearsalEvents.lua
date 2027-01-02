@@ -164,6 +164,83 @@ add("scenes", "raidRules", function(stage)
     stage.window.views.calendar:openRaidTab("rules")
 end)
 
+-- The bosses of an invented evening: seconds from the first fight to the fall, and the
+-- tries. What is after the list was not tried.
+local fights = {
+    { 480, 1 },
+    { 1260, 1 },
+    { 3240, 3 },
+    { 3960, 1 },
+    { 5220, 2 },
+    { 7860, 4 },
+    { nil, 2 },
+}
+
+--- Writes what an evening in `raid` was, for the event `key`: who was there, its bosses
+--- and the pieces they left. Also for the previews.
+function Cases.raidEvening(core, key, raid, from, people)
+    local Report = addon.RaidReport
+    local report = { raid = raid, from = from, to = from + 9240, outside = 2, bosses = {}, present = {} }
+    for _, guid in ipairs(people) do
+        report.present[guid] = true
+    end
+    local log = { id = from, at = from, raid = raid, pieces = {}, names = {} }
+    local hows = { { "O" }, { "N", 87 }, { "S", 64 }, { "N", 71 }, { "B" } }
+    for index, boss in ipairs(Report.bosses(raid)) do
+        local fight = fights[index]
+        if fight then
+            report.bosses[boss.id] = { tries = fight[2], killedAt = fight[1] and from + fight[1] }
+        end
+        local group, how = addon.DungeonCatalogue.group(raid, boss.id), hows[index]
+        if fight and fight[1] and how and group then
+            log.pieces[index] = {
+                id = index,
+                boss = index,
+                item = group.items[1],
+                state = how[1] == "B" and "B" or "G",
+                how = how[1],
+                value = how[2],
+                target = how[1] ~= "B" and people[index] or nil,
+                at = from + fight[1] + 60,
+            }
+        end
+    end
+    core.raidReport:data(true)[key] = report
+    core.guild.lootLog = { log }
+    return report
+end
+
+-- The evening after a raid, seen by who organized it: one of who was coming was not there.
+add("scenes", "raidReport", function(stage)
+    local Date, at = addon.CalendarDate, clock(stage)
+    local start = Date.fromRome(Date.midnight(Date.toRome(at)) - Date.day + 21 * 3600)
+    local record = calendarEvent(stage, 1, start, {
+        kind = "raid",
+        title = "The Barrow Deeps",
+        location = "The Barrow Deeps",
+        duration = 180,
+        capacity = addon.CalendarEvent.raidSizes[1],
+        tanks = 2,
+        healers = 3,
+        owner = me(stage),
+        actor = me(stage),
+    })
+    answer(stage, record, { "CT", "CT", "CH", "CH", "CD", "CD", "CD", "CD" })
+    for _, response in pairs(record.responses) do
+        response.at = start - 7200
+    end
+    local key, people = addon.CalendarEvent.key(me(stage), record.current.id), { me(stage) }
+    for index = 1, 7 do
+        people[index + 1] = stage.guests[index]
+    end
+    Cases.raidEvening(stage.core, key, "barrowDeeps", start + 240, people)
+    function stage.core.policy.displayModerates()
+        return true
+    end
+    stage:openPage("calendar", key)
+    stage.window.views.calendar:openRaidTab("report")
+end, 10)
+
 -- The form of a new event with a dungeon chosen, also for who cannot create one
 -- in the guild.
 add("scenes", "eventForm", function(stage)
