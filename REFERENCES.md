@@ -24,7 +24,7 @@ These are candidate sources, not verified API contracts. Earlier conversation id
 | Postal | mail event semantics and attachment tracking |
 | TradeSkillMaster | recipe/material indexing |
 | [Auctionator](https://www.curseforge.com/wow/addons/auctionator) 341 | auction prices through its public `Auctionator.API.v1` functions only; All Rights Reserved, the rest of its code is not a reference |
-| [World of Tools](https://www.curseforge.com/wow/addons/world-of-tools/files/10632099) 1.3.9 (SHA-256 `3c2f4da26bafeb4854df46e1198f30166465e3ab718ced2ebad3a890edc2648e`) | compatibility only: prices, map, arrow and quest details; All Rights Reserved, no code copied |
+| [World of Tools](https://www.curseforge.com/wow/addons/world-of-tools/files/10777475) 1.4.2 (SHA-256 `0614dee621d73ccc521a26df65a7b52111cb4304cad61e066c134f327a8bef86`; before, 1.3.9 `3c2f4da26bafeb4854df46e1198f30166465e3ab718ced2ebad3a890edc2648e`) | compatibility only: prices, map, arrow, quest details and the names of its settings (`ToolsOverlap.lua`); All Rights Reserved, no code copied |
 | [OneForAll - Forever](https://www.curseforge.com/wow/addons/oneforall-forever) | Equipment evaluation, staged recipe sync, and scoped performance measurement |
 | GuildOS / TOGTools | candidate references if available and relevant; verify actual functionality |
 

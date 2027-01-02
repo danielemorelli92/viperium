@@ -304,7 +304,13 @@ end)
 add("notices", "pointer", function(stage)
     stage.message = texts.pointer
     stage.ui.pointer:rehearse(texts.place)
-    stage:after(20, function()
+    -- Then a far one: the zeppelin to take is what the arrow leads to.
+    stage:after(10, function()
+        local tower = addon.JourneyData.crossings[1]
+        local ride = { kind = tower.kind, from = tower[1], to = tower[2] }
+        stage.ui.pointer:rehearse(texts.farPlace, { legs = { ride, { kind = "walk" } } })
+    end)
+    stage:after(25, function()
         stage.ui.pointer:clear()
     end)
 end)

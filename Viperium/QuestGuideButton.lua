@@ -5,7 +5,7 @@ local L, Theme = addon.L, addon.Theme
 -- quest or a quest of a dungeon. It stands on the client's quest details and,
 -- when World of Tools shows its own on its map, on those: that addon offers
 -- other addons the open quest and a corner of the page (WorldOfToolsAPI,
--- version 1, seen in 1.3.9). Without it only the client's page has the button.
+-- version 1, seen from 1.3.9 to 1.4.2). Without it only the client's page has the button.
 local Button = {}
 addon.QuestGuideButton = Button
 

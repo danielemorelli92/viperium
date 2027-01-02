@@ -165,6 +165,7 @@ local handlers = {
             ui:attachMinimap()
             ui.wishCapture:attach()
             ui.questGuide = ui.questGuide or addon.QuestGuideButton.attach(ui)
+            addon.ToolsOverlap.attach(core)
         end
     end,
     PLAYER_LOGOUT = function()

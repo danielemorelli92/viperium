@@ -159,7 +159,7 @@ end
 
 -- Sources -------------------------------------------------------------------
 
--- World of Tools (1.3.6 to 1.3.9) keeps its readings in its SavedVariables, by server,
+-- World of Tools (1.3.6 to 1.4.2) keeps its readings in its SavedVariables, by server,
 -- faction and game mode: p lowest unit price, a average of the cheapest
 -- units, n units on sale, t and at their times. There is no public function,
 -- so every value is checked and an unknown layout simply gives no price.

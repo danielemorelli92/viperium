@@ -164,6 +164,7 @@ local suites = {
     "navigation",
     "window",
     "pointer",
+    "tools_overlap",
     "guidami",
     "dungeon_entrance",
     "dungeon_share",

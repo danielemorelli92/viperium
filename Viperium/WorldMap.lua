@@ -24,7 +24,7 @@ end
 
 -- World of Tools moves to its map a place that another addon marks on the
 -- client's map as it opens: it reads `_fdjKey` and `target` from a shown child
--- of the map canvas (seen from 1.3.6 to 1.3.9, used with its author's permission), closes
+-- of the map canvas (seen from 1.3.6 to 1.4.2, used with its author's permission), closes
 -- the client's map and centers its own there, open already or not. When it
 -- does not (option off, map key left to the game, controller), the client's
 -- map simply stays open on the zone.
@@ -88,7 +88,7 @@ local function samePoint(waypoint, pin)
 end
 
 -- World of Tools keeps the client's pin on the target of its own arrow, also
--- for a tracked quest, and notes it per character (seen in 1.3.6 and 1.3.9).
+-- for a tracked quest, and notes it per character (seen from 1.3.6 to 1.4.2).
 -- Such a pin is nobody's choice: it gives way to the place just asked for. One
 -- it only took over (`claimed`) was put there by the player.
 local function placedByWorldOfTools(platform, waypoint)

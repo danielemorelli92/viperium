@@ -868,6 +868,10 @@ function sections.prices(platform, core)
         tostring(type(shared) == "table" and platform:plain(shared.version)),
         type(api.TomTom)
     )
+    -- What both addons do, and whether its switches are where Viperium looks for them.
+    for _, row in ipairs(core and core.settings and addon.ToolsOverlap.list(core) or {}) do
+        parts[#parts + 1] = row.key .. "=" .. row.choice
+    end
     local prices = core and core.prices
     local store = prices and prices.worldOfToolsStore and select(2, pcall(prices.worldOfToolsStore, prices))
     parts[#parts + 1] = "wotStore=" .. (type(store) == "table" and "found" or "none")

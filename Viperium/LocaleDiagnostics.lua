@@ -464,6 +464,7 @@ L.rehearsalTexts = {
     event = "Evento di prova",
     eventNumber = "Evento di prova %d",
     place = "Orgrimmar",
+    farPlace = "Undercity",
     pointer = "È comparsa la freccia verso il posto scelto.",
     race = "Gara di prova",
     raceNumber = "Gara di prova %d",
@@ -565,7 +566,7 @@ L.rehearsalCases = {
     },
     pointer = {
         "Freccia verso un posto",
-        "Compare il riquadro con la freccia che apri dai pulsanti Mappa. Girati e cammina: la freccia segue il punto, 120 iarde a nord.",
+        "Compare il riquadro con la freccia che apri dai pulsanti Mappa. Girati e cammina: la freccia segue il punto, 120 iarde a nord. Dopo dieci secondi il posto è lontano: la freccia porta allo zeppelin da prendere.",
     },
     dungeon = {
         "Dungeon per il tuo livello",

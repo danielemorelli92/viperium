@@ -5946,6 +5946,21 @@ function Fixtures.views(ui, client)
         end
         ui.pointer:show({ label = "Karolek", world = { north = 334, west = 60, continent = 1 } })
     end)
+    -- A place on another continent: what to take first.
+    floating("freccia-viaggio", function()
+        return ui.pointer.card
+    end, function()
+        local api, tower = core.platform.api, Fixtures.context.runtime.JourneyData.crossings[1]
+        api.UnitPosition = function()
+            return 100, 50, 0, 1
+        end
+        api.GetPlayerFacing = function()
+            return 0.6
+        end
+        ui.pointer:rehearse("Master Apothecary Faranell", {
+            legs = { { kind = tower.kind, from = tower[1], to = tower[2] }, { kind = "walk" } },
+        })
+    end)
     for name, asked in pairs({ chiave = "scholomance", sottacqua = "drownedCity", gnomeregan = "gnomeregan" }) do
         floating("entrata-" .. name, function()
             return ui.entrance.card.frame

@@ -2879,3 +2879,14 @@ Owner, at 290 in Leatherworking, an hour after Winter Veil: the merchant the gui
 - While the feast runs the recipe competes like the others, and the page and the window say until when. Once it is over the price seen stays saved but counts for nothing: another recipe is advised, unless somebody auctions the pattern. A step already begun gives way too, as long as its recipe is not learned.
 - Supplies sold only there (Holiday Spices, Holiday Spirits) have no merchant out of the feast, so their dishes need the auction house.
 - Without the time of the realm a feast counts as over: a trip for nothing is worse than a recipe less.
+
+## World of Tools 1.4.2: who does what (owner, 2027-01-02)
+
+- Owner: go over all its functions again; for each one we use, have our own that takes its place where it is missing, and a better one; advise turning on or off what gets in the way of ours, as Gear+.
+- **Read for compatibility only**: saved settings, the public interface, the place list and the prices. What its tools do comes from its public release notes. No code, text or layout is taken: its license forbids it.
+- **From 1.3.9.1 to 1.4.2 nothing we use changed**: `auctionData` with its server keys, the hand-over of a map place, `arrowWorldPin` and `wayList`, `WorldOfToolsAPI` version 1 and the corner of the quest details.
+- **Each one has ours**: prices (own reading, guild, merchants, bait removed), arrow, map with a strip of words, the button on the client's quest details. The arrow was the weak one: on another continent it named the zone and nothing else. It now leads to what to take first (`Journey`, already used by the quest rounds). In the zone of the place, or where the client hides the position, it is as before.
+- **Its settings can be changed by us**: an addon may write the saved variables of another, and World of Tools reads most of its own each time. There is no function for it, so `ToolsOverlap` writes only names that exist with a true or false value, in the settings in use (account, or character with its `useChar`), only after a press, and keeps what was there to put it back. Turning a whole tool on or off, and the names on its arrow (`arrowTomTom`), count from a `/reload`.
+- **Two numbers for one piece, two windows in a dungeon, two next steps in a profession, two guides that move one arrow**: those are the overlaps. Left alone: what opens only when asked (its journal and lists), what we use when it is there (arrow, map, prices) and the arrows of its bags, where we cannot draw.
+- Never taken away without one of ours: the hints on the loot roll and the panel beside the character stay until Viperium has its own.
+- Simulated tests only: **NOT RUN** on Forever.

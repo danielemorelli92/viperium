@@ -2048,3 +2048,11 @@ Needs a character who met a merchant of the feast, or a guild that did.
 
 1. Equipaggiamento, a piece to get that is in the pre-raid list (Living Crown): «Impegno: breve» and «Bis pre-raid» are whole and «Cosa cambia» is free, while the window is made narrower and wider.
 2. Gare, a hidden race with a long title: the title is cut, «Nascosta» and the time left are whole.
+
+## Arrow to far places and World of Tools 1.4.2 (owner, 2027-01-02, NOT RUN on Forever)
+
+1. Without World of Tools, in Orgrimmar, press **Mappa** on a person of Undercity: the arrow says «Zeppelin per Undercity» and points to the tower. Once there it goes on to the person.
+2. From a zone with a known flight to a place two zones away: «Vola a …» with the name of the flight master. During the flight «In volo», then the place.
+3. In the zone of the place the arrow is as before, and closes on arrival. In a dungeon it says the zone.
+4. Diagnostica › Prove, «Freccia verso un posto»: after ten seconds the far place with the zeppelin.
+5. With World of Tools 1.4.2, **Raccogli diagnostica**: the line `PROBE prices` has `gear=both dungeon=both professions=worldOfTools`. Without those words its settings are not where Viperium looks for them.

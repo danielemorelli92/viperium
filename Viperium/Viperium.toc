@@ -753,6 +753,7 @@ LootDesk.lua
 RecruitCard.lua
 RecruitHud.lua
 Pointer.lua
+ToolsOverlap.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
 RaidElsewhere.lua
