@@ -2419,7 +2419,7 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - **Guidami**: the steps are those of the page, with the same number. What can be done before what cannot: a piece whose recipe asks for a higher rank waits. When nothing else is left, or the level is too low, the ranks go on and the specialization comes back by itself. Blacksmithing at 300 does not hand over to Mining while its specialization is open.
 - **Special quests** (Smelt Dark Iron, Shadoweave Mask) keep a card of their own beside the followed path. They are not chosen, so Guidami does not put them first: our choice.
 - The joystick has the same two moments in its page of Professioni.
-- Until the paintings of the specializations are ready each column shows the picture of its profession (`Art.specializationPictures`).
+- **A painting for each specialization** (owner), ten in all, painted and cut as the others ("Painted pictures"); the special quests keep the picture of their profession. Two subjects came out small: `painted.py` can now cut a share of the width also at the right.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Merchants that lack a supply (owner, 2027-01-01)

@@ -93,8 +93,19 @@ Art.professionPictures = {
     [356] = "ProfFishing",
     [393] = "ProfLeather",
 }
--- The specializations of the professions, once each has its painting.
-Art.specializationPictures = {}
+-- The specializations of the professions; the special quests have none.
+Art.specializationPictures = {
+    armorsmith = "SpecArmorsmith",
+    weaponsmith = "SpecWeaponsmith",
+    swordsmith = "SpecSwordsmith",
+    hammersmith = "SpecHammersmith",
+    axesmith = "SpecAxesmith",
+    dragonscale = "SpecDragonscale",
+    elemental = "SpecElemental",
+    tribal = "SpecTribal",
+    gnomish = "SpecGnomish",
+    goblin = "SpecGoblin",
+}
 -- In the order of Locale competitionKinds.
 Art.competitionPictures =
     { "ProfFishing", "ProfHerbalism", "EventHunt", "EventDuel", "EventTrophy", "RepWarsong" }
