@@ -346,8 +346,9 @@ end
 --- dungeons: the last one searched, those with something for the player and the
 --- others of their level, or every one (`everything`). A row is { id, key, row,
 --- own, activity }: with `key` somebody is already looking, else `activity` can
---- be searched.
-function Groups:quickRows(at, everything)
+--- be searched. `apart` keeps the searches over the dungeons to those keys; the
+--- others stay where their dungeon is.
+function Groups:quickRows(at, everything, apart)
     local calling, dungeons, listed = {}, {}, {}
     local function add(list, activity, entry)
         local id = activity and "dungeon/" .. activity.id or entry.key
@@ -363,7 +364,7 @@ function Groups:quickRows(at, everything)
         end
     end
     for index, offer in ipairs(self:offers(at)) do
-        if index <= OFFERED then
+        if apart and apart[offer.key] or not apart and index <= OFFERED then
             local row = offer.row
             add(calling, row.kind == "dungeon" and Reader.activity(self.platform, row.activity) or nil, offer)
         end

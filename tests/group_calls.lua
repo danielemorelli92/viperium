@@ -242,12 +242,14 @@ test("two clicks search for the last dungeon, and join who already searches", fu
     -- From now on that dungeon leads: the button, then the gold one.
     game.press(game.button())
     equal(rows[1].entry.activity.id, picked)
-    equal(rows[1].tag:GetText(), game.runtime.L.groupQuick.last)
+    equal(quick.chosen.activity.id, picked)
+    equal(quick.card.now:IsShown(), false)
     -- A guildmate searches for another one meanwhile: the choice stays.
     local key = game.search(1, dungeon)
     game.tick(20)
     equal(quick.chosen.activity.id, picked)
     equal(game.card(), nil)
+    equal(quick.card.calling[1].entry.key, key)
     game.press(quick.card.close)
     game.press(game.button())
     equal(quick.chosen.key, key)
@@ -264,20 +266,98 @@ test("two clicks search for the last dungeon, and join who already searches", fu
     game.noErrors()
 end)
 
-test("the panel leads to the form and to the board", function()
+test("the searches of the guild stand apart from the dungeons", function()
     local game = start()
     game.clear()
-    local ui = game.ui
+    local quick, texts = game.ui.groupQuick, game.runtime.L.groupQuick
     game.press(game.button())
-    game.press(ui.groupQuick.card.all)
+    local card = quick.card
+    local function names()
+        local found = {}
+        for _, row in ipairs(quick.list) do
+            found[#found + 1] = row.activity.id
+        end
+        return table.concat(found, " ")
+    end
+    local before, height = names(), card:GetHeight()
+    local first = card.rows[1].entry
+    -- Under the pointer nothing moves: a dungeon already searched says so where it is.
+    card.IsMouseOver = function()
+        return true
+    end
+    local key, other = game.search(1, dungeon), game.search(4)
+    game.tick(20)
+    equal(card.now:IsShown(), false)
+    equal(card.rows[1].entry.id, first.id)
+    equal(card:GetHeight(), height)
+    equal(names(), before)
+    local found
+    for _, row in ipairs(quick.list) do
+        found = found or row.key == key
+    end
+    equal(found, true)
+    -- Once it is away they have a part of their own.
+    card.IsMouseOver = nil
+    game.tick(1)
+    equal(card.now:IsShown(), true)
+    local calling = {}
+    for index, control in ipairs(card.calling) do
+        calling[index] = control:IsShown() and control.entry.key
+        if control.entry.key == key then
+            equal(control.slots:IsShown(), true)
+        else
+            equal(control.tag:GetText(), texts.kinds.pvp)
+        end
+    end
+    table.sort(calling)
+    local both = { key, other }
+    table.sort(both)
+    equal(table.concat(calling, " "), table.concat(both, " "))
+    equal(names():find("102", 1, true), nil)
+    -- The choice made before is still the one of the gold button.
+    equal(quick.chosen.id, first.id)
+    game.noErrors()
+end)
+
+test("every dungeon is one click away, with its levels, and the rest in Compagni", function()
+    local game = start()
+    game.clear()
+    local ui, colors = game.ui, game.runtime.Theme.colors
+    game.press(game.button())
+    local card = ui.groupQuick.card
+    local near = #ui.groupQuick.list
+    game.press(card.levels.buttons.all)
+    assert(#ui.groupQuick.list > near, "the other dungeons are missing")
+    local function seen(id)
+        for _, control in ipairs(card.rows) do
+            if control:IsShown() and control.entry.activity.id == id then
+                return control.tag:GetText(), (control.tag:GetTextColor())
+            end
+        end
+    end
+    local said, color = seen(101)
+    equal(said, "52–60")
+    equal(color, colors.railText[1])
+    said, color = seen(104)
+    equal(said, "45–52")
+    equal(color, colors.muted[1])
+    game.press(card.levels.buttons.near)
+    equal(#ui.groupQuick.list, near)
+    game.press(card.levels.buttons.all)
+    -- Too high for the player.
+    local level = game.core.groups.level
+    game.core.groups.level = function()
+        return 50
+    end
+    game.tick(1)
+    equal(select(2, seen(101)), colors.dangerText[1])
+    game.core.groups.level = level
+    game.tick(1)
+    game.press(card.others)
     equal(ui:onScreen(), true)
     equal(ui.page, "groups")
-    equal(ui.groups.screen, "form")
-    equal(ui.groupQuick:shown(), false)
-    ui:toggle()
-    game.press(game.button())
-    game.press(ui.groupQuick.card.others)
     equal(ui.groups.screen, "board")
+    equal(ui.groupQuick:shown(), false)
     -- The page shows every search: nothing is left to look at.
     game.search(4)
     game.tick(20)

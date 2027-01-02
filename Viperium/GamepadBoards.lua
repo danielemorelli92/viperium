@@ -339,10 +339,15 @@ function Boards.take(ui, board)
     return wheel.mode == "page"
 end
 
---- Opens the quick panel of the group search and gives it the joystick.
+--- Opens the quick panel of the group search and gives it the joystick, which
+--- starts from what is already chosen.
 function Boards.search(ui)
     local quick = ui.groupQuick
-    return quick ~= nil and quick:open() and Boards.take(ui, { frame = quick.card })
+    if not quick or not quick:open() then
+        return false
+    end
+    quick.card.begin = quick:chosenRow()
+    return Boards.take(ui, { frame = quick.card })
 end
 
 --- The board next to one, towards (x, y): the cross goes there from the last

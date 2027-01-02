@@ -5906,7 +5906,9 @@ function Fixtures.views(ui, client)
     floating("gruppo-rapido", quickCard, quick)
     floating("gruppo-rapido-cerca", quickCard, function()
         quick()
-        local control = ui.groupQuick.card.rows[3]
+        ui.groupQuick.everything = true
+        ui.groupQuick:refresh()
+        local control = ui.groupQuick.card.rows[2]
         control._scripts.OnClick(control, "LeftButton")
         core.groups:mute(core.platform:serverTime())
         ui.groupQuick:refresh()
@@ -5915,6 +5917,7 @@ function Fixtures.views(ui, client)
         local after = list[index].after
         list[index].after = function()
             core.groups:unmute()
+            ui.groupQuick.everything = nil
             ui.groupQuick:close()
             after()
         end

@@ -169,7 +169,7 @@ local function build(self)
     end, true)
     buildLists(self, card)
     card.others = Theme.actionButton(card, "secondary", texts.others, OTHERS, function()
-        self:openPage(false)
+        self:openPage()
     end, FOOT)
     Theme.hint(card.others, texts.others, { texts.othersHint })
     card.sign = Theme.icon(card, "notifications", 14, colors.gold)
@@ -226,7 +226,7 @@ function Quick:open()
         return false
     end
     local card = self.card or build(self)
-    self.chosen, self.message, self.places = nil, nil, nil
+    self.chosen, self.message, self.apart = nil, nil, nil
     self.core.groups:touch()
     self:refresh()
     beside(self)
@@ -249,17 +249,14 @@ function Quick:toggle()
     end
 end
 
---- Opens the page Compagni: the form with every dungeon, or the board. The panel
---- closes over the open window, so that the joystick passes to it: only then the
---- page is the one that the player uses.
-function Quick:openPage(form)
-    local chosen = self.chosen
+--- Opens the board of the page Compagni. The panel closes over the open window, so
+--- that the joystick passes to it: only then the page is the one that the player
+--- uses.
+function Quick:openPage()
     self.ui:openFromOutside("groups")
     self:close()
     local view = self.ui:viewOf("groups")
-    if view and form then
-        view:begin("dungeon", chosen and chosen.activity)
-    elseif view then
+    if view then
         view:open()
     end
 end
@@ -267,21 +264,18 @@ end
 -- The rows now, with the chosen one still among them: nothing may change under
 -- the pointer, so the searches that come find their place once it is away.
 local function read(self, at)
-    local calling, dungeons = self.core.groups:quickRows(at, self.everything)
     local card, chosen = self.card, self.chosen
-    if not (self.places and card:IsShown() and card:IsMouseOver()) then
-        self.places = #calling
+    if not (card:IsShown() and card:IsMouseOver()) then
+        self.apart = nil
     end
-    self.calling, self.list, self.chosen = {}, {}, nil
-    for index, row in ipairs(calling) do
-        local list = index <= self.places and self.calling or row.activity and self.list
-        if list then
-            list[#list + 1] = row
+    self.calling, self.list = self.core.groups:quickRows(at, self.everything, self.apart)
+    if not self.apart then
+        self.apart, self.places = {}, #self.calling
+        for _, row in ipairs(self.calling) do
+            self.apart[row.key] = true
         end
     end
-    for _, row in ipairs(dungeons) do
-        self.list[#self.list + 1] = row
-    end
+    self.chosen = nil
     for _, rows in ipairs({ self.calling, self.list }) do
         for _, row in ipairs(rows) do
             if chosen and row.id == chosen.id then
@@ -381,6 +375,17 @@ function Quick:drawRows()
     end
 end
 
+--- The row on screen of what is chosen, if it is in sight.
+function Quick:chosenRow()
+    for _, rows in ipairs({ self.card.calling, self.card.rows }) do
+        for _, control in ipairs(rows) do
+            if control:IsShown() and control.entry == self.chosen then
+                return control
+            end
+        end
+    end
+end
+
 -- What the gold button does for the chosen row, and the line over it.
 local function offer(self)
     local service, entry = self.core.groups, self.chosen
@@ -431,7 +436,7 @@ function Quick:refresh()
     Widgets.span(card.roles, card, PAD, -y, PAD)
     card.roles:set(service:myRoles())
     y = y + ROLES + 12
-    local calling = #self.calling
+    local calling = self.places
     card.now:SetShown(calling > 0)
     if calling > 0 then
         card.now:SetPoint("TOPLEFT", PAD, -y)
@@ -443,8 +448,8 @@ function Quick:refresh()
         if entry then
             Widgets.span(control, card, PAD, -y, PAD)
             drawRow(self, control, entry, at, WIDTH - 2 * PAD)
-            y = y + ROW
         end
+        y = y + (index <= calling and ROW or 0)
     end
     y = y + (calling > 0 and 9 or 0)
     card.which:SetPoint("TOPLEFT", PAD, -(y + 8))
