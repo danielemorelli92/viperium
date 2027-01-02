@@ -224,6 +224,14 @@ local function pointed(self)
     end
 end
 
+local function place(entries, key)
+    for index, entry in ipairs(entries) do
+        if entry.key == key then
+            return index
+        end
+    end
+end
+
 --- Draws the list `key` of `names` with its entries; `message` when there are
 --- none.
 function List:set(names, key, entries, message)
@@ -243,8 +251,14 @@ function List:set(names, key, entries, message)
         self.focus = nil
     end
     self.bar:set(names, self.at, self.left)
+    local was, at = place(self.entries, self.focus), place(entries, self.focus)
     self.entries = entries
     self.table:set(entries)
+    if was and at and at ~= was then
+        -- Somebody came or went above the chosen row: out of sight it would have no
+        -- row, and the choice would pass to another one.
+        self.table:reveal(at)
+    end
     local ui, row = addon.GamepadPage.ui, pointed(self)
     if (row or other) and entries[1] and ui and ui.frame then
         -- Another list begins from its first row, also where the two have one in common.

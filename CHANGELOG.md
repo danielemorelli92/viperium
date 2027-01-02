@@ -5,6 +5,7 @@
 - **With the joystick, what the first real game showed.** The buttons drawn inside a card («Dove farmare», «Apri Ingegneria») are reached by the cross and are in «Altro». In every list the pictures at the left and the values at the right are no longer cut. The card of an item moves to a corner when it would cover something to choose.
 - **The wheel opened with the window of Viperium open closes the window**: B closes the wheel, and the key of the window brings it back where it was.
 - **Equipaggiamento with the joystick**: on the stronger of two rings or trinkets there are the choices of the other place, «Da mettere in Anello 2», instead of an empty panel, and the row of the dungeons is no longer cut by the end of the screen.
+- In the lists with the joystick the choice stays on the same person when somebody else comes online above.
 - The picture beside a title no longer lies under the words; a row cut by the edge of a list or a shelf fades. Not tried in the game.
 
 ## 3.156.0

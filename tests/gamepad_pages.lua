@@ -471,6 +471,35 @@ test("the cross held down goes on by itself", function()
     equal(select(2, pad.seen()).entry, last.entry)
 end)
 
+test("the choice stays on its row, in sight, when others come above it", function()
+    local pad = start("members")
+    local view = pad.ui.activeView
+    local list, more = view.list, 0
+    for _ = 1, 7 do
+        pad.press("PADDDOWN")
+        pad.wait(0.3)
+    end
+    local chosen, set = pad.page.chosen.entry, list.set
+    function list.set(own, names, key, entries, message)
+        local rows = {}
+        for index = 1, more do
+            rows[index] = { key = "new" .. index, name = "Nuovo " .. index }
+        end
+        for _, entry in ipairs(entries) do
+            rows[#rows + 1] = entry
+        end
+        return set(own, names, key, rows, message)
+    end
+    for count = 1, 3 do
+        more = count
+        view:refresh()
+        pad.wait(0.5)
+        local stop = pad.page.chosen
+        equal(stop.entry, chosen)
+        assert(stop.control:GetBottom() >= stop.scroll:GetBottom() - 1, "the row is out of sight")
+    end
+end)
+
 test("A and X do nothing when the page has moved under them, and a list opens again", function()
     local pad = start("upgrades")
     local list, menu = pad.run.ChoiceList, nil
