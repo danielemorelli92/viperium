@@ -236,6 +236,7 @@ addon.DungeonWalkData.blackmawHold = {
             title = "Il salto verso il Behemoth",
             level = "hold",
             floors = outside,
+            walk = true,
             bosses = { { "jump" } },
             way = {
                 "Dalla sporgenza di fronte, tutti insieme",
@@ -299,7 +300,7 @@ addon.DungeonWalkData.blackmawHold = {
                 [grotto] = {},
                 [thicket] = {},
             },
-            tip = "Slow Fall o Levitate su tutti prima di saltare. Atterrati, premete Fatto.",
+            tip = "Slow Fall o Levitate su tutti prima di saltare. Atterrati, premete «Avanti».",
         },
         {
             id = "spirit",
@@ -415,6 +416,7 @@ addon.DungeonWalkData.blackmawHold = {
             title = "La strada per Bloodmane",
             level = "hold",
             leaves = { "impaan", "withermaw", "bonesnout" },
+            walk = true,
             bosses = { { "north" } },
             way = { "Torna al bivio, poi a destra" },
             path = {
@@ -468,6 +470,7 @@ addon.DungeonWalkData.blackmawHold = {
             title = "La discesa al Behemoth",
             level = "elders",
             leaves = { "impaan", "withermaw", "bonesnout", "spirit" },
+            walk = true,
             bosses = { { "descent" } },
             way = { "Esci a ovest, fino in fondo" },
             path = {
@@ -573,6 +576,7 @@ addon.DungeonWalkData.blackmawHold = {
             level = "burrow",
             leaves = { "impaan", "withermaw", "bonesnout", "spirit", "bloodmane" },
             proves = { "north", "descent", "jump" },
+            walk = true,
             bosses = { { "hole" } },
             way = { "Salta nel buco dietro il Behemoth" },
             path = { { 438, 566, 442, 610, 449, 648 } },

@@ -68,7 +68,7 @@ function Hud:readOwn()
             if boss.item then
                 read(boss.item)
                 if held[boss.item] and self.run then
-                    Walk.have(self.run, boss, self:now())
+                    Walk.have(self.run, boss, self:now(), self.held ~= nil and self.held[boss.item] == false)
                 end
             end
         end

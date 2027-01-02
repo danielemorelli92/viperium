@@ -32,7 +32,8 @@ local _, addon = ...
 --   optional never in front unless the group goes there; `aside` offers it
 --            while the steps in `during` are in front
 --   first    optional, but proposed until a boss is dead
---   proves   steps that must be over when a boss of this one dies, on the way chosen
+--   proves   steps that must be over when a boss of this one dies, on the way chosen; the things
+--            to do already when his fight starts
 --   door     the way to take from the entrance hall, with its caption. The
 --            hall has no name: a place without one is taken for it, unless
 --            the last named room is in `beyond`
@@ -42,6 +43,9 @@ local _, addon = ...
 --            shows to who has the quest, and a detour becomes a step
 --   needs    a step only for who has one of these quests
 --   leaves   steps passed over when this one is over: the group is beyond them
+--   walk     only road: no step of its own in the list and in the count. The window gives it the
+--            title of the step it leads to and the captions of both, and it closes when the
+--            fight of that step starts
 --   over     rooms beyond it: being there proves that it is done
 --   says     what a creature says or does when it is done, in English: hearing it closes it
 --   tip      one advice under the map; `tips` another one for a room

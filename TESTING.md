@@ -1829,7 +1829,7 @@ Status: **NOT RUN** on Forever.
 1. Dire Maul East, Old Ironbark: one of the group speaks to him, the others do not. When he breaks the door the window goes to Alzzin for everybody. Once more speaking to him before the window is on his step, and with a `/reload` after. If it stays, run `/dump C_ChatInfo.InChatMessagingLockdown()` there and write the answer, with the exact words he said.
 2. The same in Zul'Farrak (opening the cages; Weegli who goes to the door) and in Shadowfang Keep (Adamant who leaves).
 3. Dire Maul North, all the bosses: hand in the quest of Knot, his step closes.
-4. A step without a sign, as the jump of Dire Maul East, has in gold that Fatto is to be pressed.
+4. A step without a sign, as the first pylon of Dire Maul West, has in gold that Fatto is to be pressed.
 5. Floor Vasca: Hydrospawn and Zevrim can both be read.
 6. Any dungeon: the map is from close up, with **Tutta** in a corner and the N in another. Compare it with a minimap that does not turn.
 
@@ -1933,3 +1933,13 @@ Automated: `tests/quest_lead.lua`, `tests/equipment_choices.lua`, `tests/quest_t
 4. A character above the level of the piece reads one step for it, at the start; one below reads **per indossarlo** before **Indossalo**.
 5. **Missioni › Guidami** with a quest that asks to talk to somebody: **Parla con**, not **Uccidi**.
 6. The same with the joystick: the long list scrolls with the right stick.
+
+## Steps of Guidami that go on without «Fatto» (NOT RUN on Forever)
+
+1. Dire Maul West, Tendris dead: the window says **Magister Kalendris**, the way to the door and under it «Dopo: ...». **Fantasmi** shows the way inside. Press nothing and pull him: his strategy opens. After a wipe the window is at Kalendris, not at the door.
+2. The same without pressing **Fatto** at the first pylon: once Tendris is dead the window goes on, and **Tappe** lists the pylon as passed over.
+3. Illyanna dead without pressing at the two pylons: the window goes on. The start of Immol'thar closes every pylon.
+4. Dire Maul North, the tribute, with no courtyard key in the bags: taking it from the chest closes the road past Mol'dar and Kreeg.
+5. Blackmaw Hold, straight to Varrox: on the road to the jump the window says **Clawbert e Blackmaw Behemoth**, and the start of that fight closes the jump.
+6. Onyxia's Lair: the Warders are on the road to her, and her pull closes it.
+7. **Avanti** on a road shows the next map, **Indietro** comes back.

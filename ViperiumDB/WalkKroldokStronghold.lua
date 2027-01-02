@@ -130,6 +130,7 @@ addon.DungeonWalkData.kroldokStronghold = {
             title = "Il Krol'dok Gate",
             level = "village",
             leaves = { "grox", "zarmok", "ashka" },
+            walk = true,
             bosses = { { "gate" } },
             way = { "Sentiero a sinistra di Tunk" },
             path = {

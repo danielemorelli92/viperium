@@ -476,6 +476,8 @@ test("What a creature says and a quest handed in close the steps without a boss"
     equal(Walk.handed(state, 5518, 1000), false, "a quest only to take")
     equal(Walk.handed(state, 5525, 1000), true)
     equal(Walk.finished(state, step("direMaulNorth", "knot")), true)
+    equal(Walk.closesLater("direMaulWest", step("direMaulWest", "pylon2")), true)
+    equal(Walk.closesLater("direMaulNorth", step("direMaulNorth", "chest")), false)
     -- What the window says of how a step ends.
     for _, case in ipairs({
         { "direMaulEast", "ironbark", "voice" },

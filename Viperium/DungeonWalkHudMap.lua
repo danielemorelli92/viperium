@@ -291,12 +291,18 @@ local function ticks(step, creature)
     return false
 end
 
+-- On a road, whether the map asked for is that of the step at its end.
+function Hud:beyond(plan)
+    return plan.to ~= nil and self.floor == plan.to.level and self.floor ~= currentFloor(plan)
+end
+
 -- Whether the map shown has a way: of another floor, only the one of the boss.
 function Hud:wayHere(plan)
     local step = plan.step
     return plan.page ~= nil
         or not self.floor
         or self.floor == currentFloor(plan)
+        or self:beyond(plan)
         or step.floors ~= nil and self.floor == (step.stay and step.floors[step.stay] or step.level)
 end
 
@@ -309,7 +315,7 @@ end
 -- The map of a level: the room in green, the way from it, the boss of the step
 -- with a gold ring, the dead ones faded. In the entrance hall, its doors.
 function Hud:drawMap(plan, y)
-    local step, data = plan.step, Walk.data(self.key)
+    local step, data = self:beyond(plan) and plan.to or plan.step, Walk.data(self.key)
     if plan.door and not self.floor then
         return self:draw(hall(data.entrance, plan.door, plan.from), y)
     end

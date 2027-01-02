@@ -69,7 +69,7 @@ local function waits(run, step, steps)
 end
 
 --- The steps of a run in order, each with whether it is a detour: { step,
---- optional }. Those of the way chosen, in its own order; one with `needs` only
+--- optional, detour }. Those of the way chosen, in its own order; one with `needs` only
 --- with one of those quests. A detour with a quest of the player's is a step like the others.
 --- `active` is { [quest] = "on" or "ready" }.
 function Walk.steps(run, active)
@@ -94,11 +94,26 @@ function Walk.steps(run, active)
         end
         if needed then
             local detour = step.optional or route and contains(route.detours, step.id)
-            list[#list + 1] =
-                { step = current(run, step, byID), optional = detour and not wanted(step, active) or false }
+            list[#list + 1] = {
+                step = current(run, step, byID),
+                optional = detour and not wanted(step, active) or false,
+                detour = detour and true or false,
+            }
         end
     end
     return list
+end
+
+-- The step that a stretch of road (`walk`) leads to: the first one after it with something
+-- to do, detours left out.
+local function goal(steps, walk)
+    local passed = false
+    for _, entry in ipairs(steps) do
+        if passed and not entry.step.walk and not entry.detour then
+            return entry.step
+        end
+        passed = passed or entry.step.id == walk.id
+    end
 end
 
 --- What a step gives to the quests of the player: captions. A quest already
@@ -206,10 +221,12 @@ local function close(run, creature, now, guess)
 end
 
 -- Closes the steps that must be over when a boss of this one dies: those of the way
--- chosen, because on another the group may have gone around them.
-local function prove(run, step, now)
+-- chosen, because on another the group may have gone around them. With `things` only the
+-- things to do: no boss is taken for dead.
+local function prove(run, step, now, things)
     for _, other in ipairs(Walk.data(run.key).steps) do
-        if contains(step.proves, other.id) and ours(run, other.id) then
+        local meant = not things or type(other.bosses[1][1]) == "string"
+        if meant and contains(step.proves, other.id) and ours(run, other.id) then
             for _, boss in ipairs(other.bosses) do
                 close(run, boss[1], now, true)
             end
@@ -245,12 +262,34 @@ function Walk.finish(run, step, now)
     end
 end
 
+-- The group is at a step, in a fight or with the item found there: the road to it is behind,
+-- and so are the things to do that it proves. Nothing else is closed.
+local function behind(run, step, now)
+    local back, steps = run.back, Walk.steps(run)
+    prove(run, step, now, true)
+    for _, entry in ipairs(steps) do
+        local road = entry.step
+        if road.walk and not Walk.finished(run, road) then
+            local to = goal(steps, road)
+            if to and to.id == step.id then
+                Walk.finish(run, road, now)
+            end
+        end
+    end
+    run.back = back
+end
+
 --- The player has the item of a boss { token, item = ID }: it closes the step once
---- for each run, so that the step can be opened again by hand.
-function Walk.have(run, boss, now)
+--- for each run, so that the step can be opened again by hand. Only an item `found` now says
+--- that the group is there: it may be in the bags since another day.
+function Walk.have(run, boss, now, found)
     if not run.had[boss.item] then
         run.had[boss.item] = true
         close(run, boss[1], now, true)
+        local step = found and Walk.of(run.key, boss[1], run)
+        if step then
+            behind(run, step, now)
+        end
     end
 end
 
@@ -304,6 +343,17 @@ function Walk.ending(step)
         loot = loot or type(boss[1]) == "number" and not boss[2] and not step.list
     end
     return loot and "loot" or nil
+end
+
+--- Whether a later boss closes a step that only the player can say to be over.
+function Walk.closesLater(key, step)
+    for _, other in ipairs(Walk.data(key).steps) do
+        local boss = type(other.bosses[1][1]) == "number"
+        if boss and (contains(other.proves, step.id) or contains(other.leaves, step.id)) then
+            return true
+        end
+    end
+    return false
 end
 
 --- What the map of a run leaves out: the things to do of another way, and the bosses and
@@ -416,18 +466,22 @@ end
 
 --- A fight has started. A boss the client gave as dead is alive only in a new
 --- copy of the instance: the run starts again. One that was only taken for dead
---- is open again, and the rest stays. Returns whether the run started again.
+--- is open again, and the rest stays. The road to him is behind the group, without waiting
+--- for his death. Returns whether the run started again.
 function Walk.pull(run, id, name, now)
-    local _, boss = Walk.encounter(run.key, id, name)
-    local died = boss and run.done[boss[1]]
+    local step, boss = Walk.encounter(run.key, id, name, run)
+    local died, again = boss and run.done[boss[1]], false
     if died and run.guessed[boss[1]] then
         run.done[boss[1]] = nil
     elseif died and now - died >= Walk.again then
         Walk.restart(run)
         run.trail, run.base, run.seen, run.stay = {}, nil, nil, nil
-        return true
+        again = true
     end
-    return false
+    if step then
+        behind(run, step, now)
+    end
+    return again
 end
 
 local function open(run, id)
@@ -529,8 +583,27 @@ function Walk.lines(step, room, level)
     return paths[room] or paths[own], signs[room] or signs[own] or {}
 end
 
+-- The step at the end of a road, as it will be once the road is over, and its caption.
+local function ahead(run, road, steps, active)
+    local to = goal(steps, road)
+    if not to or Walk.finished(run, to) or run.skipped[to.id] then
+        return
+    end
+    for _, boss in ipairs(road.bosses) do
+        run.done[boss[1]] = run.done[boss[1]] or 0
+    end
+    for _, entry in ipairs(Walk.steps(run, active)) do
+        to = entry.step.id == to.id and entry.step or to
+    end
+    for _, boss in ipairs(road.bosses) do
+        run.done[boss[1]] = run.done[boss[1]] ~= 0 and run.done[boss[1]] or nil
+    end
+    return to, to.way[1]
+end
+
 --- What to show in a room ("" where the client names none):
 ---   step      the step in front; nil when the dungeon is finished
+---   to, next  on a road: the step it leads to, and the caption of the way once there
 ---   room      the room on the map (Walk.place)
 ---   below     whether its boss may be just below: his abilities show too
 ---   boss      its next boss
@@ -556,7 +629,8 @@ function Walk.plan(run, room, active)
     for _, entry in ipairs(plan.steps) do
         local step, optional = entry.step, entry.optional
         local finished = Walk.finished(run, step)
-        if not optional and (finished or not run.skipped[step.id]) then
+        -- A road is no step of its own: it belongs to the one it leads to.
+        if not optional and not step.walk and (finished or not run.skipped[step.id]) then
             plan.total = plan.total + 1
             plan.done = plan.done + (finished and 1 or 0)
         end
@@ -583,7 +657,10 @@ function Walk.plan(run, room, active)
     if not step then
         return plan
     end
-    for _, boss in ipairs(step.bosses) do
+    if step.walk then
+        plan.to, plan.next = ahead(run, step, plan.steps, active)
+    end
+    for _, boss in ipairs((plan.to or step).bosses) do
         if not run.done[boss[1]] then
             plan.boss = boss
             break

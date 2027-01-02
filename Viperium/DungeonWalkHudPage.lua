@@ -216,10 +216,14 @@ end
 -- Every step of the way, to go to any of them.
 function Hud:stepList(plan, y)
     local card = self.card
-    for index, entry in ipairs(plan.steps) do
+    local listed = {}
+    for _, entry in ipairs(plan.steps) do
+        listed[#listed + 1] = not entry.step.walk and entry or nil
+    end
+    for index, entry in ipairs(listed) do
         local step, row = entry.step, choiceRow(card.steps, card, index)
         local over = Walk.finished(self.run, step)
-        local current = step == plan.step
+        local current = step == (plan.to or plan.step)
         row.sign:SetShown(over)
         row.name:SetPoint("LEFT", 24, 0)
         row.name:SetPoint("RIGHT", row.right, "LEFT", -6, 0)
@@ -243,7 +247,7 @@ function Hud:stepList(plan, y)
         row.action = function()
             Theme.hideTooltip()
             self.listing = nil
-            if step ~= plan.step then
+            if not current then
                 Walk.go(self.run, step)
             end
             self:update()
@@ -293,7 +297,7 @@ end
 -- What the window cannot see by itself is said, or it looks stuck: "hand", "voice" or "loot".
 function Hud.endingOf(plan)
     local tip = Hud.advice(plan)
-    local ending = not plan.page and Walk.ending(plan.step)
+    local ending = not plan.page and not plan.to and Walk.ending(plan.step)
     return ending and not (tip and tip:find(texts.done, 1, true)) and ending or nil
 end
 
@@ -302,7 +306,11 @@ function Hud:endingLine(plan, y)
     if not ending then
         return y
     end
-    local words = self.tight and ending == "hand" and texts.endingShort or texts.endings[ending]
+    local words = texts.endings[ending]
+    if ending == "hand" then
+        local later = Walk.closesLater(self.key, plan.step)
+        words = self.tight and texts.endingShort or later and texts.endingLater or words
+    end
     return y + self:write(self.card.ending, words, y) + 4
 end
 
@@ -402,7 +410,7 @@ function Hud:folded(plan, subject, top)
         or not step and self:overTitle()
         or subject.fight == nil and plan.way
         or subject.group and subject.group.name
-        or step.title
+        or (plan.to or step).title
     y = y + self:write(card.way, line, y) + 10
     Window.placeStep(card, top, y - 1, self.fight and colors.danger or colors.gold)
     card.kind:Hide()
@@ -446,7 +454,13 @@ function Hud:wayText(plan, subject)
         return route and route.ending or data.ending
     end
     local way = not subject.fight and not subject.asked and self:wayHere(plan) and plan.way
-    if way and self.floor and step.floors then
+    if way and self:beyond(plan) then
+        return plan.next
+    elseif way and plan.next and not plan.page then
+        -- Both captions: nothing tells when the road is over. The lowest window has no room.
+        local _, _, ceiling = self:measures()
+        way = (ceiling or 190) >= 190 and way .. "\n" .. texts.afterwards:format(plan.next) or way
+    elseif way and self.floor and step.floors then
         way = step.way[data.levels[self.floor].room or 1] or step.way[1]
     end
     return way

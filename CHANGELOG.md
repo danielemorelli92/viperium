@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Guidami in the dungeons, a stretch of road no longer waits for «Fatto»**, in all eleven places where a step was only walking (Dire Maul, Blackmaw Hold, Krol'dok Stronghold, Onyxia's Lair). It now belongs to the boss it leads to: the window has his name and his strategy, where to go now and, under it, where to go after. It closes by itself when his fight starts, **Avanti** shows the next map before, and the map of his floor can be opened while on the road.
+- **Things to do before a boss** (pylons, traps, disguises) close at the start of his fight, where before it took his death. In Dire Maul West the two pylons of the balconies are one step with one way, and Tendris and Illyanna leave behind the pylons before them. Not tried in the game.
+
 ## 3.160.0
 
 - **Lower Blackrock Spire, the way is clearer.** The first step now starts where you come in, west of the great hall, and says to turn right halfway through it: before, the entrance was marked at that turn. Each stretch lies on its own floor, where the floors stand one over the other. Spiders, Urok and Zigris had the same fault. Upper Blackrock Spire starts from the same entrance, turning left.

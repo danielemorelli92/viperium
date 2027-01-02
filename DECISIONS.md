@@ -2787,3 +2787,12 @@ The owner asked whether Missioni says what to abandon, and said yes to having it
 - **Never listed**: what `Plan` already protects at the end of a round (class, dungeons, chains, useful rewards), the quests the addon itself sends the player to whatever they give (`Facts.serves`: keys, accesses, special rewards up to their last level, specializations, ranks of a profession and every quest that asks for one), those of a standing that is followed, those whose reward the client has still to load, what is ready to hand in, the round under way, what was answered with **Tienila**, and quests whose experience is not known.
 - **One at a time**, after a question with what is lost. `Tours:drop` is the only way to abandon, for this page and for the window of the round: it checks again that the quest is in the journal and unfinished, that the client allows it and that there is no fight. Half a second must pass before the answer, or a double click would give it.
 - Without the limit from the client, 40.
+
+## Fewer steps of Guidami that wait for «Fatto» (owner, 2027-01-02)
+
+- Owner, at the door north of Dire Maul West: "non va avanti in automatico?", and then, to the proposal of using rooms and enemies or joining the road to the boss that follows: "certo, cerca di farlo funzionare così".
+- **What can tell**: in an instance the client hides the names and the IDs of creatures, and gives no position. Left are the room, the start and the end of an encounter, an item, a quest handed in and some of what creatures say. Dire Maul, Blackmaw Hold inside, Krol'dok and Onyxia's Lair have no useful room, so their roads are joined to the boss.
+- **A road (`walk`)** is not counted nor listed. `Walk.plan` gives with it the step it leads to and its caption, both shown because nothing tells when the road is over. «Avanti» turns the map, and forgetting it costs nothing.
+- **The start of the fight** closes the roads to that boss and the things to do in his `proves`, never another boss. They are noted as guessed, and «Indietro» opens them again. An item closes them only when it is found during the run.
+- **A pylon left behind** is passed over, not done: the steps show it, and the advice at Immol'thar says to look there when he cannot be hit.
+- **Still by hand**: what is really to be done where no boss follows or a quest asks for it (Annora, the prisoners of Blackrock Depths, the eggs of the Rookery, the chest of the tribute).

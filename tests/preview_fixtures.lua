@@ -4845,7 +4845,7 @@ function Fixtures.views(ui, client)
     end
     maul("lethtendris-tutta", 1, true)
     for _, wing in ipairs({
-        { "maul-west-", "direMaulWest", nil, 11 },
+        { "maul-west-", "direMaulWest", nil, 10 },
         { "maul-tributo-", "direMaulNorth", "tribute", 7 },
         { "maul-ogre-", "direMaulNorth", "all", 7 },
     }) do

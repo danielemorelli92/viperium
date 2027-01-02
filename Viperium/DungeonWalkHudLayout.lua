@@ -30,7 +30,7 @@ function Hud:title(plan, subject, y, face, signs)
     end
     local title = not plan.step and self:overTitle()
         or group and Widgets.display(group.name)
-        or plan.step.title
+        or (plan.to or plan.step).title
     self:writeTitle(title, y + (face and 11 or 0), face and self.left + FACE + 8 or self.left, signs)
     y = y + (face and FACE + 8 or space.title)
     local way = self:wayText(plan, subject)
@@ -65,6 +65,7 @@ function Hud:actions(plan, y, subject, rows)
     end
     main[1] = plan.page and card.forward or card.done
     Theme.setText(card.forward.label, plan.last and texts.there or texts.forward)
+    Theme.setText(card.done.label, plan.to and texts.forward or texts.done)
     if subject.ahead then
         Theme.setText(card.peek.label, subject.strategy and texts.toMap or texts.peek)
         main[2] = card.peek
