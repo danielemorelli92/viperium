@@ -310,6 +310,7 @@ local handlers = {
         core.fieldData:loot(platform:plain(fromItem))
         addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
         dungeonWalk("looted")
+        core.raidReport:looted(addon.GatheringSource.creatures(platform))
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
         core.lootNight:opened()
     end,
@@ -350,10 +351,12 @@ local handlers = {
     end,
     ENCOUNTER_START = function(_, encounter, title)
         core.lootNight:fight()
+        core.raidReport:pulled(platform:plain(encounter), platform:plain(title))
         dungeonWalk("pulled", platform:plain(encounter), platform:plain(title))
     end,
     ENCOUNTER_END = function(_, encounter, title, _, _, success)
         local won = platform:plain(success) == 1
+        core.raidReport:ended(platform:plain(encounter), platform:plain(title), won)
         dungeonWalk("ended", platform:plain(encounter), platform:plain(title), won)
         if won then
             core.lootNight:won(platform:plain(title))
@@ -364,6 +367,7 @@ local handlers = {
         addon.RaidWeek.arrived(core)
     end,
     BOSS_KILL = function(_, encounter, title)
+        core.raidReport:ended(platform:plain(encounter), platform:plain(title), true)
         dungeonWalk("ended", platform:plain(encounter), platform:plain(title), true)
         fightWon(platform:plain(encounter))
     end,

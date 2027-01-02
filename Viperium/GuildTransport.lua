@@ -149,6 +149,11 @@ local routes = {
             return core.raidRoster.transport
         end,
     },
+    [addon.RaidReport.prefix] = {
+        service = function(core)
+            return core.raidReport.transport
+        end,
+    },
 }
 if addon.LiveCheckNetwork then
     routes[addon.LiveCheckNetwork.prefix] = {

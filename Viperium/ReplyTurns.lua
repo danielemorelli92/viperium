@@ -57,6 +57,7 @@ local asking = {
     "discord",
     "wishes",
     "raidRoster",
+    "raidReport",
 }
 
 -- Who is online now and was not all along since the silence began.
@@ -131,6 +132,8 @@ local function ask(core, state)
             transport:enqueue({ "H" })
         end
     end
+    -- It says what it knows: only who knows better answers.
+    core.raidReport:again(core.platform:time())
 end
 
 -- As many as fit in a packet of 224 bytes, and the seconds a packet may be on its way.

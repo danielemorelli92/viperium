@@ -236,6 +236,7 @@ function Rehearsal.new(core)
     sandbox.announcements = addon.Announcements.new(sandbox)
     sandbox.wishes = addon.Wishes.new(sandbox)
     sandbox.raidRoster = addon.RaidRoster.new(sandbox)
+    sandbox.raidReport = addon.RaidReport.new(sandbox)
     function sandbox.lootWatch() end
     sandbox.lootNight = addon.LootNight.new(sandbox)
     sandbox.tours = addon.QuestTours.new(sandbox)
@@ -271,6 +272,7 @@ local services = {
     "recruiting",
     "wishes",
     "raidRoster",
+    "raidReport",
     "lootNight",
 }
 

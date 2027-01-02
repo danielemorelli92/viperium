@@ -127,6 +127,8 @@ local suites = {
     "owned_gear",
     "guild_board",
     "entry_share",
+    "raid_report",
+    "random_reports",
     "raid_pages",
     "recruiting",
     "random_recruiting",
