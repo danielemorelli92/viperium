@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.169.0",
+        {
+            "crafting",
+            "new",
+            "Specializzazione sbloccata",
+            "Un avviso quando puoi scegliere la specializzazione di Leatherworking, Blacksmithing o Engineering. Un clic la apre.",
+        },
+    },
+    {
         version = "3.168.0",
         {
             "addon",

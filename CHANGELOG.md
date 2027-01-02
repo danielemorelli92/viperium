@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.169.0
+
 - **Specializzazione sbloccata**: when Leatherworking reaches 225, or Blacksmithing and Engineering 200, a notice says that the specialization can be chosen; a click opens it. Once for each character and profession, and never to who already has one or has chosen it. Until it is opened the first time, its chapter and the card of the profession blink. The same with the joystick. New file: close and open the game again. Not tried in the game yet.
 - **Opzioni › Avvisi**: «Ricette e attese» is now «Professioni e ricette».
 
