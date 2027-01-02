@@ -507,7 +507,8 @@ function makers.dashboard(ui, make)
     end)
 end
 
-function makers.rewardAccess(ui, make)
+-- The links of the pages of what there is to earn.
+local function rewardPage(ui, make)
     return make(function()
         ui:navigate("overview")
     end, function(row, item)
@@ -515,8 +516,26 @@ function makers.rewardAccess(ui, make)
     end)
 end
 
+function makers.rewardAccess(ui, make)
+    local page = rewardPage(ui, make)
+    if page then
+        page.openMember = function(guid)
+            ui:openMember(guid)
+        end
+        page.groupSearch = {
+            can = function(search)
+                return ui:canSearchGroup(search)
+            end,
+            open = function(search)
+                ui:openGroupSearch(search)
+            end,
+        }
+    end
+    return page
+end
+
 function makers.rewardExperience(ui, make)
-    local page = makers.rewardAccess(ui, make)
+    local page = rewardPage(ui, make)
     if page then
         page.openHelp = function(quest)
             ui:openGroupHelp(quest)

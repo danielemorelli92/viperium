@@ -138,6 +138,21 @@ addon.PictureCard = {
 }
 assert(loadfile("Viperium/Guides.lua"))("Viperium", addon)
 assert(loadfile("Viperium/StepList.lua"))("Viperium", addon)
+-- The guild is not tried here (tests/entry_share.lua).
+addon.DungeonCatalogue = { quest = function() end }
+addon.NameCatalog = { quests = function() end }
+addon.EntryShare = {
+    personal = { onyxiasLair = "onyxia" },
+    level = 55,
+    of = function() end,
+    companies = function()
+        return {}, ""
+    end,
+    owned = function()
+        return amulets > 0, amulets > 0
+    end,
+}
+assert(loadfile("Viperium/AccessGuild.lua"))("Viperium", addon)
 addon.Guides.read = function() end
 -- No quest is in the journal here; the map is not tried.
 addon.Navigation = { questStage = function() end, canOpenMap = function() end }
@@ -165,8 +180,9 @@ includes("Thera Duskwhisper")
 includes("Nelanna Keeneye")
 assert(not view:detailText():find(L.accessState.locked, 1, true))
 assert(not view:detailText():find(L.accessState.ready, 1, true))
--- The Brooch, the two quests, the two items and the quest the Gemstone starts.
-assert(reads - before <= 8)
+-- The Brooch in the bags and in the bank, the two quests, the two items and the quest
+-- the Gemstone starts.
+assert(reads - before <= 9)
 verified = false
 view:refresh(true)
 assert(view:detailText() == L.unavailable)

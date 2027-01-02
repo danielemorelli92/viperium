@@ -890,6 +890,103 @@ local function clicker(client, ui)
 end
 
 --- The recruiting rehearsals work on any core: here on that of the previews.
+-- What each member says of its accesses and of the raids of the week (EntryShare), by
+-- its place in the list above: steps done of Onyxia, or true with the amulet, and the
+-- raid already begun.
+local entries = {
+    { true },
+    { true },
+    { true, "onyxiasLair" },
+    { 1 },
+    { true },
+    { 0 },
+    { 2 },
+    false,
+    { true },
+    { 0 },
+    false,
+    { 0 },
+    { true, "onyxiasLair", true },
+    { 3 },
+    { 2 },
+    { 0 },
+    false,
+    { 1 },
+}
+local restoreEntries
+function Fixtures.entries(core)
+    -- The addon of the window, not the one of the other clients.
+    local addon, platform = Fixtures.context.runtime, core.platform
+    local Share, Keys, said = addon.EntryShare, addon.RewardKeys, {}
+    local at, index = platform:serverTime(), 0
+    for _, member in ipairs(core.roster.namedMembers) do
+        local row = member.guid ~= core.character and entries[index + 1]
+        index = index + (member.guid ~= core.character and 1 or 0)
+        row = member.guid == core.character and { 2 } or row
+        if row then
+            local access, has = {}, row[1] == true
+            for place, key in ipairs(addon.Guides.accesses) do
+                local total = key == "onyxia" and 4 or #Keys.routes[key].steps
+                local owns = key == "onyxia" and has
+                    or key ~= "onyxia" and index % 9 == place and member.guid ~= core.character
+                local done = owns and total or key == "onyxia" and row[1] or (index * place) % 3
+                done = type(done) == "number" and done or 0
+                access[key] = { done = done, total = total, step = owns and 0 or done + 1, has = owns }
+            end
+            local weeks = {}
+            if row[2] then
+                weeks[row[2]] = { til = at + 6 * 86400, down = 1, guild = row[3] }
+            end
+            said[member.guid] = { access = access, weeks = weeks }
+        end
+    end
+    local of, log = Share.of, platform.api.C_QuestLog
+    local flagged, onQuest = log.IsQuestFlaggedCompleted, log.IsOnQuest
+    -- The two halves of Blackrock Spire are in the group finder too.
+    local finder = platform.api.C_LFGList
+    local listed, described = finder.GetAvailableActivities, finder.GetActivityInfoTable
+    finder.GetAvailableActivities = function(...)
+        local ids = { 105, 106 }
+        for _, id in ipairs(listed(...)) do
+            ids[#ids + 1] = id
+        end
+        return ids
+    end
+    finder.GetActivityInfoTable = function(id)
+        local name = ({ [105] = "Lower Blackrock Spire", [106] = "Upper Blackrock Spire" })[id]
+        return name
+                and {
+                    shortName = name,
+                    fullName = name,
+                    categoryID = 2,
+                    minLevel = 55,
+                    minLevelSuggestion = 55,
+                    maxLevelSuggestion = 60,
+                }
+            or described(id)
+    end
+    Share.of = function(_, guid)
+        return said[guid]
+    end
+    log.IsQuestFlaggedCompleted = function(id)
+        return id == 98325 or id == 4903 or flagged(id)
+    end
+    log.IsOnQuest = function(id)
+        return id == 6569 or onQuest(id)
+    end
+    restoreEntries = function()
+        Share.of, log.IsQuestFlaggedCompleted, log.IsOnQuest = of, flagged, onQuest
+        finder.GetAvailableActivities, finder.GetActivityInfoTable = listed, described
+    end
+end
+
+function Fixtures.noEntries()
+    if restoreEntries then
+        restoreEntries()
+        restoreEntries = nil
+    end
+end
+
 function Fixtures.recruiting(core, recruiter)
     local addon = Fixtures.context.addon
     local guests = {}
@@ -1205,6 +1302,18 @@ function Fixtures.views(ui, client)
         upgradesReady
     )
     page("progressione-attunement", "rewardAccess")
+    -- The same with what the guild says of its accesses.
+    local function company(key)
+        return function()
+            Fixtures.entries(ui.core)
+            ui:viewOf("rewardAccess"):choose(key)
+            ui:viewOf("rewardAccess"):refresh(true)
+        end
+    end
+    page("accessi-gilda", "rewardAccess", { company("onyxia") })
+    list[#list].after = Fixtures.noEntries
+    page("accessi-gilda-chiave", "rewardAccess", { company("ubrs") })
+    list[#list].after = Fixtures.noEntries
     page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })
     page("progressione-attunement-dalaran", "rewardAccess", { "City of Dalaran" })
     page("progressione-attunement-scholomance", "rewardAccess", { "Scholomance" })
@@ -8192,6 +8301,7 @@ function Fixtures.views(ui, client)
         { "obiettivi-roster", "goals", form = "goalsRoster" },
         { "obiettivi-squadra", "goals", form = "goalsSquad" },
         { "accessi", "rewardAccess" },
+        { "accessi-gilda", "rewardAccess", form = "accessGuild" },
         { "ricette", "recipeExchange", form = "recipes" },
         { "ricette-gilda", "recipeExchange", form = "recipesAsked" },
         { "calendario", "calendar", "PADDDOWN" },
@@ -8503,6 +8613,14 @@ Fixtures.padForms = {
     end,
     accessKey = function(ui)
         ui:viewOf("rewardAccess"):choose("scholomance")
+    end,
+    accessGuild = function(ui, step)
+        Fixtures.entries(ui.core)
+        step.restore = Fixtures.noEntries
+        ui:viewOf("rewardAccess"):choose("onyxia")
+        ui:viewOf("rewardAccess"):refresh(true)
+        ui:viewOf("rewardAccess").list:point("guild:here")
+        ui:viewOf("rewardAccess"):refresh(true)
     end,
     discordChannels = function(ui)
         local view = ui:viewOf("discord")

@@ -5,7 +5,7 @@ local View = {}
 View.__index = View
 addon.RewardAccessView = View
 
-local Card, Guides = addon.PictureCard, addon.Guides
+local Card, Guides, Side = addon.PictureCard, addon.Guides, addon.AccessGuild
 local targets = Guides.accesses
 local captions = {
     onyxia = "accessOnyxia",
@@ -35,15 +35,34 @@ local sharedKeys = {
     },
     barrow = { "accessBarrowLevel", "accessBarrowEntrance", "accessBarrowFinalGate" },
 }
--- The level from which each key serves, on the cards of who is below it.
-local fromLevel = { dalaran = 28, ubrs = 55, scholomance = 55, onyxia = 60, barrow = 60 }
-View.fromLevel = fromLevel
+local fromLevel = Side.fromLevel
 local stateChips = { ready = "green", locked = "grey", active = "sky", verify = "gold" }
-local cardHeight, cardGap, headHeight = 104, 12, 44
+local cardHeight, cardGap, headHeight = 124, 12, 44
 local sideWidth, columnGap, narrow = 300, 28, 700
 
+--- Where the names and the button of the guild lead; UIPages.lua gives the two links
+--- once the page is made.
+function View.links(self)
+    return {
+        member = function(guid)
+            if self.openMember then
+                self.openMember(guid)
+            end
+        end,
+        search = {
+            can = function(search)
+                return self.groupSearch ~= nil and self.groupSearch.can(search)
+            end,
+            open = function(search)
+                self.groupSearch.open(search)
+            end,
+        },
+    }
+end
+
 -- Dungeon › Accessi da sbloccare: a card for each key on top; below, the steps
--- of the chosen one and what it changes for the group.
+-- of the chosen one, who else in the guild is on the way (AccessGuild.lua) and what it
+-- changes for the group.
 function View.new(core, frame, heading)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
@@ -67,6 +86,8 @@ function View.new(core, frame, heading)
     self.follow = addon.FollowButton.new(content, core, 30)
     self.meta:SetPoint("RIGHT", self.follow, "LEFT", -12, 0)
     self.steps = addon.StepList.new(content)
+    self.guildGo = View.links(self)
+    self.guildSide = Side.new(content, self.guildGo)
     -- The group's side: levels, who can open and how else to get in.
     local side = CreateFrame("Frame", nil, content)
     self.side = side
@@ -108,7 +129,10 @@ function View:choose(target)
     self.target = target
     self.scroll:SetVerticalScroll(0)
     self:select()
-    self:showTarget()
+    -- Before the first drawing it is only noted.
+    if self.width then
+        self:showTarget()
+    end
 end
 
 function View:select()
@@ -154,6 +178,7 @@ function View:drawCards(width)
         local card = self.cards[target]
         local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
         local guide = Guides.of(self.core):read(Guides.id("access", target)) or {}
+        local words, some = Side.count(self.companies and self.companies[target], target)
         card:SetSize(wide, cardHeight)
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", column * (wide + cardGap), -row * (cardHeight + cardGap))
@@ -166,6 +191,8 @@ function View:drawCards(width)
             count = guide.finished and L.accessKeyChip
                 or (guide.total or 0) > 0 and L.guideRank:format(guide.done, guide.total)
                 or nil,
+            foot = words,
+            footTone = some and colors.successText or colors.railText,
             selected = target == self.target,
         })
     end
@@ -180,6 +207,7 @@ function View:render(chips, items, stop, entrance)
     local across = width >= narrow
     local main = across and width - sideWidth - columnGap or width
     local parts, steps, notes = {}, {}, {}
+    local company = self.companies and self.companies[self.target]
     for _, chip in ipairs(chips) do
         parts[#parts + 1] = chip[2]
     end
@@ -191,8 +219,13 @@ function View:render(chips, items, stop, entrance)
         if item.state == "info" then
             notes[#notes + 1] = item.text
         else
-            steps[#steps + 1] =
-                { title = item.title or item.text, meta = item.meta, state = item.state, note = item.note }
+            steps[#steps + 1] = {
+                title = item.title or item.text,
+                meta = item.meta,
+                state = item.state,
+                note = item.note,
+                people = item.step and item.state ~= "done" and Side.people(company, item.step) or nil,
+            }
         end
     end
     self.text = table.concat(parts, "\n")
@@ -222,10 +255,15 @@ function View:render(chips, items, stop, entrance)
     self.follow:SetPoint("TOPRIGHT", self.content, "TOPLEFT", main, -top - 3)
     top = top + headHeight
     local bottom = self.steps:draw(steps, main, 0, top)
+    local column, down = across and sideWidth or width, across and top - headHeight + 8 or bottom + 16
+    local guild = self.guildSide
+    guild.frame:ClearAllPoints()
+    guild.frame:SetPoint("TOPLEFT", across and main + columnGap or 0, -down)
+    down = down + guild:draw(self.target, company, column, self:searched())
     local side = self.side
     side:ClearAllPoints()
-    side:SetPoint("TOPLEFT", across and main + columnGap or 0, -(across and top or bottom + 16))
-    side:SetWidth(across and sideWidth or width)
+    side:SetPoint("TOPLEFT", across and main + columnGap or 0, -down)
+    side:SetWidth(column)
     Theme.setText(side.title, L.accessGroupTitle)
     local x, y = 0, 26
     for index, chip in ipairs(self.chips) do
@@ -241,7 +279,7 @@ function View:render(chips, items, stop, entrance)
     y = y + (#chips > 0 and 30 or 0)
     side.text:ClearAllPoints()
     side.text:SetPoint("TOPLEFT", 0, -y)
-    side.text:SetWidth(across and sideWidth or width)
+    side.text:SetWidth(column)
     Theme.setText(side.text, table.concat(notes, "\n\n"))
     y = y + (#notes > 0 and math.ceil(side.text:GetStringHeight() or 16) + 14 or 0)
     side.map:SetShown(self.entrance ~= nil)
@@ -253,7 +291,38 @@ function View:render(chips, items, stop, entrance)
         y = y + 40
     end
     side:SetHeight(y)
-    addon.Widgets.fitScroll(self.scroll, math.max(bottom, across and top + y or bottom + 16 + y))
+    addon.Widgets.fitScroll(self.scroll, math.max(bottom, down + y))
+end
+
+--- Where the step of the player is done with others, for the group search.
+function View:searched()
+    local entry = self.companies and addon.EntryShare.of(self.core, self.core.character)
+    local access = entry and entry.access[self.target]
+    return access and access.has == false and Side.search(self.core, self.target, access.step) or nil
+end
+
+--- Reads what the guild says of its accesses; true when it changed since the last time.
+function View:readGuild()
+    local companies, stamp
+    if self.core:verified() and self.core.roster then
+        companies, stamp = addon.EntryShare.companies(self.core, fromLevel)
+    end
+    local changed = stamp ~= self.guildStamp
+    self.companies, self.guildStamp = companies, stamp
+    return changed
+end
+
+--- Asks, a few at a time, for the profiles of who may be on the way to a key.
+function View:askGuild()
+    local core, guids = self.core, {}
+    for _, member in ipairs(core.roster and core.roster.namedMembers or {}) do
+        if (member.level or 0) >= addon.EntryShare.level then
+            guids[#guids + 1] = member.guid
+        end
+    end
+    if core.profiles then
+        core.profiles:requestOld(guids)
+    end
 end
 
 -- A guide key as a step: title and meta from accessGuideSteps.
@@ -276,6 +345,7 @@ local function addRoute(platform, items, route, target, notes)
             title = copy[1],
             meta = state ~= "done" and meta and meta .. " · " .. copy[2] or copy[2],
             state = state,
+            step = index,
             note = stage and L.dungeonQuestStates[stage] or nil,
         }
     end
@@ -300,16 +370,27 @@ function View:detailText()
     return self.text or ""
 end
 
-function View:refresh(force)
+--- Whether something to draw has changed: the character, the guild or what its
+--- members say. Reads them.
+function View:changed(force)
     local core, owner = self.core, self.core.character
     self:firstTarget()
-    if not force and self.fresh and self.owner == owner and self.guild == core.guild then
-        return
+    self:askGuild()
+    local news = self:readGuild()
+    if not force and not news and self.fresh and self.owner == owner and self.guild == core.guild then
+        return false
     end
     if self.owner ~= owner or self.guild ~= core.guild then
         self.lastDalaran = nil
     end
     self.fresh, self.owner, self.guild = true, owner, core.guild
+    return true
+end
+
+function View:refresh(force)
+    if not self:changed(force) then
+        return
+    end
     self.width = math.max(320, math.floor((self.pane:GetWidth() or 0) - 22))
     self.content:SetWidth(self.width)
     self.cardsHeight = self:drawCards(self.width)
@@ -335,6 +416,9 @@ function View:showShared(target)
     local route = addon.RewardKeys.read(self.core.platform, target)
     local chip = route.hasKey and { "green", L.accessKeyChip } or nil
     local items = { { text = L[shared[2]], state = "info" }, { text = L[shared[3]], state = "info" } }
+    if route.inBank then
+        items[#items + 1] = { text = L.accessInBank, state = "info" }
+    end
     addRoute(self.core.platform, items, route, target)
     local entrance = shared.entrance
         and { key = shared.entrance, place = L.accessPlaces[shared.place], map = shared.map }
@@ -396,8 +480,11 @@ function View:showDalaran()
         { text = L.accessDalaranGate, state = "info" },
         { text = L.accessDalaranGateAlternatives, state = "info" },
     }
+    if route.inBank then
+        items[#items + 1] = { text = L.accessInBank, state = "info" }
+    end
     local notes, any = dalaranQuests(self, data, route, items)
-    if data.guide and not any and not hasKey then
+    if data.guide and not any and not hasKey and not route.inBank then
         items[#items + 1] = guideStep(data.guide, "todo")
     end
     if #route.steps > 0 then
@@ -416,8 +503,49 @@ function View:showDalaran()
     )
 end
 
+-- The quests of Onyxia as steps: what is done, what is in the journal and, of the next
+-- one, which quest comes before it. Returns where the next one leads.
+local function onyxiaSteps(platform, access, owned, items)
+    local faction = platform:read(platform.api.UnitFactionGroup, "player")
+    local route = addon.RewardAccessData.routes[faction] or {}
+    local texts = L.accessOnyxiaSteps[faction] or {}
+    local behind = owned and #route or access.passed
+    for index, step in ipairs(route) do
+        if access.step == step.title then
+            behind = math.max(behind, index - 1)
+        end
+    end
+    local stop
+    for index, step in ipairs(route) do
+        local done, next = index <= behind, index == behind + 1
+        local active = next and access.step == step.title
+        local item = {
+            title = step.title,
+            meta = texts[index],
+            step = index,
+            state = done and "done" or active and "current" or "todo",
+        }
+        if active then
+            item.text = (access.turnIn and L.accessTurnInStep or L.accessActiveStep):format(step.title)
+            local words = access.turnIn and L.accessStepMeta.turnIn or L.accessStepMeta.active
+            item.meta = addon.joined(words, texts[index])
+            stop = { map = step.map, quest = step.id }
+        elseif next then
+            local first = addon.RewardAccess.toward(platform, step.id)
+            local known = first ~= step.id and addon.DungeonCatalogue.quest(first)
+            if known and known.npc then
+                item.meta = L.accessBefore:format(addon.QuestLead.name(platform, first), known.npc)
+            end
+            stop = { map = known and known.map or step.map, quest = first }
+        end
+        items[#items + 1] = item
+    end
+    return stop
+end
+
 function View:showOnyxia()
-    local access = addon.RewardAccess.readOnyxia(self.core.platform, true)
+    local platform = self.core.platform
+    local access = addon.RewardAccess.readOnyxia(platform, true)
     local chips = { { stateChips[access.status] or "grey", L.accessState[access.status] } }
     -- No amulet and a starting direction: the chain is still to begin.
     if access.status == "verify" and access.amulets == 0 and access.guide and access.passed == 0 then
@@ -429,35 +557,20 @@ function View:showOnyxia()
             L.accessLevel:format(access.level, access.minimum),
         }
     end
-    local items = {
-        {
-            text = access.amulets == nil and L.accessAmuletUnknown
-                or access.amulets > 0 and L.accessAmuletFound
-                or L.accessAmuletMissing,
-            title = L.accessAmuletTitle,
-            meta = L.accessStepMeta[access.amulets == nil and "unknown" or access.amulets > 0 and "found" or "missing"],
-            state = access.amulets and access.amulets > 0 and "done"
-                or access.amulets == nil and "info"
-                or "todo",
-        },
-    }
+    local amulet = access.amulets == nil and L.accessAmuletUnknown
+        or access.amulets > 0 and L.accessAmuletFound
+        or L.accessAmuletMissing
+    local owned = access.amulets ~= nil and addon.EntryShare.owned(platform, "onyxia")
+    if owned and access.amulets == 0 then
+        amulet = amulet .. ". " .. L.accessInBank
+    end
+    local items = { { text = amulet, state = "info" } }
     if not access.level then
         items[#items + 1] = { text = L.accessLevelUnknown, state = "info" }
     end
-    if access.step then
-        items[#items + 1] = {
-            text = (access.turnIn and L.accessTurnInStep or L.accessActiveStep):format(access.step),
-            title = access.step,
-            meta = access.turnIn and L.accessStepMeta.turnIn or L.accessStepMeta.active,
-            state = "current",
-        }
-    elseif access.guide then
+    local stop = onyxiaSteps(platform, access, owned, items)
+    if not owned and access.guide == "accessOnyxiaFindAmulet" then
         items[#items + 1] = guideStep(access.guide, "todo")
     end
-    -- Where the next step starts: Kargath (Badlands) or Blackrock Mountain
-    -- and Morgan's Vigil (Burning Steppes). No map for the bank reminder.
-    local places =
-        { accessOnyxiaHordeStart = 1418, accessOnyxiaAllianceStart = 1428, accessOnyxiaHordeNext = 1428 }
-    local callout = access.amulets == 0 and not access.step and { map = places[access.guide] }
-    self:render(chips, items, callout)
+    self:render(chips, items, access.amulets == 0 and stop)
 end

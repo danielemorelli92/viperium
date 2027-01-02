@@ -774,6 +774,10 @@ L.rehearsalCases = {
         "Squadra raid, vista da un ufficiale",
         "Raid di gilda con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
     },
+    accesses = {
+        "Accessi di tutti",
+        "Dungeon › Accessi da sbloccare con una gilda inventata: a destra chi è al tuo stesso passo, gli altri e chi ha già la chiave. «Cerca insieme» qui non apre la ricerca.",
+    },
     guildBoard = {
         "Quadro della gilda",
         "La pagina di capogilda e vice con una gilda inventata: attività, dungeon, raid, ordini, equipaggiamento, ruoli e professioni. Clicca un gildano al 60 per vedere cosa gli manca, poi prova «30 giorni».",

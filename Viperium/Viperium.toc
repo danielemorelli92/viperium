@@ -583,6 +583,7 @@ GuidesReaders.lua
 GuidesChoice.lua
 GuidePicker.lua
 StepList.lua
+AccessGuild.lua
 RewardAccessView.lua
 RewardExperienceView.lua
 RewardExperienceRows.lua

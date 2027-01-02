@@ -274,7 +274,7 @@ test("entry share: who walks the same road", function()
         [cores[5].character] = onyxia(0, false),
     })
     core.roster.members[cores[5].character].level = 40
-    local company = Share.company(core, "onyxia", 60)
+    local company = Share.companies(core, { onyxia = 60 }).onyxia
     equal(#company.here .. #company.others .. #company.owners, "111")
     equal(company.here[1].guid, cores[2].character)
     equal(company.steps[3] .. company.steps[4], "11")

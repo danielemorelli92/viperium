@@ -22,11 +22,11 @@ function Keys.read(platform, target)
     local route = Keys.routes[target]
     local api = platform.api
     local log = api.C_QuestLog or {}
-    local function count(id)
+    local function count(id, bank)
         local value = platform:read(
             api.C_Item and api.C_Item.GetItemCount or api.GetItemCount,
             id,
-            false,
+            bank == true,
             false,
             false,
             false
@@ -44,12 +44,14 @@ function Keys.read(platform, target)
     end
     local result = { keyCount = count(route.item), steps = {} }
     result.hasKey = (result.keyCount or 0) > 0
+    -- Left in the bank it opens nothing, but there is no other to get.
+    result.inBank = result.keyCount == 0 and (count(route.item, true) or 0) > 0
     if route.faction and platform:read(api.UnitFactionGroup, "player") ~= route.faction then
         return result
     end
     -- From the last step back: a finished quest implies the steps before it;
     -- carried items only finish their own step.
-    local passed = result.hasKey
+    local passed = result.hasKey or result.inBank
     for index = #route.steps, 1, -1 do
         local step = route.steps[index]
         passed = passed

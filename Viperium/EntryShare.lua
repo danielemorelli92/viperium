@@ -243,46 +243,63 @@ function Share.tally(core, rows, raid, start, answers)
     return tally
 end
 
---- Who in the guild is on the way to an access: `here`, at the same step as the
---- player, `others`, at another one, and `owners`, each { guid, member, done, total,
---- step }; `steps` counts who is at each step. From the level where it serves, or
---- with a step already done.
-function Share.company(core, key, level)
-    local company = { here = {}, others = {}, owners = {}, steps = {} }
+local function online(row)
+    return row.member.presence == "memberStatusOnline" and 1 or 0
+end
+
+--- Who in the guild is on the way to each access, by its key: `here`, at the same step
+--- as the player, `others`, at another one, and `owners`, the player included, each
+--- { guid, member, done, total, step }; `steps` counts who else is at each step and
+--- `known` tells whether anybody else said it. `levels` are those where the accesses
+--- serve: below, only who has already done a step. Then a text that changes when any
+--- of this does.
+function Share.companies(core, levels)
+    local companies, seen = {}, {}
+    for key in pairs(levels) do
+        companies[key] = { here = {}, others = {}, owners = {}, steps = {} }
+    end
     local own = Share.of(core, core.character)
-    own = own and own.access[key]
     for _, member in ipairs(core.roster.namedMembers) do
-        local entry = member.guid ~= core.character and Share.of(core, member.guid)
-        local access = entry and entry.access[key]
-        if access and ((member.level or 0) >= level or access.done > 0 or access.has) then
-            local row = {
-                guid = member.guid,
-                member = member,
-                done = access.done,
-                total = access.total,
-                step = access.step,
-            }
-            if access.has then
-                company.owners[#company.owners + 1] = row
-            elseif access.has == false and access.total > 0 then
-                company.steps[access.step] = (company.steps[access.step] or 0) + 1
-                local same = own and own.has == false and own.step == access.step
-                table.insert(same and company.here or company.others, row)
+        local entry = Share.of(core, member.guid)
+        local me = member.guid == core.character
+        for _, key in ipairs(entry and addon.Guides.accesses or {}) do
+            local access, company = entry.access[key], companies[key]
+            local serves = company and access and ((member.level or 0) >= levels[key] or access.done > 0)
+            if company and access and (serves or access.has) then
+                company.known = company.known or not me or nil
+                local row = {
+                    guid = member.guid,
+                    member = member,
+                    done = access.done,
+                    total = access.total,
+                    step = access.step,
+                }
+                seen[#seen + 1] = table.concat(
+                    { key, member.guid, access.step, access.done, tostring(access.has), online(row) },
+                    ":"
+                )
+                if access.has then
+                    company.owners[#company.owners + 1] = row
+                elseif access.has == false and access.total > 0 and not me then
+                    company.steps[access.step] = (company.steps[access.step] or 0) + 1
+                    local mine = own and own.access[key]
+                    local same = mine and mine.has == false and mine.step == access.step
+                    table.insert(same and company.here or company.others, row)
+                end
             end
         end
     end
-    local function online(row)
-        return row.member.presence == "memberStatusOnline" and 1 or 0
+    for _, company in pairs(companies) do
+        for _, list in ipairs({ company.here, company.others, company.owners }) do
+            table.sort(list, function(a, b)
+                if list ~= company.others and online(a) ~= online(b) then
+                    return online(a) > online(b)
+                elseif a.done ~= b.done then
+                    return a.done > b.done
+                end
+                return a.member.target < b.member.target
+            end)
+        end
     end
-    for _, list in ipairs({ company.here, company.others, company.owners }) do
-        table.sort(list, function(a, b)
-            if list ~= company.others and online(a) ~= online(b) then
-                return online(a) > online(b)
-            elseif a.done ~= b.done then
-                return a.done > b.done
-            end
-            return a.member.target < b.member.target
-        end)
-    end
-    return company
+    return companies, table.concat(seen, ";")
 end

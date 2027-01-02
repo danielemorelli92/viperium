@@ -8,6 +8,7 @@ local _, addon = ...
 --   ready   or this quest only waits for its turn-in
 --   taken   or this quest, which the step starts, is in the log
 --   map     zone of the step
+--   dungeon the instance where it is done, for who looks for a group
 -- `faction` marks a chain verified for that faction only.
 local routes = {
     dalaran = {
@@ -36,18 +37,18 @@ local routes = {
     ubrs = {
         item = 12344,
         steps = {
-            { items = { 12219 }, map = 1428 },
-            { items = { 12335, 12336, 12337 }, map = 1428 },
-            { quests = { 4742 }, map = 1428 },
+            { items = { 12219 }, map = 1428, dungeon = "lowerBlackrockSpire" },
+            { items = { 12335, 12336, 12337 }, map = 1428, dungeon = "lowerBlackrockSpire" },
+            { quests = { 4742 }, map = 1428, dungeon = "lowerBlackrockSpire" },
             { ready = 4743, map = 1445 },
-            { quests = { 4743 }, map = 1428 },
+            { quests = { 4743 }, map = 1428, dungeon = "lowerBlackrockSpire" },
         },
     },
     -- The five shards combine into the Corrupted Gemstone, which starts 96265.
     barrow = {
         item = 277136,
         steps = {
-            { items = { 277154 }, taken = 96265 },
+            { items = { 277154 }, taken = 96265, dungeon = "barrowDeeps" },
             { quests = { 96265 }, map = 1452 },
             { items = { 277153 }, map = 1452 },
             { quests = { 96266 }, map = 1452 },

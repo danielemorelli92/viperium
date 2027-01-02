@@ -188,6 +188,44 @@ local function fillRoster(stage, at)
     end
 end
 
+-- What an invented member says of its accesses and of its raids of the week: some have
+-- the amulet, some are on the way and every fifth one has already been to Onyxia.
+local function entryOf(stage, index, at)
+    local access = {}
+    for place, key in ipairs(addon.Guides.accesses) do
+        local guide = addon.Guides.of(stage.core):read(addon.Guides.id("access", key))
+        local total = guide and guide.total or 0
+        if total > 0 then
+            local has = (index + place) % 3 == 0
+            local done = has and total or (index + place) % math.min(4, total)
+            access[key] = { done = done, total = total, step = has and 0 or done + 1, has = has }
+        end
+    end
+    local weeks = {}
+    if index % 5 == 0 then
+        weeks.onyxiasLair = { til = at + 6 * 86400, down = 1 }
+    end
+    return { access = access, weeks = weeks }
+end
+
+-- The profiles of the invented guild with their accesses; the player's is read from the
+-- real character. The last ones have an earlier version: nothing is known of them.
+local function entries(stage, silent)
+    local at, own = clock(stage), me(stage)
+    profiles(stage, function(index, member)
+        local entry = member.guid == own and addon.EntryShare.read(stage.core, nil, at)
+            or index <= #stage.guests - (silent or 0) and entryOf(stage, index, at)
+            or nil
+        return { combat = { observedAt = at, entry = entry }, equipment = {} }
+    end)
+end
+
+-- The accesses with who else is on the way to each and who has the key.
+add("scenes", "accesses", function(stage)
+    entries(stage)
+    stage:openPage("rewardAccess", "onyxia")
+end, 16)
+
 -- No raid in the calendar: the evenings, the best one and who wants to come.
 add("scenes", "raidRoster", function(stage)
     fillRoster(stage, clock(stage))

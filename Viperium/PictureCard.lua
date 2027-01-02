@@ -41,6 +41,7 @@ function Card.new(parent, platform, click)
     card.count:SetJustifyH("RIGHT")
     card.bar = Theme.progress(top, barHeight, colors.gold)
     card.text = line(top, "body", colors.text, true)
+    card.foot = line(top, "meta", colors.successText)
     card.buttons = {}
     card:SetScript("OnEnter", function()
         Theme.setOutline(card.edges, colors.goldBright)
@@ -112,10 +113,10 @@ local function whole(region, text, width)
     return text
 end
 
---- data = { kind, tone, edge, title, info, count, fraction, text, subject, selected,
---- buttons = { { caption, action } } }. `tone` is the color of `kind`,
---- `edge` the one of the border. The size
---- is set first.
+--- data = { kind, tone, edge, title, info, count, fraction, text, foot, footTone,
+--- subject, selected, buttons = { { caption, action } } }. `tone` is the color of
+--- `kind`, `edge` the one of the border; `foot` is a small last line. The size is set
+--- first.
 function Card.set(card, data)
     card.data = data
     local width = math.max(40, (card:GetWidth() or 200) - 2 * inset)
@@ -140,7 +141,10 @@ function Card.set(card, data)
     if x > inset then
         y = 11 + buttonHeight + 7
     end
-    local height = place(card.text, data.text, width, y, 16)
+    card.foot:SetTextColor(unpack(data.footTone or colors.successText))
+    local height = place(card.foot, data.foot, width, y, 14)
+    y = y + (height > 0 and height + 6 or 0)
+    height = place(card.text, data.text, width, y, 16)
     y = y + (height > 0 and height + 6 or 0)
     local measured = data.fraction ~= nil
     card.bar:SetShown(measured)
