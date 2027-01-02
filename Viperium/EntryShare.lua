@@ -193,6 +193,22 @@ function Share.of(core, guid)
     return type(entry) == "table" and type(entry.access) == "table" and entry or nil
 end
 
+--- Whether a member has what each one needs to enter a raid, whatever its week: true,
+--- false with the steps done and how many they are, nil when nobody said. A raid where
+--- nobody needs an item of their own is open to everybody.
+function Share.opens(core, guid, raid)
+    local key = Share.personal[raid]
+    if not key then
+        return true
+    end
+    local entry = Share.of(core, guid)
+    local access = entry and entry.access[key]
+    if not access or access.has == nil then
+        return nil
+    end
+    return access.has, access.done, access.total
+end
+
 --- Whether a member can enter a raid that starts at `start`: { state, … }.
 ---   free     nothing in the way that we know
 ---   busy     the raid is already begun with others, until `til`

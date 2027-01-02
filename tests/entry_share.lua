@@ -279,3 +279,21 @@ test("entry share: who walks the same road", function()
     equal(company.here[1].guid, cores[2].character)
     equal(company.steps[3] .. company.steps[4], "11")
 end)
+
+test("entry share: what opens a raid is said apart from the week", function()
+    local core = guild()
+    local at, said = core.platform:serverTime(), nil
+    core.profiles.memberProfile = function()
+        return said and { combat = { entry = said } } or nil
+    end
+    equal(Share.opens(core, core.character, "barrowDeeps"), true)
+    equal(Share.opens(core, core.character, "onyxiasLair"), nil)
+    said = { access = {}, weeks = { onyxiasLair = { til = at + day } } }
+    equal(Share.opens(core, core.character, "onyxiasLair"), nil)
+    said.access.onyxia = { done = 2, total = 4, has = false }
+    local has, done, total = Share.opens(core, core.character, "onyxiasLair")
+    equal(has, false)
+    equal(done .. "/" .. total, "2/4")
+    said.access.onyxia.has = true
+    equal(Share.opens(core, core.character, "onyxiasLair"), true)
+end)
