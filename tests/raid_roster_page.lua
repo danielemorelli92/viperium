@@ -38,69 +38,200 @@ local function others(core)
     return rows
 end
 
-page("the roster page: in with an evening, out with Esci", function(core, view)
-    local own = view.roster.own
-    equal(view.name:GetText(), L.goalsNone)
-    equal(view.guide:IsShown(), false)
-    equal(view.roster.note:GetText(), L.roster.nobody)
-    equal(own.action.label:GetText(), L.roster.enter)
-    equal(own.action:IsEnabled(), false)
-    stage.press(own.chips[2])
-    equal(core.raidRoster:of(core.character), false)
-    stage.press(own.action)
-    local inside, evenings = core.raidRoster:of(core.character)
-    equal(inside, true)
-    equal(evenings, 2)
-    equal(own.action.label:GetText(), L.roster.leave)
-    -- The only evening stays; with another one it can go.
-    equal(own.chips[2]:IsEnabled(), false)
-    stage.press(own.chips[3])
-    equal(own.chips[2]:IsEnabled(), true)
-    stage.press(own.chips[2])
-    equal(select(2, core.raidRoster:of(core.character)), 4)
-    stage.press(own.action)
-    equal(core.raidRoster:of(core.character), false)
-    equal(own.action.label:GetText(), L.roster.enter)
-    equal(own.action:IsEnabled(), false)
-end)
-
-page("the roster page: the best evening is the day of the new raid", function(core, view, ui)
-    local Date = addon.CalendarDate
+-- A roster with who is in it, `{ guid = role }`, and who asks to come in.
+local function roster(core, content, inside, asking)
     local data, at = core.raidRoster:data(true), core.platform:serverTime()
-    local member = core.roster.members[core.character]
-    local level = member.level
-    member.level = 60
-    data.members[core.character] = { at = at, changed = at, evenings = 2, roles = "T" }
-    view:refresh()
-    member.level = level
-    equal(view.when:GetText():find("sabato", 1, true) ~= nil, true)
-    equal(view.roster.cards[2].total:GetText(), L.roster.ready:format(1))
+    local index = 0
+    for _ in pairs(data.rosters) do
+        index = index + 1
+    end
+    local id = addon.RosterWire.id(at - 86400 + index, core.character)
+    data.rosters[id] = {
+        id = id,
+        changed = at - 3600,
+        content = content,
+        name = content == "onyxiasLair" and "Onyxia" or "The Barrow Deeps",
+        seats = { T = 2, H = 2, D = 6 },
+        leads = { core.character },
+        state = "o",
+        decisions = {},
+        asks = {},
+    }
+    for guid, role in pairs(inside or {}) do
+        data.rosters[id].decisions[guid] = { at = at - 3600, inside = true, role = role }
+    end
+    for _, guid in ipairs(asking or {}) do
+        local word = addon.RosterWeek.new()
+        word.changed, word.week, word.roles = at - 1800, 0, "D"
+        word.rosters = { [id] = { left = 0, asked = at - 1800 } }
+        data.words[guid] = word
+    end
+    return id
+end
+
+local function standing(core, id, guid)
+    return (core.raidRoster:standing(core.raidRoster:get(id), guid or core.character))
+end
+
+-- As one of the guild who decides nothing.
+local function asMember(core, run)
+    core.calendar.canCreate = function()
+        return false
+    end
+    local ok, problem = pcall(run)
+    core.calendar.canCreate = nil
+    if not ok then
+        error(problem, 0)
+    end
+end
+
+page("the roster page: who decides makes the first one in its form", function(core, view)
+    equal(view.name:GetText(), L.roster.none)
+    equal(view.when:GetText(), L.roster.noneOfficer)
+    equal(view.week.frame:IsShown(), true)
+    equal(view.week.action:IsShown(), false)
     stage.press(view.main)
-    equal(ui.calendar.form.place, "barrowDeeps")
-    equal(select(6, Date.parts(ui.calendar.form.start.civilDay)), 6)
+    local form = view.form
+    equal(form.frame:IsShown(), true)
+    equal(view.scroll:IsShown(), false)
+    equal(form.name:GetText(), "The Barrow Deeps")
+    -- Another content writes another name and its seats; an own name stays.
+    stage.press(form.content.buttons[3])
+    equal(form.name:GetText(), "Onyxia's Lair")
+    equal(form.draft.seats.T, addon.CalendarPlan.seats.onyxiasLair[2])
+    form.name:SetText("Giovani draghi")
+    stage.press(form.content.buttons[1])
+    equal(form.name:GetText(), "Giovani draghi")
+    form.name:SetText("")
+    stage.press(form.save)
+    equal(form.frame:IsShown(), true, "a roster without a name")
+    form.name:SetText("Giovani draghi")
+    stage.press(form.save)
+    equal(form.frame:IsShown(), false)
+    equal(view.name:GetText(), "Giovani draghi")
+    equal(view.second.label:GetText(), L.roster.change)
+    -- Changed, then closed for good.
+    stage.press(view.second)
+    equal(form.name:GetText(), "Giovani draghi")
+    stage.press(form.open.buttons[2])
+    stage.press(form.save)
+    equal(view.shown.roster.state, "s")
+    equal(view.week.action:IsShown(), false)
+    view:openForm(view.shown.roster)
+    form:askClose()
+    equal(#core.raidRoster:list(), 1)
+    stage.press(form.confirm.buttons[2])
+    equal(view.name:GetText(), L.roster.none)
 end)
 
-page("the roster page: an officer adds a member and takes it away", function(core, view)
-    local target = others(core)[1]
-    equal(view.roster.edit:IsShown(), true)
-    for _, expected in ipairs({ true, false }) do
+page("the roster page: the evenings, the proposal and the way back", function(core, view)
+    local id = roster(core, "barrowDeeps")
+    asMember(core, function()
+        view:refresh()
+        local week = view.week
+        equal(view.main:IsShown() or view.second:IsShown() or view.new:IsShown(), false)
+        equal(view.roster.edit:IsShown(), false)
+        equal(week.action.kind, "primary")
+        equal(week.chips[2].state, "unsaid")
+        stage.press(week.chips[2])
+        equal(week.chips[2].state, "can")
+        equal(standing(core, id), "out", "an evening asks for nothing")
+        stage.press(week.action)
+        equal(standing(core, id), "asked")
+        equal(week.words:GetText(), L.roster.sent)
+        equal(week.action.label:GetText(), L.roster.takeBack)
+        stage.press(week.chips[2])
+        equal(week.chips[2].state, "no")
+        stage.press(week.chips[3])
+        -- The hours open under the line, for every evening or for one.
+        equal(week.panel:IsShown(), false)
+        stage.press(week.hours)
+        equal(week.panel:IsShown(), true)
+        stage.press(week.from.more)
+        equal(core.raidRoster:week(core.character).from, 43)
+        stage.press(week.scopes[3])
+        stage.press(week.till.less)
+        local _, _, till = addon.RosterWeek.read(core.raidRoster:week(core.character), week.today + 2)
+        equal(till, 47)
+        equal(core.raidRoster:week(core.character).till, 48)
+        stage.press(week.action)
+        equal(standing(core, id), "out")
+    end)
+end)
+
+page("the roster page: an officer lets in, sets aside and takes away", function(core, view)
+    local people = others(core)
+    local id = roster(core, "dungeon", nil, { people[1].guid, people[2].guid })
+    view:refresh()
+    local block = view.proposals
+    equal(block.frame:IsShown(), true)
+    equal(block.title:GetText(), L.roster.proposals[2]:format(2))
+    stage.press(block.toggle)
+    local first = block.rows[1].entry.guid
+    stage.press(block.rows[1].accept)
+    equal(standing(core, id, first), "in")
+    equal(block.title:GetText(), L.roster.proposals[1])
+    local second = block.rows[1].entry.guid
+    if block.rows[1].wait:IsShown() then
+        stage.press(block.rows[1].wait)
+        equal(standing(core, id, second), "later")
+    end
+    equal(block.rows[1].wait:IsShown(), false)
+    equal(view.roster.rows[1].entry.guid, first)
+    for _, expected in ipairs({ "in", "out" }) do
         stage.press(view.roster.edit)
-        view.picker.choose({ id = target.guid })
-        equal(core.raidRoster:of(target.guid), expected)
+        view.picker.choose({ id = people[3].guid })
+        equal(standing(core, id, people[3].guid) == "in", expected == "in")
     end
     view.picker:close()
 end)
 
-page("the roster page: who may not create raids has no such button", function(core, view)
-    local policy = core.policy
-    policy.displayModerates = function()
-        return false
-    end
+page("the roster page: an evening becomes the event of that roster", function(core, view, ui)
+    local Date, Week, me = addon.CalendarDate, addon.RosterWeek, core.character
+    local id, member = roster(core, "barrowDeeps", { [me] = "T" }), core.roster.members[me]
+    local other = roster(core, "barrowDeeps")
+    local level = member.level
+    member.level = 60
+    view:choose(id)
+    local day = view.shown.today + 2
+    core.raidRoster:toggle(day)
     view:refresh()
-    local edit, main = view.roster.edit:IsShown(), view.main:IsShown()
-    policy.displayModerates = nil
-    equal(edit, false)
-    equal(main, false)
+    equal(view.evenings.cards[1].evening.day, day)
+    equal(view.evenings.cards[1].total:GetText(), L.roster.can[1])
+    stage.press(view.evenings.plan)
+    member.level = level
+    local form = ui.calendar.form
+    equal(form.place, "barrowDeeps")
+    equal(form.fields.title:GetText(), "The Barrow Deeps")
+    equal(form.counts.tanks .. " " .. form.counts.healers .. " " .. form.counts.damage, "2 2 6")
+    equal(form.start.civilDay, day * Date.day)
+    equal(form.start:value(), Week.moment(day, 42, core.platform:serverTime()))
+    stage.press(form.saveButton)
+    equal(ui.calendar.message, "calendarSaved")
+    local dates = core.raidRoster:dates(core.platform:serverTime())
+    equal(#dates, 1)
+    equal(dates[1].roster.id, id)
+    -- It is the date of its roster alone.
+    ui:navigate("goals", nil, id)
+    equal(view.shown.date.key, dates[1].key)
+    equal(view.evenings.frame:IsShown(), false)
+    ui:navigate("goals", nil, other)
+    equal(view.shown.date, nil)
+end)
+
+page("the roster page: with many rosters the cards turn them", function(core, view)
+    local first, second = roster(core, "barrowDeeps"), roster(core, "onyxiasLair")
+    local data, at, me = core.raidRoster:data(true), core.platform:serverTime(), core.character
+    data.rosters[second].decisions[me] = { at = at, inside = true, role = "D" }
+    view:choose(nil)
+    equal(view.band:IsShown(), false)
+    equal(view.shown.roster.id, second, "the own one comes first")
+    stage.press(view.tabs.cards[2])
+    equal(view.shown.roster.id, first)
+    data.rosters[first].state = "x"
+    view:refresh()
+    equal(view.shown.roster.id, second, "the page stays on a closed one")
+    equal(view.band:IsShown(), true)
 end)
 
 local function answer(guid, status, role)
@@ -141,7 +272,6 @@ local function plan(core, responses, name)
 end
 
 page("the roster page: a raid shows each answer, also from outside the roster", function(core, view)
-    local data, at = core.raidRoster:data(true), core.platform:serverTime()
     local members, me = others(core), core.character
     local silent, guest, away
     for _, member in ipairs(members) do
@@ -149,15 +279,14 @@ page("the roster page: a raid shows each answer, also from outside the roster", 
             silent, guest, away = silent or member, guest or silent and member, guest and member
         end
     end
-    data.members[me] = { at = at, changed = at, evenings = 7, roles = "T" }
-    data.members[silent.guid] = { at = at, changed = at, evenings = 7, roles = "H" }
+    roster(core, "barrowDeeps", { [me] = "T", [silent.guid] = "H" })
     plan(core, {
         [guest.guid] = answer(guest.guid, "C"),
         [away.guid] = answer(away.guid, "N"),
     })
     view:refresh()
     equal(view.guide:IsShown(), true)
-    equal(view.roster.planTitle:IsShown(), false)
+    equal(view.evenings.frame:IsShown(), false)
     local states = {}
     for index = 1, view.roster.used do
         local row = view.roster.rows[index]
@@ -171,14 +300,15 @@ page("the roster page: a raid shows each answer, also from outside the roster", 
 end)
 
 page("the roster page: who can enter, who lacks the amulet and who is already in", function(core, view)
-    local data, at, me = core.raidRoster:data(true), core.platform:serverTime(), core.character
-    local people = {}
+    local at, me = core.platform:serverTime(), core.character
+    local people, inside = {}, {}
     for _, member in ipairs(others(core)) do
         if member.level == 60 and #people < 5 then
             people[#people + 1] = member.guid
-            data.members[member.guid] = { at = at, changed = at, evenings = 7, roles = "D" }
+            inside[member.guid] = "D"
         end
     end
+    roster(core, "onyxiasLair", inside)
     local function says(has, done, week)
         return { access = { onyxia = { done = done, total = 4, has = has } }, weeks = week or {} }
     end
@@ -252,4 +382,67 @@ page("before the raid: the week of the player, only when it is taken", function(
     equal(row(), nil)
     member.level = level
     core.profiles.memberProfile = nil
+end)
+
+page("two events at the same hours: the player keeps one", function(core, _, ui)
+    local at, me = core.platform:serverTime(), core.character
+    local first = plan(core, { [me] = answer(me, "C", "D") })
+    local data, Event = core.calendar:data(true), addon.CalendarEvent
+    local second = {}
+    for key, value in pairs(first) do
+        second[key] = value
+    end
+    second.id, second.title, second.start = ("e"):rep(16), "Onyxia's Lair", first.start + 3600
+    second.cutoff = second.start
+    local old, new = Event.key(me, first.id), Event.key(me, second.id)
+    data[new] = { current = second, origin = second, responses = {}, decisions = {} }
+    data[old].origin = first
+    ui:navigate("calendar", nil, new)
+    local view = ui.calendar
+    local function status(key)
+        local own = data[key].responses[me]
+        return own and own.status
+    end
+    view:respond(data[new], "C", "D")
+    equal(view.confirm:IsShown(), true)
+    equal(status(new), nil, "nothing is answered before the choice")
+    equal(addon.PadParts.coming(core, data[new], function() end), nil)
+    stage.press(view.confirm.buttons[2])
+    equal(status(new), "C")
+    equal(status(old), "N")
+    equal(core.raidRoster:clash(data[new], at), nil)
+end)
+
+page("Panoramica: who asks, and the evenings of a new week", function(core)
+    local function lines()
+        local found = {}
+        for _, row in ipairs(addon.HomeWaiting.list(core, core.platform:serverTime())) do
+            found[row.icon] = row
+        end
+        return found
+    end
+    local people, me = others(core), core.character
+    equal(lines().members, nil)
+    local id = roster(core, "dungeon", nil, { people[1].guid })
+    for _, member in ipairs(people) do
+        if member.level == 60 then
+            people.ready = people.ready or member.guid
+        end
+    end
+    core.raidRoster:data(true).words[people.ready] = core.raidRoster:data().words[people[1].guid]
+    equal(lines().members.target, id)
+    asMember(core, function()
+        equal(lines().members, nil)
+    end)
+    -- The usual evenings ask once a week, only of who is in a roster.
+    local at = core.platform:serverTime()
+    local today = addon.RosterWeek.today(at)
+    core.raidRoster:toggle(today + 1)
+    core.raidRoster:propose(id)
+    equal(lines().check, nil)
+    local word = core.raidRoster:data().words[me]
+    word.sure = today - 8
+    equal(lines().check.button, L.roster.home.confirm)
+    lines().check.run()
+    equal(lines().check, nil)
 end)

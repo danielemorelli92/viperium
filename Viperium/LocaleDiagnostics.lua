@@ -789,7 +789,19 @@ L.rehearsalCases = {
     },
     raidRoster = {
         "Roster dei Raid",
-        "Raid di gilda senza date: le sere con più gildani e chi vuole venire. Scegli le tue sere, entra nel roster e poi esci. Chi crea i Raid prova anche «Aggiungi o togli».",
+        "Due roster senza data: scegli le tue sere e gli orari, proponiti e poi ritirati, passa da un roster all’altro. Chi crea i Raid apre le proposte, accetta qualcuno, prova «Più avanti», «Aggiungi o togli» e «Modifica».",
+    },
+    raidRosterNone = {
+        "Nessun roster",
+        "La pagina prima del primo roster. Chi crea i Raid preme «Nuovo roster» e lo crea: resta nella prova. Gli altri possono già dire le loro sere.",
+    },
+    rosterNew = {
+        "Nuovo roster",
+        "Un ufficiale ha creato un roster a cui puoi proporti. «Apri» porta al roster.",
+    },
+    rosterIn = {
+        "Entrato nel roster",
+        "Un ufficiale ha accettato la tua proposta. «Apri» porta al roster, dove ci sei anche tu.",
     },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",

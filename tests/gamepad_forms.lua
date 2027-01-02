@@ -315,7 +315,7 @@ test("an event planned for a day opens the form on that day", function()
     local view = pad.ui.calendarPad
     local Date = addon.CalendarDate
     local day = Date.midnight(Date.toRome(pad.game.core.platform:serverTime())) + 5 * Date.day
-    view:plan("onyxiasLair", nil, day)
+    view:plan({ content = "onyxiasLair", day = day })
     equal(view.screen, "form")
     equal(view.form.start.civilDay, day)
 end)
@@ -1504,48 +1504,72 @@ test("Registro with the joystick: a character, a movement and back onto the rows
     equal(#view:more(), 2)
 end)
 
-test("Raid di gilda with the joystick: the evenings, the roster and what X does twice", function()
+test("Raid di gilda with the joystick: a roster made, the evenings and who is in it", function()
     local pad = start()
     local ui, core = pad.ui, pad.game.core
+    local service, me = core.raidRoster, core.character
     ui:show()
     ui:navigate("goals")
     pad.game.client.settle()
     local view = ui:readyView("goals")
     equal(view.list.listed, "raids")
-    assert(#view.list.entries >= 3)
-    local function evenings()
-        local inside, mask = core.raidRoster:of(core.character)
-        return inside and mask or nil
+    -- The first one to make comes before the raids.
+    equal(view.list.entries[1].key, "new")
+    local function list(key)
+        view.listed = key
+        view:refresh()
+        equal(view.list.listed, key)
     end
-    view.listed = "evenings"
-    view:refresh()
-    equal(evenings(), nil)
-    local entry = view.list.shown
-    equal(entry.key, "evening:1")
-    entry.primary[2]()
-    equal(evenings(), 1)
-    equal(view.list.shown.key, "evening:1", "the choice does not stay on its evening")
-    assert(not view.list.shown.primary, "X pressed twice undoes the evening")
-    -- The only evening is given up by leaving the roster.
-    equal(#view:more(), 1)
-    view.list:point("evening:3")
-    view:refresh()
+    local function press(button)
+        button:GetScript("OnClick")(button)
+    end
+    view.list.entries[1].open()
+    equal(view.board:IsShown(), false)
+    equal(#view:shellPath(), 2)
+    equal(#view:more(), 0)
+    view.form.name:SetText("Giovani draghi")
+    view.form.name.wrote(view.form.name)
+    press(view.form.pad.gold)
+    equal(view.board:IsShown(), true)
+    local id = service:list()[1].roster.id
+    equal(view.list.shown.key, id)
+    local function standing()
+        return (service:standing(service:get(id), me))
+    end
+    equal(standing(), "out")
     view.list.shown.primary[2]()
-    equal(evenings(), 5)
-    equal(#view:more(), 2)
-    view.without:GetScript("OnClick")(view.without)
-    equal(evenings(), 1)
-    view.listed = "roster"
-    view:refresh()
+    equal(standing(), "asked")
+    equal(view.list.shown.key, id, "the choice does not stay on its roster")
+    -- X twice on an evening is there and back, and the choice stays.
+    list("mine")
+    equal(#view.list.entries, 7)
+    local day = view.list.shown.key
+    view.list.shown.primary[2]()
+    assert(addon.RosterWeek.free(service:week(me), view.shown.today))
+    equal(view.list.shown.key, day)
+    view.list.shown.open()
+    equal(view.hours.scope, view.shown.today)
+    press(view.hours.pad.gold)
+    equal(view.board:IsShown(), true)
+    list("proposals")
+    equal(view.list.shown.key, me)
+    view.list.shown.primary[2]()
+    equal(standing(), "in")
+    -- Nobody asks any more: the page goes back to its first list.
+    equal(view.list.listed, "raids")
+    list("evenings")
+    list("roster")
     equal(#view.list.entries, 1)
-    equal(view.list.shown.key, core.character)
-    view.leave:GetScript("OnClick")(view.leave)
-    equal(evenings(), nil)
+    equal(view.list.shown.key, me)
+    press(view.leave)
+    equal(standing(), "out")
     equal(#view.list.entries, 0)
     -- A raid asked for from elsewhere is the one chosen.
     view:choose("hyjalSummit")
     equal(view.list.listed, "raids")
     equal(view.list.shown.key, "hyjalSummit")
+    view:choose(id)
+    equal(view.list.shown.key, id)
 end)
 
 test("the campaigns that are over with the joystick: A opens one, B comes back to it", function()

@@ -271,6 +271,13 @@ function UI:menuCounts(memberAccess)
     if core.crafting and addon.pageAvailable("crafting") then
         values.crafting = core.crafting:availableCount()
     end
+    if core.raidRoster:decides(nil, true) then
+        local asking = 0
+        for _, entry in ipairs(core.raidRoster:list()) do
+            asking = asking + #(core.raidRoster:proposals(entry.roster))
+        end
+        values.goals = asking
+    end
     local events = 0
     for _, row in ipairs(core.calendar and core.calendar:list(at, at + 86400) or {}) do
         if not row.record.current.cancelled then

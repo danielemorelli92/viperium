@@ -141,7 +141,7 @@ function View:buildActions(body)
 end
 
 function View:answer(status)
-    self:result(self.service:respond(self.service:get(self.key), status, Event.roles[self.roleIndex]))
+    self:respond(self.service:get(self.key), status, Event.roles[self.roleIndex])
 end
 
 --- The role to come with. Who has already answered changes it at once.

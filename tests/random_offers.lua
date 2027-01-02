@@ -59,13 +59,48 @@ local function discord(player)
     return player.core.discord:setName(number(5) == 1 and "" or "Nome " .. number(9))
 end
 
+local function anyRoster(service)
+    local list = service:list()
+    return list[1] and one(list).roster.id
+end
+
 local function roster(player, world)
     local service = player.core.raidRoster
+    local id = anyRoster(service)
     if service:decides() and number(2) == 1 then
-        local target = one(world.players).guid
-        return service:decide(target, number(2) == 1, one({ "T", "H", "D" }))
+        if not id or number(6) == 1 then
+            return service:create({
+                content = one(addon.RaidRoster.contents),
+                name = "Roster " .. number(9),
+                seats = { T = number(3), H = number(3), D = number(6) },
+                leads = { player.guid },
+            }, one({ false, "former", id or false }) or nil)
+        elseif number(6) == 1 then
+            return service:change(id, { name = "Nome " .. number(9), state = one({ "o", "s", "x" }) })
+        end
+        return service:decide(
+            id,
+            { { guid = one(world.players).guid, role = one({ "T", "H", "D" }) } },
+            number(3) > 1
+        )
+    elseif id and number(2) == 1 then
+        return service:propose(id) or service:leave(id)
     end
-    return service:say(number(8) - 1)
+    local today = addon.RosterWeek.today(player.core.platform:serverTime())
+    return one({
+        function()
+            return service:toggle(today + number(7) - 1)
+        end,
+        function()
+            return service:confirm()
+        end,
+        function()
+            return service:always()
+        end,
+        function()
+            return service:hours(41 + number(4), 48 + number(4), number(2) == 1 and today + 1 or nil)
+        end,
+    })()
 end
 
 local function pause(world, player)
@@ -133,13 +168,25 @@ local function shown(player, players)
                 unpack((core.wishes:data() or {})[other.guid] and core.wishes:data()[other.guid].ids or {}),
             }
         end
-        local inside, evenings, roles = core.raidRoster:of(other.guid)
-        lines[#lines + 1] = ("%s in the roster %s %d %s"):format(
-            other.guid,
-            tostring(inside),
-            evenings,
-            roles
-        )
+        local service = core.raidRoster
+        for _, entry in ipairs(service:list()) do
+            local id = entry.roster.id
+            lines[#lines + 1] = ("%s in %s (%s, %s): %s"):format(
+                other.guid,
+                id,
+                entry.roster.name,
+                entry.roster.state,
+                table.concat({ service:standing(entry.roster, other.guid) }, " ")
+            )
+        end
+        local week, today = service:week(other.guid), addon.RosterWeek.today(at)
+        for day = today, today + 6 do
+            lines[#lines + 1] = ("%s on %d: %s %d %d"):format(
+                other.guid,
+                day,
+                addon.RosterWeek.read(week, day)
+            )
+        end
         table.sort(list)
         lines[#lines + 1] = other.guid .. " wishes " .. table.concat(list, ",")
     end

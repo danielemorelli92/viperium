@@ -215,6 +215,43 @@ function View:result(key)
     self:refresh()
 end
 
+--- The answer of the player to `record`. Who already comes to another event at the same
+--- hours chooses which one to keep: the other one becomes «Non posso».
+function View:respond(record, status, role)
+    local service, me = self.service, self.core.character
+    local own, at = record and record.responses[me], self.core.platform:serverTime()
+    local key, other
+    if record and at and status == "C" and not (own and own.status == "C") then
+        key, other = self.core.raidRoster:clash(record, at)
+    end
+    if not key then
+        self:result(service:respond(record, status, role))
+        return
+    end
+    local words, answered = L.roster.clash, addon.CalendarEvent.key(record.current.owner, record.current.id)
+    self.confirm:ask({
+        title = words.title,
+        text = words.text:format(
+            addon.Widgets.display(other.title),
+            addon.CalendarWords.shortMoment(other.start, at)
+        ),
+        back = words.there,
+        actions = {
+            {
+                words.here,
+                "primary",
+                function()
+                    local result = service:respond(service:get(answered), status, role)
+                    if result == "calendarResponseSaved" then
+                        service:respond(service:get(key), "N", role)
+                    end
+                    self:result(result)
+                end,
+            },
+        },
+    })
+end
+
 function View:openBoard()
     self.screen, self.message = "board", nil
     self.confirm:Hide()
@@ -264,16 +301,21 @@ function View:openForm(record, day)
 end
 
 --- A new event for a dungeon or a raid, already chosen in the form; `back` is
---- where who gives up returns, the calendar without it; `day` is the civil
---- midnight to start from.
-function View:plan(key, back, day)
-    if not addon.CalendarPlan.allowed(self.core, key) then
+--- where who gives up returns, the calendar without it. `wanted` is its key, or the
+--- evening of a roster (RosterPage.plan).
+function View:plan(wanted, back)
+    local plan = type(wanted) == "table" and wanted or { content = wanted }
+    local key = plan.content ~= "dungeon" and plan.content or nil
+    if key and not addon.CalendarPlan.allowed(self.core, key) then
         return
     end
-    self:openForm(nil, day)
+    self:openForm(nil, plan.day)
     if self.screen == "form" then
-        self.form:chooseKind(addon.CalendarPlan.kindOf(key))
-        self.form:choosePlace(key)
+        self.form:chooseKind(key and addon.CalendarPlan.kindOf(key) or "dungeon")
+        if key then
+            self.form:choosePlace(key)
+        end
+        self.form:takeRoster(plan)
         self.form:refresh()
         self.formBack = back
     end

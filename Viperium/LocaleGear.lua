@@ -879,37 +879,6 @@ L.goalsLevelCount = "Adesso %d su %d"
 L.goalsCraft = "%s a 300"
 L.goalsCraftCount = "%s è a %d"
 
--- Raid di gilda: who wants to raid and on which evenings.
-L.roster = {
-    title = "Roster",
-    ask = "Ti va di venire ai raid con la gilda?",
-    inside = "Sei nel roster",
-    insideAs = "Sei nel roster come %s",
-    choose = "Sei nel roster: scegli le tue sere",
-    enter = "Entra nel roster",
-    leave = "Esci",
-    pick = "Scegli almeno una sera.",
-    last = "È la tua unica sera: per lasciare il roster premi Esci.",
-    evenings = "Quando ci siamo",
-    seats = "per un raid da %d: %s",
-    ready = "%d al 60",
-    best = "La sera migliore è %s: %d al 60. %s.",
-    letters = { "V", "S", "D" },
-    count = "%d al 60, %d in arrivo",
-    level = "livello %d",
-    coming = "In arrivo",
-    guests = "Fuori dal roster",
-    silent = "Non ha risposto",
-    nobody = "Ancora nessuno: puoi essere il primo.",
-    noRole = "Ruolo non ancora noto: %s",
-    shared = "V, S e D sono le sere di ognuno: venerdì, sabato e domenica. Chi non entra in gioco da %d giorni non compare.",
-    away = "Chi non entra in gioco da %d giorni non compare.",
-    edit = "Aggiungi o togli",
-    add = "aggiungi",
-    remove = "nel roster, togli",
-    refused = "Ora non si può cambiare il roster. Riprova tra poco.",
-}
-
 -- Who can enter the next raid: GoalsEntry.lua.
 L.raidEntry = {
     title = "Chi può entrare %s",

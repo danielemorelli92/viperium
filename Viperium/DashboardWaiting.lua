@@ -33,7 +33,14 @@ function Dashboard:waitingRow(index)
     row.icon:SetPoint("LEFT", 14, 0)
     row.title = Theme.textLine(row, "body", colors.text)
     row.meta = Theme.textLine(row, "body", colors.goldTitle)
-    row.go = Theme.actionButton(row, "secondary", "", 110, follow, 28)
+    row.go = Theme.actionButton(row, "secondary", "", 110, function()
+        if row.entry.run then
+            row.entry.run()
+            self:refresh(true)
+        else
+            follow()
+        end
+    end, 28)
     row.go:SetPoint("RIGHT", -6, 0)
     self.waiting[index] = row
     return row

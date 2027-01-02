@@ -481,6 +481,8 @@ page("a party has no roles: everybody is in one list", function(core, _, view)
     view:openEvent(dungeon)
     stage.press(view.role.buttons[1])
     stage.press(view.answers.C)
+    -- It is at the hours of the party: one of the two is kept.
+    stage.press(view.confirm.buttons[2])
     equal(view.coming.rows[1].role:GetText(), "Tank")
 end)
 
@@ -1093,7 +1095,7 @@ page("the page of a dungeon opens its event", function(core, ui)
     stage.press(ui.goals.main)
     equal(ui.calendar.form.place, "hyjalSummit")
     stage.press(ui.backButton)
-    equal(ui.page .. " " .. ui.goals.raid, "goals hyjalSummit")
+    equal(ui.page .. " " .. ui.goals.shown.raid, "goals hyjalSummit")
     -- A new event of the calendar goes back to the calendar.
     ui:navigate("calendar")
     ui.calendar:openForm()

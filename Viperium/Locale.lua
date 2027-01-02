@@ -531,13 +531,10 @@ L.padRules = {
     contested = "Contesi",
 }
 L.padGoals = {
-    lists = { raids = "Raid", evenings = "Le sere" },
+    lists = { raids = "Raid" },
     leads = "Guida",
     seats = "Posti",
     ready = "Pronti",
-    there = "Ci sei",
-    come = "Ci sono",
-    notThere = "Questa sera non posso più",
     leave = "Esci dal roster",
     best = "È la sera migliore per adesso.",
     role = "Ruolo",

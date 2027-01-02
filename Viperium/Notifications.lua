@@ -44,6 +44,8 @@ local registry = {
     noticeCalendarSeated = { "calendar", "high" },
     noticeCalendarUnseated = { "calendar", "high" },
     noticeReserves = { "calendar", "high" },
+    -- The player was let into a roster.
+    noticeRosterIn = { "calendar", "high" },
     -- What the player lacks, half an hour before a raid.
     noticeRaidCheck = { "raidCheck", "high" },
     noticeAnnouncement = { "announcements", "high" },
@@ -73,6 +75,7 @@ local registry = {
     noticeScaglieWon = { "scaglie", "medium" },
     noticeScaglieGiven = { "scaglie", "medium" },
     noticeEvent = { "events", "low" },
+    noticeRosterNew = { "events", "medium" },
 }
 
 -- Opportunities are offers the player may ignore. Once recorded, the same
@@ -94,6 +97,7 @@ local opportunities = {
     noticeSignalQuesting = true,
     noticeCompetition = true,
     noticeEvent = true,
+    noticeRosterNew = true,
     noticeRaidCheck = true,
 }
 
@@ -358,7 +362,11 @@ function Notifications.visible(core, entry)
             and (entry.key == "noticeCalendarChanged" or not record.current.cancelled)
             and (entry.key ~= "noticeCalendarStart" or record.current.start == entry.occurredAt)
     end
-    if entry.page == "groups" then
+    if entry.page == "goals" then
+        local roster = core.raidRoster:get(entry.entity)
+        return roster ~= nil
+            and (entry.key ~= "noticeRosterIn" or core.raidRoster:standing(roster, core.character) == "in")
+    elseif entry.page == "groups" then
         local signal = core.groups:get(entry.entity)
         -- "Vuole unirsi" is over also when the member withdraws.
         local guid = entry.key == "noticeGroupInterest" and tostring(entry.scope):match("/([^/]+)$")

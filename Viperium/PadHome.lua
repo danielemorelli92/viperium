@@ -77,7 +77,14 @@ local function waiting(self, at)
                 title = row.title,
                 text = row.meta or L.padHome.now,
                 lines = { row.meta },
-                verb = row.button,
+                verb = not row.run and row.button or L.homeSee,
+                primary = row.run and {
+                    row.button,
+                    function()
+                        row.run()
+                        self:refresh(true)
+                    end,
+                } or nil,
                 open = open and function()
                     if row.open then
                         row.open()

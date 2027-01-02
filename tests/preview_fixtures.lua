@@ -2177,28 +2177,92 @@ function Fixtures.views(ui, client)
                 }
             or { state = index % 2 == 0 and "level" or "profile", at = math.huge }
     end
-    -- The roster: each one with the evenings and the roles; the first five have said
-    -- nothing of the raid yet.
-    local function roster(empty)
+    -- The rosters of `contents`, one after the other: most of the guild is in the first
+    -- one with its evenings, four ask to come in, some said nothing. `own` is how the
+    -- player stands in it: "in", "asked" or nothing.
+    local function rosters(contents, own, officer, open)
         return function()
-            local core = ui.core
+            local addon, core = Fixtures.context.runtime, ui.core
+            local Week, Codec = addon.RosterWeek, addon.RosterWire
             local data, at = core.raidRoster:data(true), core.platform:serverTime()
-            local index = 0
-            local roles = { "T", "H", "DT", "D", "D", "H", "D", "TD", "D" }
-            for _, member in ipairs(core.roster.namedMembers) do
-                index = index + 1
-                data.members[member.guid] = not empty
-                        and {
-                            at = at,
-                            changed = at,
-                            evenings = index % 7 + 1,
-                            roles = roles[index % #roles + 1],
-                        }
-                    or nil
+            data.words, data.rosters, data.links = {}, {}, {}
+            local today, made = Week.today(at), {}
+            for index, content in ipairs(contents) do
+                local id = Codec.id(at - (10 - index) * 86400, core.character)
+                made[index] = {
+                    id = id,
+                    changed = at - 86400,
+                    content = content,
+                    name = ({ onyxiasLair = "Onyxia", dungeon = "Dungeon del martedì" })[content]
+                        or "The Barrow Deeps",
+                    seats = content == "onyxiasLair" and { T = 2, H = 4, D = 14 } or { T = 2, H = 2, D = 6 },
+                    leads = { core.character },
+                    state = "o",
+                    decisions = {},
+                    asks = {},
+                }
+                data.rosters[id] = made[index]
             end
-            ui:viewOf("goals"):refresh()
+            local roles, place = { "T", "H", "DT", "D", "D", "H", "D", "TD", "D" }, 0
+            for _, member in ipairs(core.roster.namedMembers) do
+                local me = member.guid == core.character
+                place = place + (me and 0 or 1)
+                local word = Week.new()
+                word.changed, word.week, word.rosters = at - 3600, 0, {}
+                word.roles = me and "T" or roles[place % #roles + 1]
+                if me or place % 5 ~= 0 then
+                    word.usual = place % 3 == 0 and 48 or 112
+                    if me and own == "in" or place % 4 ~= 0 and not me then
+                        Week.confirm(word, today)
+                    end
+                    if place % 6 == 1 then
+                        word.days[today + 2] = { free = true, from = 44, till = 48 }
+                    end
+                end
+                for index, roster in ipairs(made) do
+                    local asks = me and own == "asked" or not me and place > 12 and place < 17
+                    local inside = me and own == "in" or not me and not asks and place < 20
+                    if index > 1 then
+                        asks, inside = false, place % (index + 2) == 0 and not me
+                    end
+                    if asks then
+                        word.rosters[roster.id] = { left = 0, asked = at - 7200 }
+                    elseif inside then
+                        roster.decisions[member.guid] =
+                            { at = at - 7200, inside = true, role = word.roles:sub(1, 1) }
+                    end
+                end
+                data.words[member.guid] = word
+            end
+            if not own then
+                data.words[core.character] = nil
+            end
+            local view, before = ui:viewOf("goals"), core.policy.displayModerates
+            local creates = core.calendar.canCreate
+            if officer ~= nil then
+                core.policy.displayModerates = function()
+                    return officer
+                end
+                core.calendar.canCreate = function(calendar, kind, guid, preview)
+                    if guid == core.character then
+                        return officer
+                    end
+                    return creates(calendar, kind, guid, preview)
+                end
+            end
+            view:choose(nil)
+            if open then
+                open(view)
+            end
             return function()
-                data.members = {}
+                data.words, data.rosters = {}, {}
+                core.policy.displayModerates, core.calendar.canCreate = before, creates
+                if view.form then
+                    view.form.frame:Hide()
+                end
+                if view.week then
+                    view.week.open, view.proposals.open = nil, nil
+                end
             end
         end
     end
@@ -2510,13 +2574,59 @@ function Fixtures.views(ui, client)
             end),
         })
     end
-    Fixtures.goals = { roster(), squad(true) }
-    page("obiettivi", "goals", { roster(true) })
-    page("obiettivi-roster", "goals", { roster() })
+    local one = { "barrowDeeps" }
+    Fixtures.goals = {
+        dated = rosters({ "onyxiasLair" }, "in", true),
+        squad = squad(true),
+        plain = rosters({ "barrowDeeps", "dungeon" }, "in", true),
+        none = rosters({}, nil, true),
+    }
+    for _, view in ipairs({
+        { "obiettivi", rosters({}, nil, true) },
+        { "obiettivi-nessuno", rosters({}, nil, false) },
+        { "obiettivi-roster", rosters(one, nil, false) },
+        {
+            "obiettivi-roster-ufficiale",
+            rosters(one, "in", true, function(view)
+                view.proposals.open = true
+                view:refresh()
+            end),
+        },
+        {
+            "obiettivi-orari",
+            rosters(one, "asked", false, function(view)
+                view.week.open = true
+                view:refresh()
+            end),
+        },
+        { "obiettivi-tre", rosters({ "barrowDeeps", "onyxiasLair", "dungeon" }, "in", true) },
+        {
+            "obiettivi-nuovo",
+            rosters(one, "in", true, function(view)
+                view:openForm(nil)
+            end),
+        },
+        {
+            "obiettivi-modifica",
+            rosters(one, "in", true, function(view)
+                view:openForm(view.shown.roster)
+            end),
+        },
+    }) do
+        local undo
+        page(view[1], "goals", {
+            function()
+                undo = view[2]()
+            end,
+        })
+        list[#list].after = function()
+            undo()
+        end
+    end
     page("bis-manca", "bisRoad", { road })
-    page("obiettivi-squadra", "goals", { roster(), squad(false) })
-    page("obiettivi-squadra-ufficiale", "goals", { roster(), squad(true) })
-    page("obiettivi-entrata", "goals", { roster(), squad(true, true) })
+    page("obiettivi-squadra", "goals", { rosters({ "onyxiasLair" }, "in", false), squad(false) })
+    page("obiettivi-squadra-ufficiale", "goals", { rosters({ "onyxiasLair" }, "in", true), squad(true) })
+    page("obiettivi-entrata", "goals", { rosters({ "onyxiasLair" }, "in", true), squad(true, true) })
     list[#list].after = Fixtures.noEntries
     -- The board of who leads the guild, with a guild larger than the fixtures'.
     local function quadro(days, change)
@@ -8503,7 +8613,14 @@ function Fixtures.views(ui, client)
         { "quadro-campagne", "guildBoard", form = "pastCampaigns" },
         { "quadro-rendimento", "guildBoard", form = "pastYield" },
         { "obiettivi", "goals", form = "goalsRaids" },
+        { "obiettivi-nessuno", "goals", form = "goalsNone" },
+        { "obiettivi-roster-scelto", "goals", form = "goalsRosters" },
+        { "obiettivi-mie-sere", "goals", form = "goalsMine" },
         { "obiettivi-sere", "goals", form = "goalsEvenings" },
+        { "obiettivi-proposte", "goals", form = "goalsProposals" },
+        { "obiettivi-nuovo", "goals", form = "goalsForm" },
+        { "obiettivi-modifica", "goals", form = "goalsChange" },
+        { "obiettivi-orari", "goals", form = "goalsHours" },
         { "obiettivi-roster", "goals", form = "goalsRoster" },
         { "obiettivi-squadra", "goals", form = "goalsSquad" },
         { "accessi", "rewardAccess" },
@@ -9210,22 +9327,56 @@ function Fixtures.padForms.milestones(ui, step)
     end
 end
 
-for name, listed in pairs({
-    goalsRaids = "raids",
-    goalsEvenings = "evenings",
-    goalsRoster = "roster",
-    goalsSquad = "squad",
+-- { list, with a date, what opens over it }.
+for name, scene in pairs({
+    goalsNone = { "raids", "none" },
+    goalsRaids = { "raids", "dated" },
+    goalsRosters = { "raids", "plain" },
+    goalsMine = { "mine", "plain" },
+    goalsEvenings = { "evenings", "plain" },
+    goalsProposals = { "proposals", "plain" },
+    goalsRoster = { "roster", "plain" },
+    goalsSquad = { "squad", "dated" },
+    goalsForm = {
+        "raids",
+        "plain",
+        function(view)
+            view:openForm(nil)
+        end,
+    },
+    goalsChange = {
+        "raids",
+        "plain",
+        function(view)
+            view:openForm(view.shown.roster)
+        end,
+    },
+    goalsHours = {
+        "mine",
+        "plain",
+        function(view)
+            view:openHours(nil)
+        end,
+    },
 }) do
     Fixtures.padForms[name] = function(ui, step)
         local view = ui:viewOf("goals")
+        local undo = Fixtures.goals[scene[2]]()
         view.choose = function()
-            view.listed = listed
+            view.listed = scene[1]
             view:refresh()
         end
-        local undo = Fixtures.goals[1]()
-        Fixtures.goals[2]()
+        if scene[2] == "dated" then
+            Fixtures.goals.squad()
+        else
+            view:choose()
+        end
+        if scene[3] then
+            scene[3](view)
+        end
         step.restore = function()
             view.refresh, view.choose = nil, nil
+            view:close()
             undo()
         end
     end

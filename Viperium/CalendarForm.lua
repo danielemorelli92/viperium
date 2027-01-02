@@ -245,6 +245,43 @@ function Form:choosePlace(key)
     self:write(Plan.fill(self.view.core, key, self.record))
 end
 
+--- The evening of a roster: its name, its seats and its hour. `plan.roster` is told to
+--- the guild once the event is there.
+function Form:takeRoster(plan)
+    self.rosterID = plan.roster
+    if not plan.seats then
+        return
+    end
+    local seats = plan.seats
+    local total = seats.T + seats.H + seats.D
+    local values = {
+        title = plan.title,
+        capacity = total,
+        tanks = seats.T,
+        healers = seats.H,
+        damage = seats.D,
+    }
+    self.fields.title:SetText(plan.title)
+    for _, key in ipairs({ "capacity", "tanks", "healers", "damage" }) do
+        self.counts[key] = values[key]
+    end
+    if self.kindChoice == "raid" then
+        -- A raid has few sizes: the smallest one where they all fit.
+        self.counts.capacity = Event.raidSizes[#Event.raidSizes]
+        for index = #Event.raidSizes, 1, -1 do
+            if Event.raidSizes[index] >= total then
+                self.counts.capacity = Event.raidSizes[index]
+            end
+        end
+    end
+    for key in pairs(values) do
+        self.written[key] = self.counts[key] or values[key]
+    end
+    if plan.start then
+        self.start:set(plan.start)
+    end
+end
+
 -- A dungeon chosen from the list takes the place of the last one at hand.
 function Form:offer(key)
     for _, other in ipairs(self.places) do
@@ -344,7 +381,7 @@ end
 
 function Form:open(record, at, day)
     self.record = record
-    self.patternIndex, self.repeatCount = nil, 4
+    self.patternIndex, self.repeatCount, self.rosterID = nil, 4, nil
     self.expected = record and record.current
     Theme.setText(self.saveButton, record and L.calendarSaveChanges or L.calendarSave)
     Theme.setText(self.main.title, record and L.calendarEdit or L.calendarNew)
@@ -546,6 +583,26 @@ function Form:saveLoot(occurrences)
     return problem
 end
 
+-- A new raid belongs to a roster: the one it was made for, or the one chosen now when
+-- more than one does that raid.
+function Form:tellRoster(occurrences)
+    if self.record then
+        return
+    end
+    local view, keys = self.view, {}
+    for index, occurrence in ipairs(occurrences) do
+        keys[index] = Event.key(occurrence.owner, occurrence.id)
+    end
+    view.rosterPicker = view.rosterPicker or Picker.new(view.pane)
+    addon.RosterPage.assign(
+        view.core,
+        view.rosterPicker,
+        keys,
+        self.kindChoice == "raid" and self.place or nil,
+        self.rosterID
+    )
+end
+
 function Form:save()
     local service = self.view.service
     if not service:ready() then
@@ -594,6 +651,7 @@ function Form:save()
     }, self.record, repeats, self.expected, Event.patterns[self.patternIndex or 2])
     if key then
         status = self:saveLoot(occurrences) or status
+        self:tellRoster(occurrences or { { owner = service.core.character, id = key:match("[^:]+$") } })
         self.view:openEvent(key)
     end
     self.view:result(status)

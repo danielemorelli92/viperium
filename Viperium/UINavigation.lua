@@ -360,6 +360,10 @@ function shown.calendar(ui, notice)
     end
 end
 
+function shown.goals(ui, notice)
+    ui:viewOf("goals"):choose(notice.entity)
+end
+
 function shown.crafting(ui, notice)
     local owner, id = notice.entity:match("^([^/]+)/([^/]+)$")
     local row = owner and ui.core.crafting:get(owner, id)
