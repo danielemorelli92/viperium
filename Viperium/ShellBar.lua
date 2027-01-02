@@ -116,11 +116,17 @@ function UI:buildBar(frame)
     for _, group in ipairs(Shell.groups) do
         for _, page in ipairs(group.pages) do
             self.tabs[page] = barTab(strip, Shell.tabCaption(page), function()
-                self:openTab(page)
+                if self.barLink and self.tabs[page] == self.tabs[self:currentTab()] then
+                    return self:leaveInner()
+                end
+                self:beginAt(function()
+                    self:openTab(page)
+                end)
             end)
             self.tabs[page].key = page
         end
     end
+    self:buildBack(bar)
     self.crumbs = {}
     for index = 1, 3 do
         self:crumb(index):Hide()
@@ -143,7 +149,7 @@ function UI:layoutTabs(tabs)
     local bar = math.floor((self.frame:GetWidth() or 0) - Theme.sizes.contentLeft + Theme.sizes.padX)
     bar = bar - self:barButtonsWidth() - 12
     -- With the joystick the picture of LB stands between the name and the tabs.
-    local titled = (self.barStart or 20)
+    local titled = (self.barStart or self.barLead or 20)
         + math.ceil(Theme.textWidth(heading, 11))
         + 16
         + (self.stage and 34 or 0)
@@ -178,7 +184,7 @@ function UI:layoutTabs(tabs)
         if pad < 16 then
             if not self.stage then
                 heading:Hide()
-                left = 8
+                left = self.barLead or 8
             end
             pad = math.min(28, math.floor((bar - left - sum) / count))
             if pad < 12 then
@@ -234,7 +240,7 @@ function UI:barButtonsWidth()
     return 4 + 4 * 42 + (self.scaglieBox:IsShown() and self.scaglieBox:GetWidth() or 0)
 end
 
-local menuWidth, menuRowHeight = 340, 32
+local menuWidth, menuRowHeight, moreWidth = 340, 32, 28
 
 function UI:crumb(index)
     local crumb = self.crumbs[index]
@@ -242,10 +248,10 @@ function UI:crumb(index)
         return crumb
     end
     crumb = Theme.button(self.titleBar, "", 60, Theme.sizes.bar, function(control)
-        if control.menu then
+        if control.open then
+            self:goUp(control.open)
+        elseif control.menu then
             self:showPathMenu(control)
-        elseif control.open then
-            control.open()
         end
     end)
     crumb.edge:Hide()
@@ -256,6 +262,16 @@ function UI:crumb(index)
     crumb.label:SetPoint("LEFT", 8, 0)
     crumb.down = Theme.icon(crumb, "down", 14, colors.gold)
     crumb.down:SetPoint("RIGHT", -7, -1)
+    -- Where the name leads to its page, the list opens from the arrow alone.
+    crumb.more = Theme.button(crumb, "", moreWidth, Theme.sizes.bar, function()
+        self:showPathMenu(crumb)
+    end)
+    crumb.more:SetPoint("RIGHT")
+    crumb.more.edge:Hide()
+    crumb.more.lip:Hide()
+    crumb.more.fill:SetColorTexture(unpack(clear))
+    Theme.icon(crumb.more, "down", 14, colors.gold):SetPoint("RIGHT", -7, -1)
+    Theme.hint(crumb.more, L.shellPathList)
     crumb.separator = Theme.icon(crumb, "right", 11, colors.muted)
     crumb.separator:SetPoint("CENTER", crumb, "LEFT", -6, 0)
     crumb.back = Theme.icon(crumb, "left", 18, colors.gold)
@@ -276,7 +292,11 @@ function UI:measurePath(count, widths, style)
             crumb.style = style
             Theme.buttonFont(crumb, style)
         end
-        crumb.label:SetTextColor(unpack(index == count and colors.goldTitle or colors.railText))
+        -- With the mouse gold is what leads to a page; the joystick only reads the path.
+        local gold = (index == count) == (self.stage ~= nil and self.stage ~= false)
+        crumb.label:SetTextColor(
+            unpack(gold and colors.goldTitle or self.stage and colors.railText or colors.text)
+        )
         widths[index] = crumb.back:IsShown() and 34
             or math.ceil(Theme.textWidth(crumb.label, 11)) + 16 + (crumb.menu and 20 or 0)
         sum = sum + widths[index] + (index > 1 and 12 or 0)
@@ -285,8 +305,8 @@ function UI:measurePath(count, widths, style)
 end
 
 -- Where the open page sits, each step leading back to it. When the bar is
--- short the first step becomes an arrow, then the type gets smaller, and in
--- the end the longest name is cut.
+-- short the type gets smaller, then the first step leaves, which the menu marks
+-- too, and in the end the longest name is cut.
 function UI:layoutPath(path)
     local bar = (self.frame:GetWidth() or 0) - Theme.sizes.contentLeft + Theme.sizes.padX
     local room = math.max(200, bar - self:barButtonsWidth() - 24)
@@ -296,14 +316,27 @@ function UI:layoutPath(path)
         crumb.text, crumb.open, crumb.menu = step.text, step.open, step.menu
         crumb:SetText(step.text)
         crumb:SetEnabled(step.open ~= nil or step.menu ~= nil)
-        crumb.down:SetShown(step.menu ~= nil)
+        crumb.more:SetShown(step.menu ~= nil and step.open ~= nil and not self.stage)
+        crumb.down:SetShown(step.menu ~= nil and not crumb.more:IsShown())
         crumb.back:Hide()
         crumb.label:Show()
         crumb.separator:SetShown(index > 1)
     end
-    room = room - (self.barStart or 0)
+    room = room - (self.barStart or self.barLead or 0)
     local sum = self:measurePath(count, widths, "bar")
-    if sum > room and count > 1 then
+    local first = 1
+    if sum > room and count > 1 and self.barLead then
+        sum = self:measurePath(count, widths, "rail")
+        if sum > room then
+            first = 2
+            for _, style in ipairs({ "bar", "rail", "body" }) do
+                sum = self:measurePath(count, widths, style) - widths[1] - 12
+                if sum <= room then
+                    break
+                end
+            end
+        end
+    elseif sum > room and count > 1 then
         self.crumbs[1].back:Show()
         self.crumbs[1].label:Hide()
         for _, style in ipairs({ "bar", "rail", "body" }) do
@@ -312,24 +345,27 @@ function UI:layoutPath(path)
                 break
             end
         end
-        while sum > room do
-            local longest = 2
-            for index = 3, count do
-                longest = widths[index] > widths[longest] and index or longest
-            end
-            local cut = math.min(sum - room, math.max(8, math.floor(widths[longest] / 6)))
-            widths[longest], sum = widths[longest] - cut, sum - cut
-        end
     end
-    local x = self.barStart and self.barStart - 8 or 10
+    while sum > room and count > 1 do
+        local longest = 2
+        for index = 3, count do
+            longest = widths[index] > widths[longest] and index or longest
+        end
+        local cut = math.min(sum - room, math.max(8, math.floor(widths[longest] / 6)))
+        widths[longest], sum = widths[longest] - cut, sum - cut
+    end
+    local x = (self.barStart or self.barLead or 18) - 8
     for index = 1, count do
         local crumb = self.crumbs[index]
         crumb:SetWidth(widths[index])
         crumb.label:SetWidth(widths[index] - 14 - (crumb.menu and 20 or 0))
         crumb:ClearAllPoints()
         crumb:SetPoint("LEFT", x, 0)
-        crumb:Show()
-        x = x + widths[index] + 12
+        crumb:SetShown(index >= first)
+        if index >= first then
+            crumb.separator:SetShown(index > first)
+            x = x + widths[index] + 12
+        end
     end
     for index = count + 1, #self.crumbs do
         self.crumbs[index]:Hide()
@@ -365,21 +401,13 @@ end
 --- The places on the same step of the path, under its name.
 function UI:showPathMenu(crumb)
     local menu, places = self.pathMenu, crumb.menu()
-    -- The dungeon itself comes first when the page is one of its parts.
-    if crumb.open then
-        table.insert(
-            places,
-            1,
-            { text = L.shellPathOpen:format(crumb.text), open = crumb.open, first = true }
-        )
-    end
     local content, chosen = menu.scroll.content, 0
     for index, place in ipairs(places) do
         local row = menu.rows[index]
         if not row then
             row = Shell.menuRow(content, function(control)
                 menu.screen:Hide()
-                control.open()
+                self:goUp(control.open)
             end)
             row:SetHeight(menuRowHeight)
             row.info = Theme.text(row, "meta", colors.muted)
@@ -397,9 +425,7 @@ function UI:showPathMenu(crumb)
         local taken = place.info and math.ceil(Theme.textWidth(row.info, 6)) or 0
         Theme.buttonFont(row, Theme.fitText(row.label, place.text, "body", menuWidth - 60 - taken))
         row.open = place.open
-        row.label:SetTextColor(
-            unpack(place.first and colors.goldTitle or place.selected and colors.selectedText or colors.text)
-        )
+        row.label:SetTextColor(unpack(place.selected and colors.selectedText or colors.text))
         row.fill:SetColorTexture(unpack(place.selected and colors.selected or clear))
         row:Show()
         chosen = place.selected and index or chosen
@@ -429,7 +455,8 @@ function UI:markTabs()
     for key, tab in pairs(self.tabs) do
         local selected = key == open
         local waiting = key == "administration" and self.adminWaiting
-        tab:SetEnabled(not selected and not waiting)
+        -- With something open inside the page, its own tab leads out of it.
+        tab:SetEnabled((not selected or self.barLink ~= nil) and not waiting)
         tab.fill:SetColorTexture(unpack(selected and colors.tabSelected or clear))
         tab.label:SetTextColor(
             unpack(selected and colors.selectedText or waiting and colors.muted or colors.secondary)
@@ -466,9 +493,14 @@ end
 
 --- Tabs or path, whichever the open page has.
 function UI:refreshBar()
-    self:markTabs()
     local view = self:viewOf(self.page)
     local path = view and view.shellPath and view:shellPath()
+    path = path or nil
+    self:refreshBack(path, (self.frame:GetWidth() or 0) - Theme.sizes.contentLeft + Theme.sizes.padX)
+    if not self.stage then
+        self.heading:SetPoint("LEFT", self.barLead or 20, 0)
+    end
+    self:markTabs()
     self:layoutPath(path)
     if path then
         self.heading:Hide()
@@ -476,7 +508,6 @@ function UI:refreshBar()
     else
         self:layoutTabs(self.shownTabs or {})
     end
-    self.path = path or nil
 end
 
 --- Which button of the bar opened the page, and the notices to read.

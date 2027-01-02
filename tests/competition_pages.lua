@@ -703,7 +703,7 @@ page("every stage and every place of a long tournament can be reached", function
     equal(view.stageRows[4].number:GetText(), "12")
     stage.press(view.stageRows[4])
     equal(view.title:GetText(), "Tappa 12")
-    stage.press(view.backButton)
+    stage.press(ui.backButton)
     equal(view.stageRows[4].name:GetText(), "Tappa 12")
     -- A list that holds everything has no page controls.
     _, key = service:create("Torneo breve", at - 20 * day, at + 20 * day, { 300, 150, 75 })
@@ -745,17 +745,17 @@ page("the form of an edited race goes back to that race", function(core, ui)
     local tomorrow, later = race(core, "b", { title = "Gara di domani", start = at + day })
     core.guild.competitions = { [current] = running, [tomorrow] = later }
     local view = open(ui, "competitions", tomorrow)
-    for _, control in ipairs({ "discard", "formBack" }) do
+    for _, control in ipairs({ view.discard, ui.backButton }) do
         view:open(tomorrow)
         stage.menu(view.manage, L.competitionEdit)()
         equal(view.screen, "form")
-        stage.press(view[control])
+        stage.press(control)
         equal(view.screen, "detail")
         equal(view.heroTitle:GetText(), "Gara di domani")
     end
     -- A new race has none: back to the board.
     stage.press(view.new)
-    stage.press(view.formBack)
+    stage.press(ui.backButton)
     equal(view.heroTitle:GetText(), "Gara in corso")
 end)
 

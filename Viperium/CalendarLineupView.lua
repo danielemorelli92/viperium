@@ -10,7 +10,7 @@ local frame, statusChips = View.ui.frame, View.ui.statusChips
 function View:buildLineup()
     local lineup = frame(self.pane)
     self.lineup = lineup
-    self.lineupBack = Theme.backLink(lineup, L.calendarBack, function()
+    self.lineupBack = Theme.pageBack(lineup, L.calendarBack, function()
         self:openEvent(self.key)
     end)
     self.lineupBack:SetPoint("TOPLEFT")

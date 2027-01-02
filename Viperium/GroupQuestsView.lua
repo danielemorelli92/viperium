@@ -26,7 +26,7 @@ function View.new(parent, core, onChange)
     band:SetPoint("TOPRIGHT")
     band:SetHeight(BAND)
     self.band = band
-    self.back = Theme.backLink(band.top, L.calendarBack, function()
+    self.back = Theme.pageBack(band.top, L.calendarBack, function()
         self:close()
     end)
     self.back:SetPoint("TOPLEFT", 14, -3)

@@ -783,6 +783,7 @@ ShellBar.lua
 GamepadLesson.lua
 GamepadStops.lua
 GamepadTrail.lua
+ShellBack.lua
 GamepadSheet.lua
 GamepadPage.lua
 GamepadBoards.lua

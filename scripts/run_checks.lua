@@ -224,6 +224,9 @@ local function loadSingle(path, ...)
         return function(name, addon)
             chunk(name, addon)
             addon.UI.toasts = {}
+            -- "Indietro" of the bar (ShellBack.lua) is not part of these fixtures.
+            addon.UI.leaving = addon.UI.leaving or function() end
+            addon.UI.walked = addon.UI.walked or function() end
         end
     end
     if not chunk or not path:find("RewardRecipeMaterialsView.lua", 1, true) then

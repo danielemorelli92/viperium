@@ -36,7 +36,9 @@ end
 function UI:menuItem(rail, group)
     local item = Shell.menuRow(rail, function()
         self:hideFlyout()
-        self:openGroup(group)
+        self:beginAt(function()
+            self:openGroup(group)
+        end)
     end)
     item.marker = Theme.rectangle(item, colors.goldTitle, "ARTWORK")
     item.marker:SetPoint("TOPLEFT")
@@ -219,7 +221,9 @@ function UI:showFlyout(owner, title, about, group)
             row = flyoutButton(flyout, function(control)
                 local target = control.page
                 self:hideFlyout()
-                self:openTab(target)
+                self:beginAt(function()
+                    self:openTab(target)
+                end)
             end)
             flyout.rows[index] = row
         end

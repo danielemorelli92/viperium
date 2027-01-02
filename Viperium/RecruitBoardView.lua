@@ -63,7 +63,7 @@ function View.new(core, parent)
     self.notice = addon.PageParts.notice(frame, "announcements", 20)
     local detail = CreateFrame("Frame", nil, frame)
     detail:SetAllPoints()
-    detail.back = Theme.link(detail, "‹ " .. texts.boardBack, function()
+    detail.back = Theme.pageBack(detail, texts.boardBack, function()
         self.open = nil
         self:refresh()
     end)

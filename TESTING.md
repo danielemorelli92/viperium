@@ -1943,3 +1943,15 @@ Automated: `tests/quest_lead.lua`, `tests/equipment_choices.lua`, `tests/quest_t
 5. Blackmaw Hold, straight to Varrox: on the road to the jump the window says **Clawbert e Blackmaw Behemoth**, and the start of that fight closes the jump.
 6. Onyxia's Lair: the Warders are on the road to her, and her pull closes it.
 7. **Avanti** on a road shows the next map, **Indietro** comes back.
+
+## «Indietro» in the bar (owner, 2027-01-02, NOT RUN on Forever)
+
+Close and open the game again: there is a new file.
+
+1. Dungeon › Dire Maul (West) › Mappa e strada: **Indietro** is at the top left. Press it: the page of Dire Maul. Again: the list of the dungeons, where it is gone.
+2. From Panoramica open a dungeon or an event from a card: **Indietro** gives back Panoramica. Open the same event again and press the tab **Calendario**: the calendar.
+3. In the path, press the gold name of the dungeon: its page. Press the small arrow beside it: the list of the dungeons, and the page does not change.
+4. In the guide of a boss go from Guida to Bottino and back a few times, then **Indietro** once: the page of the dungeon.
+5. Eventi › Nuovo evento, Gare › Nuova gara, Compagni › Crea un gruppo: **Indietro** leaves the form, and nothing else says «Indietro» in the page.
+6. Make the window as small as it goes: the button is an arrow, and the words «Indietro» come with the pointer.
+7. With the joystick interface: no button, B as before, also after the mouse was used.

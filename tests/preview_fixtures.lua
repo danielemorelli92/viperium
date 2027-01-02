@@ -960,7 +960,10 @@ function Fixtures.views(ui, client)
                     view.pane:Hide()
                     ui[key] = nil
                 end
-                ui:navigate(pageName)
+                -- From the menu: no page to come back to.
+                ui:beginAt(function()
+                    ui:navigate(pageName)
+                end)
                 client.settle()
                 -- Sliced readers finish before the first click.
                 if ready and steps and client.tick then

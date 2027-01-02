@@ -308,13 +308,17 @@ test("a button that is enabled again keeps its color", function()
     assert(not stepper.less:IsEnabled() and color(stepper.less.label) ~= wanted)
     Theme.setStepper(stepper, 1, 0, 5)
     equal(color(stepper.less.label), wanted)
-    -- The last step of a path has nothing to open, then it has a list.
+    -- The last step of a path has nothing to open, then it has a list: gold is
+    -- only what leads to a page.
     ui:show()
     game.tick(60)
-    ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon" } })
-    equal(color(ui.crumbs[2].label), wanted)
-    ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon", menu = function() end } })
-    equal(color(ui.crumbs[2].label), wanted)
+    local function open() end
+    ui:layoutPath({ { text = "Dungeon", open = open }, { text = "Maraudon" } })
+    equal(color(ui.crumbs[1].label), wanted)
+    local plain = color(ui.crumbs[2].label)
+    assert(plain ~= wanted)
+    ui:layoutPath({ { text = "Dungeon", open = open }, { text = "Maraudon", menu = open } })
+    equal(color(ui.crumbs[2].label), plain)
 end)
 
 test("a name that does not fit goes down to the largest type that shows it whole", function()
@@ -918,4 +922,77 @@ test("the frame of the main window is rounded and stands over its pages", functi
             assert(child:GetFrameLevel() < frame.raised:GetFrameLevel())
         end
     end
+end)
+
+-- The way back of the mouse ---------------------------------------------------
+
+local function press(control)
+    assert(control:IsVisible() and control:IsEnabled(), "the button can be pressed")
+    control:GetScript("OnClick")(control, "LeftButton")
+end
+
+test("Indietro leads to the page one came from, then up the path, and leaves on a first page", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    assert(not ui.backButton:IsShown(), "Panoramica has nothing before it")
+    -- From a link: the dungeon, then its guide.
+    ui:navigate("activities", nil, { dungeonKey = "maraudon" })
+    game.tick(1)
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    -- The loot and back to the guide is not a way longer.
+    ui:navigate("dungeonLoot", nil, { key = "maraudon" })
+    game.tick(1)
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    press(ui.backButton)
+    equal(ui.page, "activities")
+    press(ui.backButton)
+    equal(ui.page, "overview")
+    assert(not ui.backButton:IsShown())
+    -- A name of the path goes up: what was below is no way back.
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    press(ui.crumbs[2])
+    equal(ui.page, "activities")
+    press(ui.backButton)
+    equal(ui.page, "dungeonLoot")
+    assert(not ui.backButton:IsShown(), "the list is the first page")
+    -- The arrow beside a name opens the list alone.
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    press(ui.crumbs[2].more)
+    assert(ui.pathMenu.screen:IsVisible() and ui.page == "dungeonGuide")
+    ui.pathMenu.screen:Hide()
+    -- The menu is a new beginning.
+    press(ui.railItems.class)
+    assert(ui.page ~= "dungeonGuide" and not ui.backButton:IsShown())
+end)
+
+test("Indietro takes the place of the link of a page, and its tab leads out of it too", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    ui:navigate("groups")
+    game.tick(1)
+    local view = ui:viewOf("groups")
+    view:begin("quests")
+    game.tick(1)
+    assert(view.form:IsVisible() and not view.formBack:IsShown(), "only the title is left of its link")
+    press(ui.backButton)
+    assert(not view.form:IsVisible() and ui.page == "groups", "first out of the form")
+    press(ui.backButton)
+    equal(ui.page, "overview")
+    -- A link straight to something inside goes back to where it was pressed.
+    ui:navigate("groups")
+    view:begin("quests")
+    ui:refresh()
+    game.tick(1)
+    local tab = ui.tabs.groups
+    press(tab)
+    assert(not view.form:IsVisible() and ui.page == "groups")
+    assert(not tab:IsEnabled(), "nothing more to leave")
 end)

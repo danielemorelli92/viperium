@@ -88,7 +88,7 @@ end
 function View:buildRules()
     local page = View.ui.frame(self.pane)
     self.rules = page
-    page.back = Theme.backLink(page, L.calendarBack, function()
+    page.back = Theme.pageBack(page, L.calendarBack, function()
         self:openBoard()
     end)
     page.back:SetPoint("TOPLEFT")
