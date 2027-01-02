@@ -34,6 +34,15 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.167.0",
+        {
+            "rewardExperience",
+            "better",
+            "Guidami",
+            "Si vede subito se i nemici vanno solo uccisi o se devono lasciarti oggetti. Figura più grande e senza spade sotto.",
+        },
+    },
+    {
         version = "3.166.0",
         {
             "upgrades",
