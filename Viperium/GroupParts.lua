@@ -118,6 +118,13 @@ end
 -- Zone maps behind the battlegrounds (client uiMapIDs of the classic zones).
 local battlegroundMaps = { [Model.pvp.warsong] = 1460, [Model.pvp.arathi] = 1461, [Model.pvp.alterac] = 1459 }
 
+-- The client may list as one a dungeon that has several wings here.
+local whole = {
+    ["Dire Maul"] = "direMaulWest",
+    ["Scarlet Monastery"] = "scarletCathedral",
+    ["Blackrock Spire"] = "lowerBlackrockSpire",
+}
+
 --- The banner subject of a signal or of a draft with the same fields.
 function Parts.subject(core, row)
     local platform = core.platform
@@ -125,7 +132,7 @@ function Parts.subject(core, row)
     if row.kind == "dungeon" then
         local activity = addon.SignalReader.activity(platform, row.activity)
             or { id = row.activity, name = row.activityName or "" }
-        key = Needs.dungeonKey(core, activity)
+        key = Needs.dungeonKey(core, activity) or whole[activity.name]
     elseif row.kind == "help" then
         local quest = row.quests[1] and addon.DungeonCatalogue.quest(row.quests[1])
         key = quest and quest.dungeons[1]

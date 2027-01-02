@@ -12,8 +12,8 @@ local AGAIN = 30 * 60
 local CALM = 4
 -- "For today" ends at this hour of the next morning.
 local MORNING = 6 * 3600
--- The rows of the quick panel, and how many of them can be searches of others.
-local ROWS, OFFERED = 3, 2
+-- How many searches of others the quick panel shows apart from the dungeons.
+local OFFERED = 2
 
 -- The roles that each class can play, with the bits of Model.roles.
 local classRoles = { [1] = 5, [2] = 7, [3] = 4, [4] = 4, [5] = 6, [7] = 6, [8] = 4, [9] = 4, [11] = 7 }
@@ -342,44 +342,44 @@ local function nearby(self, everything)
     return self.near.rows
 end
 
---- The rows of the quick panel, at most three: the searches that wait for an
---- answer, the last dungeon searched, then those with something for the player.
---- Each is { id, key, row, own, activity, last }: with `key` somebody is already
---- looking, else `activity` can be searched.
+--- What the quick panel shows: the searches that wait for an answer, then the
+--- dungeons: the last one searched, those with something for the player and the
+--- others of their level, or every one (`everything`). A row is { id, key, row,
+--- own, activity }: with `key` somebody is already looking, else `activity` can
+--- be searched.
 function Groups:quickRows(at, everything)
-    local rows, listed = {}, {}
-    local function add(activity, entry, last)
+    local calling, dungeons, listed = {}, {}, {}
+    local function add(list, activity, entry)
         local id = activity and "dungeon/" .. activity.id or entry.key
         if not listed[id] then
             listed[id] = true
-            rows[#rows + 1] = {
+            list[#list + 1] = {
                 id = id,
                 key = entry and entry.key,
                 row = entry and entry.row,
                 own = entry and entry.own or nil,
                 activity = activity,
-                last = last,
             }
         end
     end
     for index, offer in ipairs(self:offers(at)) do
         if index <= OFFERED then
             local row = offer.row
-            add(row.kind == "dungeon" and Reader.activity(self.platform, row.activity) or nil, offer)
+            add(calling, row.kind == "dungeon" and Reader.activity(self.platform, row.activity) or nil, offer)
         end
     end
     local last = self:lastDungeon()
     if last then
-        add(last, self:openFor(last.id, at), true)
+        add(dungeons, last, self:openFor(last.id, at))
     end
     local result = self.core.activities and self.core.activities:snapshot()
     for _, row in ipairs(result and result.dungeons or {}) do
         if row.activity and self.needs:dungeon(row.activity, at).strong then
-            add(row.activity, self:openFor(row.activity.id, at))
+            add(dungeons, row.activity, self:openFor(row.activity.id, at))
         end
     end
     for _, activity in ipairs(nearby(self, everything)) do
-        add(activity, self:openFor(activity.id, at))
+        add(dungeons, activity, self:openFor(activity.id, at))
     end
-    return rows
+    return calling, dungeons
 end

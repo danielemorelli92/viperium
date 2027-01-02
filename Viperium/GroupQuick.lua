@@ -13,8 +13,10 @@ addon.GroupQuick = Quick
 
 -- As in the group finder of the game: the roles on top, the dungeons in a list
 -- that scrolls and the large button at the foot.
-local WIDTH, HEADER, PAD, ROW, ROWS = 420, 32, 14, 46, 5
-local ROLES, FOOT, OTHERS, SLOT = 74, 38, 142, 20
+local WIDTH, HEADER, PAD, ROW = 420, 32, 14, 46
+local ROLES, FOOT, OTHERS, SLOT = 74, 38, 160, 20
+-- The dungeons in sight, with none, one or two searches of the guild over them.
+local SIGHT = { [0] = 5, 4, 3 }
 local colors, texts = Theme.colors, L.groupQuick
 
 function Quick.new(ui)
@@ -66,6 +68,18 @@ local function buildRow(self, parent)
     control.band:SetPoint("TOPLEFT", 0, 0)
     control.band:SetPoint("BOTTOMRIGHT", 0, 1)
     local top = control.band.top
+    -- Behind the words, as far as they go: the pictures are bright there.
+    local dark = Theme.hex("#0A0F0D", 0.82)
+    local calm = top:CreateTexture(nil, "BACKGROUND", nil, -2)
+    calm:SetPoint("TOPLEFT")
+    calm:SetPoint("BOTTOMLEFT")
+    calm:SetWidth(ROW * 4)
+    calm:SetColorTexture(unpack(dark))
+    local fade = top:CreateTexture(nil, "BACKGROUND", nil, -2)
+    fade:SetPoint("TOPLEFT", calm, "TOPRIGHT")
+    fade:SetPoint("BOTTOMLEFT", calm, "BOTTOMRIGHT")
+    fade:SetWidth(ROW * 2.8)
+    Theme.gradient(fade, dark, { dark[1], dark[2], dark[3], 0 }, "HORIZONTAL")
     control.shade = Theme.roundGround(top, colors.selected, nil, "BACKGROUND")
     control.shade:SetAlpha(0.5)
     control.edges = Theme.roundLine(top, colors.goldTitle)
@@ -98,8 +112,14 @@ local function buildRow(self, parent)
     return control
 end
 
--- The dungeons, those of the level or all of them, in a box that scrolls.
-local function buildList(self, card)
+-- The searches of the guild, then the dungeons, those of the level or all of
+-- them, in a box that scrolls.
+local function buildLists(self, card)
+    card.now = Theme.caption(card, texts.now)
+    card.calling = {}
+    for index = 1, #SIGHT do
+        card.calling[index] = buildRow(self, card)
+    end
     card.which = Theme.caption(card, texts.which)
     card.levels = Theme.segmented(card, { { "near", texts.near }, { "all", texts.all } }, function(key)
         self.everything, self.message = key == "all", nil
@@ -108,7 +128,6 @@ local function buildList(self, card)
     end, 26)
     card.levels.layout()
     local shell = CreateFrame("Frame", nil, card)
-    shell:SetHeight(ROWS * ROW + 2)
     Theme.roundBox(shell, colors.content, colors.panelEdge)
     local scroll = CreateFrame("ScrollFrame", nil, shell, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 1, -1)
@@ -148,7 +167,7 @@ local function build(self)
         self.core.groups:chooseRoles(mask)
         self:refresh()
     end, true)
-    buildList(self, card)
+    buildLists(self, card)
     card.others = Theme.actionButton(card, "secondary", texts.others, OTHERS, function()
         self:openPage(false)
     end, FOOT)
@@ -207,7 +226,7 @@ function Quick:open()
         return false
     end
     local card = self.card or build(self)
-    self.chosen, self.message = nil, nil
+    self.chosen, self.message, self.places = nil, nil, nil
     self.core.groups:touch()
     self:refresh()
     beside(self)
@@ -246,22 +265,31 @@ function Quick:openPage(form)
 end
 
 -- The rows now, with the chosen one still among them: nothing may change under
--- the pointer.
+-- the pointer, so the searches that come find their place once it is away.
 local function read(self, at)
-    local service = self.core.groups
-    local rows, chosen = service:quickRows(at, self.everything), self.chosen
-    self.list = rows
-    if not chosen then
-        self.chosen = rows[1]
-        return
+    local calling, dungeons = self.core.groups:quickRows(at, self.everything)
+    local card, chosen = self.card, self.chosen
+    if not (self.places and card:IsShown() and card:IsMouseOver()) then
+        self.places = #calling
     end
-    for _, row in ipairs(rows) do
-        if row.id == chosen.id then
-            self.chosen = row
-            return
+    self.calling, self.list, self.chosen = {}, {}, nil
+    for index, row in ipairs(calling) do
+        local list = index <= self.places and self.calling or row.activity and self.list
+        if list then
+            list[#list + 1] = row
         end
     end
-    self.chosen = rows[1]
+    for _, row in ipairs(dungeons) do
+        self.list[#self.list + 1] = row
+    end
+    for _, rows in ipairs({ self.calling, self.list }) do
+        for _, row in ipairs(rows) do
+            if chosen and row.id == chosen.id then
+                self.chosen = row
+            end
+        end
+    end
+    self.chosen = self.chosen or self.calling[1] or self.list[1]
 end
 
 -- What a row says under its name, and whether somebody is looking there.
@@ -285,27 +313,43 @@ local function describe(self, entry, at)
     return texts.company:format(name), true
 end
 
-local function drawRow(self, control, entry, at)
+-- What stands on the right of a row: the places of a dungeon already searched,
+-- what else a search is for, or the levels of a dungeon.
+local function drawEnd(self, control, entry)
+    local row, activity, tag, color = entry.row, entry.activity, "", colors.railText
+    local seats = row and row.kind == "dungeon" and Model.seat(self.core.groups:people(entry.key)) or nil
+    if seats then
+        control.slots:set(seats)
+    elseif row then
+        tag = texts.kinds[row.kind] or ""
+    elseif activity.low > 0 then
+        local level = self.core.groups:level() or activity.low
+        tag = texts.levels:format(activity.low, math.min(activity.high, 60))
+        color = level < activity.low and colors.dangerText or level > activity.high and colors.muted or color
+    end
+    control.slots:SetShown(seats ~= nil)
+    Theme.setText(control.tag, tag)
+    control.tag:SetTextColor(unpack(color))
+    return seats and #Parts.places * (SLOT + 4) + 14 or math.ceil(Theme.textWidth(control.tag, 7)) + 20, seats
+end
+
+local function drawRow(self, control, entry, at, width)
     local service, chosen = self.core.groups, entry == self.chosen
     control.entry = entry
     local subject = entry.row
         or { kind = "dungeon", activity = entry.activity.id, activityName = entry.activity.name }
     control.band:show(entry.id, Parts.subject(self.core, subject))
-    local activity, seats = entry.activity, nil
-    if entry.row and entry.row.kind == "dungeon" then
-        seats = Model.seat(service:people(entry.key))
-        control.slots:set(seats)
-    end
-    control.slots:SetShown(seats ~= nil)
-    Theme.setText(control.tag, seats and "" or entry.last and texts.last or "")
+    local right, seats = drawEnd(self, control, entry)
     local line, looking = describe(self, entry, at)
-    local right = seats and #Parts.places * (SLOT + 4) + 14 or 10
     for index, text in ipairs({ control.label, control.line }) do
         text:ClearAllPoints()
-        text:SetPoint("TOPLEFT", 37, index == 1 and -8 or -27)
-        text:SetWidth(self.card.content:GetWidth() - 37 - (index == 1 and not seats and 100 or right))
+        text:SetPoint("TOPLEFT", 37, index == 1 and -7 or -26)
+        text:SetWidth(width - 37 - (index == 2 and not seats and 10 or right))
     end
-    Theme.setText(control.label, Widgets.display(activity and activity.name or service:label(entry.row)))
+    Theme.setText(
+        control.label,
+        Widgets.display(entry.activity and entry.activity.name or service:label(entry.row))
+    )
     control.label:SetTextColor(unpack(chosen and colors.goldBright or colors.text))
     Theme.fitText(control.line, line, "meta")
     control.line:SetTextColor(unpack(looking and colors.goldTitle or colors.successText))
@@ -321,7 +365,7 @@ function Quick:drawRows()
         return
     end
     local first = math.floor((card.scroll:GetVerticalScroll() or 0) / ROW)
-    for index = 1, ROWS + 1 do
+    for index = 1, SIGHT[0] + 1 do
         local entry, control = rows[first + index], card.rows[index]
         if entry and not control then
             control = buildRow(self, card.content)
@@ -332,7 +376,7 @@ function Quick:drawRows()
         end
         if entry then
             Widgets.span(control, card.content, 0, -(first + index - 1) * ROW, 0)
-            drawRow(self, control, entry, at)
+            drawRow(self, control, entry, at, card.content:GetWidth())
         end
     end
 end
@@ -386,16 +430,34 @@ function Quick:refresh()
     y = y + 18
     Widgets.span(card.roles, card, PAD, -y, PAD)
     card.roles:set(service:myRoles())
-    y = y + ROLES + 14
+    y = y + ROLES + 12
+    local calling = #self.calling
+    card.now:SetShown(calling > 0)
+    if calling > 0 then
+        card.now:SetPoint("TOPLEFT", PAD, -y)
+        y = y + 18
+    end
+    for index, control in ipairs(card.calling) do
+        local entry = self.calling[index]
+        control:SetShown(entry ~= nil)
+        if entry then
+            Widgets.span(control, card, PAD, -y, PAD)
+            drawRow(self, control, entry, at, WIDTH - 2 * PAD)
+            y = y + ROW
+        end
+    end
+    y = y + (calling > 0 and 9 or 0)
     card.which:SetPoint("TOPLEFT", PAD, -(y + 8))
     card.levels:SetPoint("TOPRIGHT", -PAD, -y)
     card.levels.select(self.everything and "all" or "near")
     y = y + 32
     Widgets.span(card.shell, card, PAD, -y, PAD)
-    y = y + ROWS * ROW + 2 + 10
+    local sight = SIGHT[calling]
+    card.shell:SetHeight(sight * ROW + 2)
+    y = y + sight * ROW + 2 + 10
     card.empty:SetShown(#self.list == 0)
     -- The bar takes its place only when there is something to scroll.
-    local bar = #self.list > ROWS and 21 or 1
+    local bar = #self.list > sight and 21 or 1
     card.scroll:SetPoint("BOTTOMRIGHT", -bar, 1)
     card.content:SetSize(WIDTH - 2 * PAD - 1 - bar, math.max(1, #self.list * ROW))
     if card.scroll.ScrollBar then
