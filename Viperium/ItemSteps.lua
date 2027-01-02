@@ -126,6 +126,35 @@ local function questStep(list, lead, ...)
     return list[#list]
 end
 
+-- What is under a title, one line under the other.
+local function stacked(...)
+    local lines = {}
+    for index = 1, select("#", ...) do
+        local value = select(index, ...)
+        for _, line in ipairs(type(value) == "table" and value or { value }) do
+            lines[#lines + 1] = line ~= "" and line or nil
+        end
+    end
+    return lines[1] and table.concat(lines, "\n") or nil
+end
+
+-- A quest that waits for what comes before it: who gives it, when no step says
+-- it already, where it is done and what it asks for.
+local function laterStep(platform, list, id, name, take, ...)
+    local Lead, L = addon.QuestLead, addon.L
+    local from, back = Lead.people(platform, id, take)
+    add(list, L.itemStepFinish:format(name), stacked(from, Lead.work(platform, id), back, ...), false)
+    list[#list].note, list[#list].waiting = L.dungeonQuestStates.later, true
+end
+
+-- The step of a quest to do now and, in the journal, what it asks for too.
+local function nowStep(platform, list, lead, ...)
+    questStep(list, lead)
+    local step = list[#list]
+    step.meta = stacked(step.meta, lead.stage == "active" and addon.QuestLead.work(platform, lead.id), ...)
+    return step
+end
+
 -- Quests with a line of their own, and names on the line of the others.
 local shownQuests, shownNames = 3, 6
 
@@ -166,10 +195,13 @@ local function beforeSteps(core, list, waiting, passed)
     for index = 1, shown do
         local row = waiting[index]
         if row.open then
-            questStep(list, Lead.read(platform, row.id))
+            local lead = Lead.read(platform, row.id)
+            nowStep(platform, list, lead)
+            if lead.stage == "offer" then
+                laterStep(platform, list, row.id, lead.name)
+            end
         else
-            add(list, L.itemStepFinish:format(Lead.name(platform, row.id) or L.questUnnamed), nil, false)
-            list[#list].note, list[#list].waiting = L.dungeonQuestStates.later, true
+            laterStep(platform, list, row.id, Lead.name(platform, row.id) or L.questUnnamed, true)
         end
     end
     if #waiting > shown then
@@ -182,10 +214,27 @@ local function beforeSteps(core, list, waiting, passed)
     end
 end
 
-local function levelStep(core, list, needed)
+local function levelStep(core, list, needed, words)
     local own = level(core)
     if needed and needed > 1 and own then
-        add(list, addon.L.itemStepLevel:format(needed), addon.L.itemStepLevelNow:format(own), own >= needed)
+        words = words or addon.L.itemStepLevel
+        add(list, words:format(needed), addon.L.itemStepLevelNow:format(own), own >= needed)
+    end
+end
+
+-- The level of the quests and, when it comes after them, the one to wear the
+-- piece: who has both reads one step, the others the second where it counts.
+-- Returns what adds the second.
+local function levelSteps(core, list, quests, needed)
+    local own = level(core)
+    quests, needed = quests or 0, needed or 0
+    if needed <= quests or own and own >= needed then
+        levelStep(core, list, math.max(quests, needed))
+        return function() end
+    end
+    levelStep(core, list, quests)
+    return function()
+        levelStep(core, list, needed, addon.L.itemStepLevelWear)
     end
 end
 
@@ -356,7 +405,6 @@ end
 -- buys this one when the chain is over.
 local function chainSteps(core, id, source, list, entry, cost)
     local L, Data, state = addon.L, addon.PieceCostData.chain, cost.state
-    levelStep(core, list, Data.level)
     if not cost.passed and not state.over then
         local ways = not cost.firstHeld and Steps.ways(core, cost.first)
         local way = ways and ways[1]
@@ -409,7 +457,7 @@ end
 
 local function realSteps(core, id, source, list, entry, cost, needed)
     local L, Data = addon.L, addon.PieceCostData.reals
-    levelStep(core, list, Data.level)
+    local wear = levelSteps(core, list, Data.level, needed)
     if not cost.ready then
         questStep(list, addon.QuestLead.read(core.platform, Data.quest, Data.questName), L.itemStepRealsQuest)
     end
@@ -433,20 +481,16 @@ local function realSteps(core, id, source, list, entry, cost, needed)
         cost.ready
     )
     -- The Real can be put aside before the piece can be worn.
-    if needed and needed > Data.level then
-        levelStep(core, list, needed)
-    end
+    wear()
     buyStep(core, id, source, list, entry)
 end
 
 function builders.vendor(core, id, source, list, needed, entry)
     local cost = addon.PieceCosts.read(core, id, source)
     if cost and cost.kind == "chain" then
+        local wear = levelSteps(core, list, addon.PieceCostData.chain.level, needed)
         chainSteps(core, id, source, list, entry, cost)
-        if needed and needed > addon.PieceCostData.chain.level then
-            levelStep(core, list, needed)
-        end
-        return
+        return wear()
     end
     if cost then
         return realSteps(core, id, source, list, entry, cost, needed)
@@ -466,7 +510,8 @@ end
 function builders.quest(core, _, source, list, needed)
     local L, Sources, platform = addon.L, addon.ItemSources, core.platform
     local quest = Sources.quest(source.questID)
-    levelStep(core, list, quest and quest.level)
+    -- The quests can be done before the piece can be worn.
+    local wear = levelSteps(core, list, quest and quest.level, needed)
     local waiting, passed = Sources.chain(platform, source.questID)
     local lead = addon.QuestLead.read(platform, source.questID, source.name)
     local cost = addon.PieceCosts.quest(core, source.questID)
@@ -482,7 +527,7 @@ function builders.quest(core, _, source, list, needed)
     beforeSteps(core, list, waiting, passed)
     local offer = lead.stage == "offer"
     if #waiting > 0 then
-        add(list, L.itemStepTake:format(lead.name), nil, false)
+        add(list, L.itemStepTake:format(lead.name), lead.meta, false)
         list[#list].note, list[#list].waiting = L.dungeonQuestStates.later, true
     elseif offer then
         questStep(list, lead)
@@ -495,14 +540,12 @@ function builders.quest(core, _, source, list, needed)
     end
     local note = cost and not cost.row.item and L.pieceNotes[cost.row.note]
     if offer then
-        add(list, L.itemStepFinish:format(lead.name), joined(note, L.itemStepReward), false)
+        laterStep(platform, list, lead.id, lead.name, false, note, L.itemStepReward)
     else
-        questStep(list, lead, lead.stage ~= "done" and note, lead.stage ~= "done" and L.itemStepReward)
+        local open = lead.stage ~= "done"
+        nowStep(platform, list, lead, open and note, open and L.itemStepReward)
     end
-    -- The quests can be done before the piece can be worn.
-    if needed and needed > (quest and quest.level or 0) then
-        levelStep(core, list, needed)
-    end
+    wear()
 end
 
 function builders.pvp(core, id, source, list, needed, entry)

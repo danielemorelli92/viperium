@@ -40,6 +40,21 @@ local function missing(platform, id)
     return texts[1] and table.concat(texts, ", ") or nil
 end
 
+--- How somebody is found who does not show that there is a quest, in words, or
+--- nil. `id` only where the quest is taken.
+function Lead.hidden(id, npc)
+    local data = addon.QuestTakenData
+    return addon.L.questTaken[id and data.quests[id] or npc and data.people[npc]]
+end
+
+--- "Prendila da Thrall", with how to find who does not show it; `words` is the
+--- sentence of another moment.
+function Lead.from(npc, id, words)
+    local hidden = Lead.hidden(id, npc)
+    local text = (words or addon.L.dungeonQuestTake):format(display(addon.GameNames.npc(npc)))
+    return hidden and text .. ": " .. hidden or text
+end
+
 local verbs = { offer = "itemStepTake", active = "itemStepFinish", ready = "itemStepHandIn" }
 
 --- What a place is for, for the map and the arrow: "Prendi la missione The
@@ -47,12 +62,12 @@ local verbs = { offer = "itemStepTake", active = "itemStepFinish", ready = "item
 function Lead.words(platform, id, stage, place, name)
     local L = addon.L
     name = Lead.name(platform, id, name)
-    local npc = place and place.npc and display(addon.GameNames.npc(place.npc))
     local detail
     if stage == "active" then
         detail = missing(platform, id)
-    elseif npc then
-        detail = (stage == "ready" and L.dungeonQuestHand or L.dungeonQuestTake):format(npc)
+    elseif place and place.npc then
+        local ready = stage == "ready"
+        detail = Lead.from(place.npc, not ready and id or nil, ready and L.dungeonQuestHand or nil)
     end
     return name and L[verbs[stage or "offer"]]:format(name), detail
 end
@@ -63,6 +78,75 @@ local function insideText(platform, place)
         return addon.joined(zoneName(platform, place.map), L.dungeonQuestInside)
     end
     return L.dungeonQuestInsideOf:format(display(addon.DungeonCatalogue.name(platform, place.inside)))
+end
+
+-- The zones or the dungeons where a quest is done, each once.
+local function places(platform, id, quest)
+    local names, seen = {}, {}
+    local function put(name)
+        if name and name ~= "" and not seen[name] then
+            seen[name], names[#names + 1] = true, name
+        end
+    end
+    if quest then
+        for _, key in ipairs(quest.dungeons) do
+            put(display(addon.DungeonCatalogue.name(platform, key) or ""))
+        end
+    else
+        local record = addon.QuestPlaces.all(id)
+        for _, place in ipairs(record and record.work or {}) do
+            put(zoneName(platform, place.map))
+        end
+    end
+    return names[1] and table.concat(names, ", ", 1, math.min(#names, maximum)) or nil
+end
+
+--- What a quest asks for and where, for who has not done it yet: lines in the
+--- order they are done, from the guide of the dungeon quests, from the notes
+--- written by hand or from what the data ask for. Empty when nothing is known.
+function Lead.work(platform, id)
+    local lines, quest = {}, addon.DungeonCatalogue.quest(id)
+    local guide = quest and addon.DungeonQuests.guide(id)
+    for _, step in ipairs(guide and guide.work or {}) do
+        lines[#lines + 1] = display(addon.joined(step.title, step.meta))
+    end
+    for _, step in ipairs(#lines == 0 and addon.QuestDetails.read(id).steps or {}) do
+        lines[#lines + 1] = display(step)
+    end
+    for _, deed in ipairs(#lines == 0 and addon.QuestTourDeeds.asked(platform, id) or {}) do
+        -- What only counts for the game has a name that nobody sees.
+        local seen = deed.name and not deed.name:lower():find("credit", 1, true)
+        if deed.act ~= "go" and seen and #lines < maximum then
+            lines[#lines + 1] = display(addon.joined(addon.QuestTourDeeds.line(deed), deed.how))
+        end
+    end
+    local where = places(platform, id, quest and quest.objective and quest or nil)
+    if where and #lines > 0 then
+        table.insert(lines, 1, addon.L.itemStepWhere:format(where))
+    end
+    return lines
+end
+
+--- Who gives a quest, when `take`, and who takes it back: two lines, or the
+--- first alone when it is the same person.
+function Lead.people(platform, id, take)
+    local L, Places = addon.L, addon.QuestPlaces
+    local start, finish = take and Places.start(id), Places.finish(id)
+    local function person(place, words, quest)
+        if not (place and place.npc) then
+            return nil
+        end
+        local inside = addon.DungeonQuests.inside(id, place)
+        return addon.joined(
+            Lead.from(place.npc, quest, words),
+            inside and insideText(platform, { inside = inside, map = place.map })
+                or zoneName(platform, place.map)
+        )
+    end
+    if start and finish and start.npc and start.npc == finish.npc then
+        return person(start, L.itemStepWhole, id)
+    end
+    return person(start, nil, id), person(finish, L.dungeonQuestHand)
 end
 
 --- { id, name, stage = "offer" | "active" | "ready" | "done", state (its word),

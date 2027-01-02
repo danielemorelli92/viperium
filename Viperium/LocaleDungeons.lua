@@ -115,6 +115,12 @@ L.dungeonQuestBefore = "Prima fai «%s»"
 L.dungeonQuestBeforeReady = "Consegna «%s»"
 L.dungeonQuestMore = "Poi altre %d prequest"
 L.dungeonQuestTake = "Prendila da %s"
+-- After the name of who gives it, when nothing shows over their head (QuestLead).
+L.questTaken = {
+    talk = "niente punto esclamativo, parlaci fino in fondo",
+    dead = "si vede solo da morto",
+    spectral = "si vede solo con Spectral Essence addosso",
+}
 L.dungeonQuestTakeAny = "Prendi la missione"
 L.dungeonQuestReturn = "Torna da %s"
 L.dungeonQuestHand = "Consegnala a %s"

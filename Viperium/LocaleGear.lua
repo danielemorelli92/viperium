@@ -549,6 +549,7 @@ L.itemGuideKinds = {
     guild = "Un gildano ce l'ha e lo offre. Scrivigli per accordarvi sulla consegna.",
 }
 L.itemStepLevel = "Raggiungi il livello %d"
+L.itemStepLevelWear = "Raggiungi il livello %d per indossarlo"
 L.itemStepLevelNow = "Sei al livello %d"
 L.itemStepLevels = "Livelli %d-%d"
 L.itemStepAccess = "Sblocca l'accesso a %s"
@@ -581,6 +582,8 @@ L.itemStepSeller = "Mostra il mercante"
 L.itemStepSells = "Vende %s"
 L.itemStepTake = "Prendi la missione %s"
 L.itemStepFinish = "Completa %s"
+L.itemStepWhere = "Dove: %s"
+L.itemStepWhole = "La dà e la riprende %s"
 L.itemStepReward = "Alla consegna scegli questo pezzo come ricompensa."
 L.itemStepRank = "Raggiungi il grado JcJ %d"
 L.itemStepHonor = "Raccogli %s Onore"

@@ -189,9 +189,9 @@ addon.DungeonQuestGuides = {
     [4771] = "Piazza Dawn's Gambit nella Viewing Room|Sconfiggi *Vectus*",
     [5341] = "Prendi The Deed to Southshore~Nella prima grande sala, The Reliquary|Prendi The Deed to Tarren Mill~Prima della sala dei cuccioli, la Great Ossuary|Prendi The Deed to Brill~Nel laboratorio di Ras Frostwhisper|Prendi The Deed to Caer Darrow~Nella stanza di Lord Alexei Barov|!Sono quattro fogli da cliccare, in stanze diverse.",
     [5382] = "Sconfiggi *Doctor Theolen Krastinov*|Brucia i resti di Eva e di Lucien Sarkhoff~Sono nella stanza del dottore",
-    [5384] = "Metti il Blood of Innocents nel braciere~Sul balcone|Sconfiggi *Kirtonos the Herald*",
+    [5384] = "Metti il Blood of Innocents nel braciere sul balcone~Te lo dà Eva Sarkhoff|Sconfiggi *Kirtonos the Herald*",
     [5466] = "Trova *Ras Frostwhisper* e usa il Soulbound Keepsake su di lui~Torna umano|Sconfiggilo e prendi la testa umana~Human Head of Ras Frostwhisper|!Senza il Keepsake la testa non compare: usalo prima di ucciderlo.",
-    [5515] = "Sconfiggi *Jandice Barov*~Krastinov's Bag of Horrors",
+    [5515] = "Sconfiggi *Jandice Barov* e prendi la borsa~Krastinov's Bag of Horrors",
     [5529] = "Uccidi 20 Plagued Hatchling~Sono i cuccioli nella sala di Rattlegore|#scholomance:5",
     [7629] = "Porta l'Imp in a Jar nel laboratorio di alchimia|Aspetta che la pergamena sia pronta",
     [8258] = "Usa il Divination Scryer nella Great Ossuary~È la sala sotterranea di Rattlegore|Sconfiggi gli spiriti che compaiono|Sconfiggi *Death Knight Darkreaver* e prendi la testa~Darkreaver's Head|#scholomance:5",
@@ -311,5 +311,19 @@ addon.DungeonQuestDrawings = {
             { "door", 0.66, 0.68, text = "Lato arancione", color = "fire" },
             { "kill", 0.84, 0.68, number = 6, text = "Veng" },
         },
+    },
+}
+
+-- Who does not show that there is a quest: nobody finds them from a point on
+-- the map alone. By quest or by character, read by QuestLead.lua:
+--   talk      no exclamation mark until the whole story has been heard
+--   dead      seen only by who is dead
+--   spectral  seen only with Spectral Essence worn
+addon.QuestTakenData = {
+    quests = { [5382] = "talk" },
+    people = {
+        ["Franclorn Forgewright"] = "dead",
+        ["Magistrate Marduke"] = "spectral",
+        ["Magnus Frostwake"] = "spectral",
     },
 }

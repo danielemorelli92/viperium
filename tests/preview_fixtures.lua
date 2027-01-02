@@ -2242,11 +2242,18 @@ function Fixtures.views(ui, client)
         prendere = { done = 3982 },
         corso = { done = 4002, [4003] = "active" },
         consegna = { done = 4003, [4004] = "ready" },
+        -- Penelope's Rose, whose giver shows nothing; then a quest of the world.
+        nascosta = { done = 0, item = 15805 },
+        svolta = { done = 0, item = 15805, [5382] = "active" },
     }) do
-        local saved
+        local saved, owned
         page("progressione-equipaggiamento-guida-missione-" .. name, "upgrades", {
             function()
                 local api = ui.core.platform.api
+                owned = api.C_Item.GetItemCount
+                api.C_Item.GetItemCount = function()
+                    return 0
+                end
                 saved = api.C_QuestLog
                 api.C_QuestLog = setmetatable({
                     IsQuestFlaggedCompleted = function(quest)
@@ -2262,12 +2269,13 @@ function Fixtures.views(ui, client)
                         return { { type = "event", text = "Speak with Princess Moira Bronzebeard: 0/1" } }
                     end,
                 }, { __index = saved })
-                ui.upgrades:openGuide(12544)
+                ui.upgrades:openGuide(state.item or 12544)
                 client.settle()
             end,
         }, upgradesReady)
         list[#list].after = function()
             ui.core.platform.api.C_QuestLog = saved
+            ui.core.platform.api.C_Item.GetItemCount = owned
         end
     end
     -- The road of a build that is not in play.

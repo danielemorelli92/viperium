@@ -2390,6 +2390,9 @@ The owner asked for the cause of the popup that only the member with the gamepad
 
 - Owner, on the guide of Thrall's Resolve: he could not tell whether the three quests before it were done, taken or still to take, and the map showed a point without saying what for. "Improve it for similar goals too."
 - **One reading for every page**: `QuestLead.read` gives the state, the title, who or what, where, and the caption of the map button; the place is still the one of `Navigation.questPlace` ("Where a quest leads").
+- **A step says what to do, not only the name of the quest** (owner, 2027-01-02, from the page of Penelope's Rose: the giver showed nothing at the place on the map). `QuestLead.work` takes it from the guide of the dungeon quests, else from the notes written by hand, else from what the data ask for; `QuestLead.people` says who gives it and who takes it back. The quest to take now has its «Completa» as the next step.
+- **Who shows no exclamation mark** is in `QuestTakenData`, by quest or by character, and `QuestLead.from` adds it to the sentence. Only what a source says is there: a wrong line would send people to read stories for nothing.
+- **The level to wear a piece** comes after the quests only for who lacks it, as «per indossarlo»: a step already done after one still to do read as a mistake.
 - **One line for each quest** (`Sources.chain`): up to four ahead, else three and "Poi altre N missioni"; up to three behind, else one line with their names. Only the next step has buttons, as before.
 - All the quests a quest asks for count, not only the first missing one. Where one of several is enough, the one done counts, then the one in the journal.
 - **The point has words**: a strip on top of the client's map, outside its canvas like the one of Guidami, until the map closes; the same words go to the arrow, TomTom and World of Tools. Nothing is drawn on the map itself.

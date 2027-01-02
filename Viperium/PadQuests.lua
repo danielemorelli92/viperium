@@ -108,7 +108,8 @@ local function placeOf(self, quest)
         or inside and L.dungeonQuestInside
         or stage and addon.NameCatalog.zoneName(platform, place.map)
     local person = place.npc and display(addon.GameNames.npc(place.npc))
-    return addon.joined(person, where and display(where)), stage, place
+    local hidden = person and addon.QuestLead.hidden(not stage and quest.id or nil, place.npc)
+    return addon.joined(person, where and display(where), hidden), stage, place
 end
 
 --- Leads to a quest and leaves the screen to the game, also where no map opens; why it

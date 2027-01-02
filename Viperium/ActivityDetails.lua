@@ -133,6 +133,7 @@ local function planText(platform, entry)
     return addon.joined(
         entry.needs and L.dungeonQuestFirst:format(entry.needs[1].title),
         text,
+        not entry.stage and entry.npc and addon.QuestLead.hidden(entry.id, entry.npc) or nil,
         entry.dungeon and L.planElsewhere:format(dungeonName(platform, entry.dungeon)),
         entry.minimum and L.specialFromLevel:format(entry.minimum),
         entry.xp and L.activityXP:format(addon.grouped(entry.xp))

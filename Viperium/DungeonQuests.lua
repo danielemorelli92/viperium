@@ -312,6 +312,12 @@ local function copy(entry, kind)
     return { title = entry.title, meta = entry.meta, boss = entry.boss, kind = kind, state = "todo" }
 end
 
+-- How to find who does not show that there is a quest (QuestLead).
+local function hiddenText(id, npc)
+    local hidden = npc and addon.QuestLead.hidden(id, npc)
+    return hidden and hidden:gsub("^%l", string.upper) or nil
+end
+
 local function takeStep(platform, entry, guide)
     local take = guide and guide.take and copy(guide.take, "take")
     if not take then
@@ -319,11 +325,14 @@ local function takeStep(platform, entry, guide)
         take = {
             kind = "take",
             title = npc and L.dungeonQuestTake:format(npc) or L.dungeonQuestTakeAny,
-            meta = placeText(
-                platform,
-                entry,
-                spot(entry.id, Places.start(entry.id)),
-                entry.start and entry.start.map
+            meta = addon.joined(
+                placeText(
+                    platform,
+                    entry,
+                    spot(entry.id, Places.start(entry.id)),
+                    entry.start and entry.start.map
+                ),
+                hiddenText(entry.id, entry.start and entry.start.npc)
             ),
         }
         take.place = not entry.stage and Quests.place(entry) or nil
@@ -342,7 +351,10 @@ local function handStep(platform, entry, guide)
             kind = "hand",
             title = npc and (same and L.dungeonQuestReturn or L.dungeonQuestHand):format(npc)
                 or L.dungeonQuestHandAny,
-            meta = placeText(platform, entry, place, place and place.map),
+            meta = addon.joined(
+                placeText(platform, entry, place, place and place.map),
+                hiddenText(nil, place and place.npc)
+            ),
             place = place,
         }
     end

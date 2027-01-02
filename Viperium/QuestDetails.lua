@@ -6,7 +6,7 @@ local _, addon = ...
 local Details = {}
 addon.QuestDetails = Details
 
-local KINDS = { m = "monster", o = "object", i = "item", e = "event" }
+local KINDS = { m = "monster", t = "monster", o = "object", i = "item", e = "event" }
 local read = {}
 
 local function line(data, id)
@@ -39,6 +39,11 @@ function make.m(fields)
     return { from = creature(fields, 2) }
 end
 
+-- A friend to talk to: the journal counts it with the creatures.
+function make.t(fields)
+    return { from = creature(fields, 2), talk = true }
+end
+
 function make.o(fields)
     return { object = tonumber(fields[2] or nil), name = fields[3] or nil }
 end
@@ -68,7 +73,7 @@ function make.e()
     return {}
 end
 
---- { giver?, taker? (numbers of characters), parts = { { kind, from?, item?, name?,
+--- { giver?, taker? (numbers of characters), parts = { { kind, talk?, from?, item?, name?,
 --- goods, chance?, leaves?, lies?, sold?, object? } }, uses = { { item, name } },
 --- danger = { npc, level, elite, name }?, steps = { text }, warnings = { text } }.
 function Details.read(id)

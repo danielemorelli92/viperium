@@ -246,7 +246,7 @@ function View:refreshQuest(selected, force)
         or selected.map and addon.NameCatalog.zoneName(platform, selected.map)
     facts.zone:SetShown(area ~= nil)
     Theme.setText(facts.zone.value, area and addon.Widgets.display(area) or "")
-    self:showPlace(place, stage)
+    self:showPlace(place, stage, selected.id)
     if self:ensureDetails() then
         self.details:set(selected)
         -- The facts above already say where the quest is and its state.
@@ -268,7 +268,7 @@ end
 
 -- Who takes, asks or gives the quest and where, with the gate of a dungeon when
 -- it is inside one: then "Portami qui" leads to the entrance.
-function View:showPlace(place, stage)
+function View:showPlace(place, stage, id)
     local fact, platform = self.facts.place, self.core.platform
     local inside = place and place.inside
     local parts, short = {}, nil
@@ -284,6 +284,11 @@ function View:showPlace(place, stage)
     elseif stage and place then
         local zone = addon.NameCatalog.zoneName(platform, place.map)
         parts[#parts + 1] = zone and addon.Widgets.display(zone)
+    end
+    local hidden = place and place.npc and addon.QuestLead.hidden(not stage and id or nil, place.npc)
+    if hidden then
+        short = short or table.concat(parts, " · ")
+        parts[#parts + 1] = hidden
     end
     fact:SetShown(#parts > 0)
     fact.gate:SetShown(inside and true or false)

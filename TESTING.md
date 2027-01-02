@@ -1893,3 +1893,14 @@ Automated: `tests/class_quests.lua` and the preview pages `missioni-classe-libro
 2. With the book in the bags or in the bank the first step is done and the second is open. It stays done once the quest is in the journal.
 3. **Cosa portare**: each thing has where it comes from under its name, whole. Try the charger of the Paladin, which has eight.
 4. The same with the joystick.
+
+## Pieces that come from a quest (owner, 2027-01-02)
+
+Automated: `tests/quest_lead.lua`, `tests/equipment_choices.lua`, `tests/quest_tours.lua` and the preview pages `progressione-equipaggiamento-guida-missione-*`. **NOT RUN** on Forever:
+
+1. **Equipaggiamento › Penelope's Rose**, before the first quest: the step to do now says that Eva Sarkhoff has no exclamation mark and that one talks to her to the end. In Caer Darrow, read her whole story: **does she offer Doctor Theolen Krastinov, the Butcher?** Is the mark missing before?
+2. **Mostra dove si prende**: the map and the arrow say the same.
+3. The steps **Completa** say the Dungeon, what to do and to whom it is handed in. In the journal, the step to do now does too.
+4. A character above the level of the piece reads one step for it, at the start; one below reads **per indossarlo** before **Indossalo**.
+5. **Missioni › Guidami** with a quest that asks to talk to somebody: **Parla con**, not **Uccidi**.
+6. The same with the joystick: the long list scrolls with the right stick.
