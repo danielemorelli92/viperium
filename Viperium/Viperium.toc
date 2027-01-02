@@ -525,6 +525,7 @@ GearShare.lua
 Squads.lua
 RaidWeek.lua
 EntryShare.lua
+RaidReady.lua
 GuildRuns.lua
 GuildBoard.lua
 GuildDiary.lua

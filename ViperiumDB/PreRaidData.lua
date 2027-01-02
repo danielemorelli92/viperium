@@ -304,3 +304,39 @@ Data.makers = {
     [249398] = { 333, 23200, 23200 },
     [250619] = { 164, 279910, 279910 },
 }
+
+-- The share of the pre-raid list that is enough for a raid of ten (RaidReady): what
+-- ordinary pieces of level 50 to 60, from dungeons, quests and professions, are worth
+-- in every place. One for each build, because the same pieces are worth a third of the
+-- list to a healer and nine tenths to another (REFERENCES.md, "Enough for a raid").
+Data.enough = {
+    warriorArms = 75,
+    warriorFury = 70,
+    warriorProtection = 75,
+    paladinHoly = 40,
+    paladinProtection = 80,
+    retribution = 90,
+    hunterBeast = 55,
+    hunterMarksman = 55,
+    hunterSurvival = 55,
+    hunterMelee = 50,
+    rogueAssassination = 50,
+    rogueCombat = 65,
+    rogueSubtlety = 65,
+    priestDiscipline = 90,
+    priestHoly = 75,
+    priestShadow = 90,
+    shamanElemental = 75,
+    shamanEnhancement = 75,
+    shamanRestoration = 65,
+    mageArcane = 75,
+    mageFire = 80,
+    mageFrost = 80,
+    warlockAffliction = 90,
+    warlockDemonology = 80,
+    warlockDestruction = 85,
+    druidBalance = 65,
+    feralCat = 45,
+    feralBear = 55,
+    druidRestoration = 30,
+}
