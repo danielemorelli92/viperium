@@ -181,6 +181,18 @@ function Deeds.verb(deed)
     return ((deed.have or 0) > 0 and words.more or words.some):format(left)
 end
 
+--- What is wanted of the enemies, { item?, text }: that they die, or what they leave.
+--- Nil for what is done without killing.
+function Deeds.aim(deed)
+    local words = addon.L.tours.aims
+    local one = (deed.need or 1) <= 1
+    if deed.act == "kill" then
+        return { text = one and words.killOne or words.kill }
+    elseif deed.act == "collect" and deed.npc then
+        return { item = deed.item, text = one and words.dropOne or words.drop }
+    end
+end
+
 --- "Raccogli altre 8 Webbed Pterrordax Scale": the same in one line.
 function Deeds.line(deed)
     local words, name = addon.L.tours.lines[deed.act], deed.name or ""

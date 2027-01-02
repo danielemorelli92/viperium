@@ -1854,6 +1854,8 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 5. Drag the corner: wide, narrow, low. Nothing goes out of the frame, and the top left corner stays still. `/reload`: the same size. A double click puts it back.
 6. Close it to the header during a hunt: what to do and the count are still there.
 7. A quest with steps (Morrowgrain Research): are they right? Write the wrong ones with the name of the quest.
+8. At an enemy to kill (Beware of Pterrordax): only the figure is in the square, without swords under it, also after some kills. Under the name there are small swords and «Basta ucciderli». At an enemy that must leave something (Shizzle's Flyer): the picture of the item and «Devono lasciarti gli oggetti».
+9. The figures of a flying creature, a large one and a person: whole, a little to the side, not too dark; the level can be read. Under the title the piece of the stop of now is gold.
 
 ## Room in the journal (2027-01-02)
 

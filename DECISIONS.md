@@ -2771,7 +2771,9 @@ The owner asked for what is needed to do the quest, short and clear, prettier, a
 - The window never grows past 600 or 72% of the screen: the preparation shows as many things as fit (the pages of Stranglethorn are 15) and the others come as these are answered.
 - Cloth, metals and gems are in many chests and veins: no single one is named as the place to have them (`generate_quest_details.py`).
 - In a low window the parts go in this order: reward and what comes after, what is done meanwhile, the map, the steps, the other things to do here (a line with how many), the large figure, the quest and what follows. What not to take becomes a line with the count, never nothing.
-- The figure is `PlayerModel:SetCreature` over an icon: if the client refuses or has not loaded it, the icon stays.
+- The figure is `PlayerModel:SetCreature` on the bare ground of its square, never over a picture (owner, 2027-01-02: "carina l'animazione però non con sotto quelle spade"). The icon comes back when the client refuses the figure or has not loaded it after two seconds (`Sheet.patience`).
+- What is wanted of the enemies has its own sign under the name (owner, same message): swords and «Basta ucciderli», or the item and «Devono lasciarti gli oggetti». Nothing for what lies on the ground or is sold. In a low window it goes away with the large figure.
+- The look of this window is left to us as long as it stays easy to use (owner, same day: "puoi personalizzarla come meglio credi mantenendo un buon UX"). A warning for enemies with similar names was offered and refused.
 - Instructions are written by hand, at most three steps and one warning, and only where creature, item and count do not say enough.
 
 ## Floors one over the other in one map (owner, 2027-01-02)

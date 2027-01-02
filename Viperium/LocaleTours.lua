@@ -29,6 +29,13 @@ addon.L.tours = {
         find = { plain = "Trova %s", some = "Trova %d %s", more = "Trova altri %d %s" },
         talk = { plain = "Parla con %s" },
     },
+    -- What is wanted of the enemies: only that they die, or what they leave.
+    aims = {
+        kill = "Basta ucciderli",
+        killOne = "Basta ucciderlo",
+        drop = "Devono lasciarti gli oggetti",
+        dropOne = "Devono lasciarti l’oggetto",
+    },
     talk = "Parla con",
     handTo = "Consegna a",
     how = {

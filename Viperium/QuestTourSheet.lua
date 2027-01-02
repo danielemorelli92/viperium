@@ -100,20 +100,44 @@ end
 
 -- Faces ---------------------------------------------------------------------------
 
--- The figure of a creature, drawn by the client; until it is there, or when the
--- client has none, the picture below stays in sight.
+-- Seconds the client has to load a figure before the picture takes its place.
+Sheet.patience = 2
+-- How far a figure is turned from the front, in radians.
+Sheet.facing = 0.4
+
+-- Whether the client has the figure: some say it with the event, some only when asked.
+local function loaded(face)
+    local model = face.model
+    if not face.ready and type(model.GetModelFileID) == "function" then
+        local ok, file = pcall(model.GetModelFileID, model)
+        face.ready = ok and type(file) == "number" and file > 0
+    end
+    return face.ready
+end
+
+-- A little to the side: wings, tail and arms are told apart.
+local function turn(model)
+    if type(model.SetFacing) == "function" then
+        pcall(model.SetFacing, model, Sheet.facing)
+    end
+end
+
+-- The figure of a creature, drawn by the client on the bare ground of the face: no
+-- picture shows through it. The picture comes back when the client has no figure.
 local function figure(face, npc)
     if not npc or face.refused then
         if face.model then
             face.model:Hide()
         end
         face.npc = nil
+        face.icon:Show()
         return
     end
     if not face.model then
         local ok, model = pcall(CreateFrame, "PlayerModel", nil, face)
         if not ok or type(model) ~= "table" or type(model.SetCreature) ~= "function" then
             face.refused = true
+            face.icon:Show()
             return
         end
         Theme.inside(model, face, face:GetHeight())
@@ -121,23 +145,42 @@ local function figure(face, npc)
         if model:HasScript("OnModelLoaded") then
             model:SetScript("OnModelLoaded", function()
                 if face.npc then
+                    face.ready = true
+                    turn(model)
                     face.icon:Hide()
                 end
             end)
         end
-        face.label:SetParent(model)
+        model:SetScript("OnUpdate", function(_, elapsed)
+            if face.waited then
+                face.waited = face.waited + elapsed
+                if loaded(face) then
+                    face.waited = nil
+                    face.icon:Hide()
+                elseif face.waited >= Sheet.patience then
+                    face.waited = nil
+                    face.icon:Show()
+                end
+            end
+        end)
     end
     face.model:Show()
     if face.npc ~= npc then
-        face.npc = npc
+        face.npc, face.ready, face.waited = npc, false, 0
+        face.icon:Hide()
         -- The one before must not stay under the name of this one while it loads.
         if type(face.model.ClearModel) == "function" then
             pcall(face.model.ClearModel, face.model)
         end
         if not pcall(face.model.SetCreature, face.model, npc) then
-            face.refused, face.npc = true, nil
+            face.refused, face.npc, face.waited = true, nil, nil
             face.model:Hide()
+            face.icon:Show()
+        else
+            turn(face.model)
         end
+    else
+        face.icon:SetShown(not face.waited and not loaded(face))
     end
 end
 
@@ -145,26 +188,41 @@ local function newFace(parent, size)
     local face = CreateFrame("Frame", nil, parent)
     face:SetSize(size, size)
     Theme.roundBox(face, colors.surface, size > 40 and colors.gold or colors.dividerStrong, size, "OVERLAY")
+    -- Light from below, as on a floor: a dark figure stands out.
+    face.floor = face:CreateTexture(nil, "BACKGROUND", nil, 1)
+    Theme.inside(face.floor, face, size)
+    Theme.gradient(face.floor, colors.emerald, colors.track)
     Widgets.itemIcon(face, size - 4, 2)
     face.icon = face.itemIcon
     face.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    face.label = Theme.text(face, "badge", colors.text, "OVERLAY")
-    face.label:SetPoint("BOTTOMRIGHT", face, "BOTTOMRIGHT", -4, 3)
+    -- The level on its own ground, over the figure.
+    face.plate = CreateFrame("Frame", nil, face)
+    face.plate:SetFrameLevel((face:GetFrameLevel() or 0) + 4)
+    face.plate:SetHeight(16)
+    face.plate:SetPoint("BOTTOMRIGHT", face, "BOTTOMRIGHT", -4, 4)
+    Theme.roundBox(face.plate, colors.track, colors.wellEdge, 16)
+    face.label = Theme.text(face.plate, "badge", colors.text, "OVERLAY")
+    face.label:SetPoint("CENTER")
     return face
 end
 
--- `subject` = { item?, npc?, sign?, level?, elite? }: the figure of the creature, over
--- the item or over a sign.
+-- `subject` = { item?, npc?, sign?, level?, elite? }: the figure of the creature, or the
+-- item or a sign when there is none.
 local function setFace(face, subject)
     Widgets.setItem(face, subject.item)
     if not subject.item then
         face.icon:SetTexture(subject.sign or subject.npc and KILL or QUEST)
     end
-    face.icon:Show()
     figure(face, subject.npc)
+    face.floor:SetShown(face.npc ~= nil)
     -- A small one has no room for the level: its row says it.
     local level = (face:GetWidth() or 0) >= 60 and subject.level
-    Theme.setText(face.label, level and (subject.elite and level .. "+" or level) or "")
+    face.plate:SetShown(level ~= nil and level ~= false)
+    if level then
+        Theme.setText(face.label, subject.elite and level .. "+" or level)
+        face.label:SetTextColor(unpack(subject.elite and colors.goldBright or colors.text))
+        face.plate:SetWidth(math.ceil(Theme.textWidth(face.label, 6)) + 10)
+    end
 end
 
 function Sheet:face(x, y, size, subject)
@@ -177,12 +235,44 @@ function Sheet:face(x, y, size, subject)
     return y + size
 end
 
+--- What is wanted of the enemies, a small picture and a few words: `item` is what they
+--- must leave, in a golden box; nil when it is enough to kill them.
+function Sheet:aim(x, y, width, item, text)
+    local line = self:take("aim", function(frame)
+        local made = CreateFrame("Frame", nil, frame)
+        Theme.roundBox(made, colors.surface, colors.dividerStrong)
+        made.gilt = Theme.roundLine(made, colors.gold, nil, "ARTWORK")
+        Widgets.itemIcon(made, 16, 4)
+        made.itemIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        made.text = Theme.text(made, "meta", colors.text)
+        made.text:SetJustifyH("LEFT")
+        made.text:SetWordWrap(true)
+        return made
+    end)
+    line:ClearAllPoints()
+    line:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, -y)
+    Widgets.setItem(line, item)
+    if not item then
+        line.itemIcon:SetTexture(KILL)
+    end
+    line.itemIcon:Show()
+    Theme.showOutline(line.gilt, item ~= nil)
+    line.text:SetWidth(0)
+    Theme.setText(line.text, text)
+    -- As wide as its words, over more lines in a narrow window.
+    local room = math.min(width - 35, math.ceil(Theme.textWidth(line.text, 6)) + 2)
+    local height = math.max(24, write(line.text, line, 27, 5, room, text, colors.text) + 10)
+    line:SetSize(room + 35, height)
+    return y + height
+end
+
 -- Bars and quests -------------------------------------------------------------------
 
 --- How many out of how many, inside the bar.
 function Sheet:bar(x, y, width, have, need)
     local bar = self:take("bar", function(frame)
-        local made = Theme.progress(frame, 16, colors.success)
+        local made = Theme.progress(frame, 18, colors.success)
+        Theme.gradient(made.fill, colors.emerald, colors.success)
         made.label = Theme.text(made, "label", colors.text, "OVERLAY")
         made.label:SetPoint("CENTER")
         return made
@@ -192,7 +282,21 @@ function Sheet:bar(x, y, width, have, need)
     bar:SetWidth(width)
     Theme.setProgress(bar, have / math.max(1, need), width)
     Theme.setText(bar.label, ("%d / %d"):format(have, need))
-    return y + 16
+    return y + 18
+end
+
+--- A thin line across, between what to do and what comes after.
+function Sheet:rule(x, y, width)
+    local line = self:take("rule", function(frame)
+        local made = CreateFrame("Frame", nil, frame)
+        made:SetHeight(1)
+        Theme.line(made, "TOP", colors.dividerStrong)
+        return made
+    end)
+    line:ClearAllPoints()
+    line:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, -y)
+    line:SetWidth(width)
+    return y + 1
 end
 
 local function newQuest(parent)

@@ -533,6 +533,51 @@ test("the window of a round takes the size it is given, and says what matters in
     equal(card.frame:GetHeight(), height)
 end)
 
+test("no picture shows through the figure of a creature, at any drawing", function()
+    local pad = start()
+    local env, file, model = pad.game.env, nil, nil
+    local create = env.CreateFrame
+    env.CreateFrame = function(kind, ...)
+        if kind ~= "PlayerModel" then
+            return create(kind, ...)
+        end
+        model = create("Frame", ...)
+        model.SetCreature = function() end
+        model.GetModelFileID = function()
+            return file
+        end
+        return model
+    end
+    local sheet = pad.run.QuestTourSheet.new(create("Frame", nil, env.UIParent))
+    local function draw(npc)
+        sheet:start()
+        sheet:face(0, 0, 72, { npc = npc })
+        sheet:finish()
+        return sheet.pools.face72[1]
+    end
+    local function wait(seconds)
+        model:GetScript("OnUpdate")(model, seconds)
+    end
+    local face = draw(9167)
+    assert(model:IsShown() and not face.icon:IsShown(), "the picture while the figure loads")
+    file = 1
+    wait(0.1)
+    -- Every creature killed draws the window again.
+    assert(draw(9167) == face and not face.icon:IsShown(), "the picture is back at the second drawing")
+    -- Another one that the client does not have: the picture after a while.
+    file = nil
+    draw(1)
+    assert(not face.icon:IsShown())
+    wait(3)
+    assert(face.icon:IsShown(), "an empty face")
+    draw(1)
+    assert(face.icon:IsShown(), "the picture goes away at the next drawing")
+    -- It came late.
+    model:GetScript("OnModelLoaded")(model)
+    assert(not face.icon:IsShown())
+    env.CreateFrame = create
+end)
+
 test("many things to prepare stay on the screen: the others come as the first are answered", function()
     local pad = start()
     local tours, card = pad.ui.core.tours, pad.ui.tourCard

@@ -22,8 +22,10 @@ SIZE.tall, SIZE.share = 600, 0.72
 -- In a window lower than what there is to say the parts go in this order, each from
 -- its level on; what to do stays.
 local LEVELS = { later = 1, same = 2, map = 3, how = 4, rows = 5, face = 6, quest = 7, foot = 7, last = 7 }
+-- From this width on, inside the margins, the figure is at its largest.
+local ROOMY = 280
 -- What the line of the things that wait and the last one of the preparation take.
-local BELOW = 57
+local BELOW = 66
 local RIDES = {
     flight = "Interface\\Icons\\Ability_Mount_Wyvern_01",
     ship = "Interface\\Icons\\INV_Misc_Spyglass_02",
@@ -295,14 +297,18 @@ local function add(self, y, data)
     return y + (data.title and LINE + 4 or LINE)
 end
 
--- What to do, large: { subject, verb, title, how?, have?, need? }.
+-- What to do, large: { subject, verb, title, aim?, how?, have?, need? }.
 local function hero(self, y, data)
-    local sheet, size = self.sheet, self.level >= LEVELS.face and 40 or 72
+    local sheet = self.sheet
+    local size = self.level >= LEVELS.face and 40 or self.inner < ROOMY and 72 or 88
     local x = self.left + size + 11
     local width = self.inner - size - 11
     sheet:face(self.left, y, size, data.subject)
     local bottom = sheet:text(x, y - 1, width, data.verb, "body", colors.successText) + 1
     bottom = sheet:text(x, bottom, width, data.title, "rail", colors.text)
+    if data.aim and self.level < LEVELS.face then
+        bottom = sheet:aim(x, bottom + 4, width, data.aim.item, data.aim.text) + 1
+    end
     if data.how and self.level < LEVELS.how then
         bottom = sheet:text(x, bottom + 3, width, data.how, "meta", colors.secondary)
     end
@@ -315,6 +321,9 @@ end
 -- What comes next and "Salta", on the last line.
 local function foot(self, y, text, skips)
     local sheet, inner = self.sheet, self.inner
+    if (text or skips) and self.level < LEVELS.foot then
+        y = sheet:rule(self.left, y + 1, inner) + 8
+    end
     if text and self.level < LEVELS.foot then
         sheet:pair(self.left, y + 3, inner - (skips and 86 or 0), texts.next, text)
     elseif not skips then
@@ -510,6 +519,7 @@ local function work(self, state, y, height)
         subject = subject(deed),
         verb = Deeds.verb(deed),
         title = display(deed.name or state.stop.title),
+        aim = Deeds.aim(deed),
         how = deed.how,
         have = deed.have,
         need = deed.need,
@@ -790,7 +800,8 @@ function Card:show(state)
         counted and round.done or 1,
         counted and round.total or 1,
         width,
-        not counted or round.total > 24
+        not counted or round.total > 24,
+        true
     )
     self.top = Window.header + Window.progress + 1
     -- A low and wide window has the map on the left of the words.
