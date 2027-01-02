@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.157.0
+
 - **Artigianato, the cancelled orders go away**: three days after it was cancelled an order leaves **Da fare**, **Richiesti da me** and **Tutti**, and their numbers, unless something is still to be given back. Nothing is deleted.
 - **Artigianato › Registro has your direct orders too**, those you asked of one artisan and those asked of you. It was of the public ones only. The direct orders between two others stay private, and who may open the register is as before. The same with the joystick. Not tried in the game.
 - **With the joystick, what the first real game showed.** The buttons drawn inside a card («Dove farmare», «Apri Ingegneria») are reached by the cross and are in «Altro». In every list the pictures at the left and the values at the right are no longer cut. The card of an item moves to a corner when it would cover something to choose.
