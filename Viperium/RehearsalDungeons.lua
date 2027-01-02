@@ -362,6 +362,47 @@ add("scenes", "dungeonPlan", function(stage)
 end)
 
 -- One quest of that journal, in a party where one member has it.
+-- A journal almost full, with three quests to leave. The one that is abandoned only
+-- leaves the list: no button reaches the client.
+add("scenes", "questSpace", function(stage)
+    local tours, missions = stage.core.tours, {}
+    for index, row in ipairs({
+        { 8365, "Pirate Hats Ahoy!", 1446, 390, 0.1, 0 },
+        { 1707, "Water Pouch Bounty", 1446, 3300, 1, 0.4 },
+        { 4501, "Beware of Pterrordax", 1449, 5450, 1, 0, true },
+    }) do
+        missions[index] = {
+            id = row[1],
+            name = row[2],
+            zone = row[3],
+            xp = row[4],
+            share = row[5],
+            part = row[6],
+            elite = row[7],
+        }
+    end
+    stage:replace(tours, "places", function()
+        return 35 + #missions, 40
+    end)
+    stage:replace(tours, "space", function()
+        return { unpack(missions) }, 2
+    end)
+    stage:replace(tours, "lost", function()
+        return {}
+    end)
+    stage:replace(tours, "drop", function(_, mission)
+        for index, row in ipairs(missions) do
+            if row.id == mission.id then
+                table.remove(missions, index)
+                break
+            end
+        end
+        return true, addon.L.tours.abandoned:format(addon.Widgets.display(mission.name))
+    end)
+    stage:openPage("rewardExperience")
+    stage.window.views.rewardExperience:choose("space")
+end)
+
 add("scenes", "dungeonQuest", function(stage)
     local core = stage.core
     local api = core.platform.api

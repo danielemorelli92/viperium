@@ -5,8 +5,9 @@ local View = {}
 View.__index = View
 addon.RewardExperienceView = View
 
--- Missioni, in three chapters: the round of a zone (QuestTourPage.lua), the
--- quests for a group (QuestTourGroup.lua) and all of them on two columns. There
+-- Missioni, in four chapters: the round of a zone (QuestTourPage.lua), the quests
+-- for a group (QuestTourGroup.lua), all of them on two columns and what to leave
+-- to make room in the journal (QuestTourSpace.lua). In the third
 -- a pressed quest opens on the right half, with its rewards and its actions.
 -- RewardExperienceRows.lua has the words of the rows, RewardExperienceQuest.lua
 -- the open quest; `View.ui` holds what the three share.
@@ -88,6 +89,7 @@ function View.new(core, frame, heading, _, openUpgrade)
     self.list:SetAllPoints()
     self.tour = addon.QuestTourPage.new(self, self.body)
     self.group = addon.QuestTourGroup.new(self, self.body)
+    self.space = addon.QuestTourSpace.new(self, self.body)
 
     local scroll = CreateFrame("ScrollFrame", nil, self.list, "UIPanelScrollFrameTemplate")
     local content = CreateFrame("Frame", nil, scroll)
@@ -108,7 +110,7 @@ function View.new(core, frame, heading, _, openUpgrade)
     return self
 end
 
---- Opens a chapter: "tour", "group" or "all".
+--- Opens a chapter: "tour", "group", "all" or "space".
 function View:choose(chapter)
     if chapter == self.chapter then
         return
@@ -288,6 +290,7 @@ function View:refreshStrip(snapshot)
         { "tour", names.tour },
         { "group", names.group, group > 0 and group or nil },
         { "all", names.all, all > 0 and all or nil },
+        { "space", names.space, self.space:badge() },
     }, self.chapter)
     local width = self.pane:GetWidth() or 0
     self.strip:arrange(width > 1 and width or 760)
@@ -317,6 +320,7 @@ function View:refresh(force, keepScroll)
     self:refreshStrip(snapshot)
     self.tour.frame:SetShown(self.chapter == "tour")
     self.group.frame:SetShown(self.chapter == "group")
+    self.space.frame:SetShown(self.chapter == "space")
     self.list:SetShown(self.chapter == "all")
     if self.chapter == "all" then
         self:refreshList(snapshot, loading, force, keepScroll)

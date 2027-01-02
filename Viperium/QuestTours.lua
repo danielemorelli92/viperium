@@ -521,6 +521,60 @@ function Tours:keep(id)
     touch(self)
 end
 
+--- The places of the journal: how many are taken and how many there are.
+function Tours:places()
+    local platform = self.core.platform
+    local log = platform.api.C_QuestLog
+    local limit = platform:read(log and log.GetMaxNumQuestsCanAccept)
+    -- The number the journal itself shows; the quests read when it is not told.
+    local taken = log
+        and platform:read(function()
+            return select(2, log.GetNumQuestLogEntries())
+        end)
+    return addon.isInteger(taken, 0, 500) and taken or #(addon.NameCatalog.quests(platform) or {}),
+        addon.isInteger(limit, 10, 200) and limit or Plan.places
+end
+
+-- What is lost by leaving a quest: its experience, more when part of it is done,
+-- less when it takes a group, and that of the quests it leads to.
+local function cost(mission)
+    return ((mission.xp or 0) * (1 + mission.part) + (mission.ahead or 0)) * (mission.elite and 0.5 or 1)
+end
+
+--- What can be left to make room, the one that is worth the least first, without
+--- those of the round under way and those to keep; then how many wait to be handed
+--- in. Nil until the quests have been looked at.
+function Tours:space()
+    local platform = self.core.platform
+    local result = self.core.activities.result
+    local plan = result and result.tours
+    if not plan then
+        return nil, 0
+    end
+    local kept, under, rows, ready = self:list("questTourKept"), self:under(), {}, 0
+    for _, mission in ipairs(plan.space) do
+        if
+            not kept[mission.id]
+            and not (under and under.quests[mission.id])
+            and addon.Navigation.questStage(platform, mission.id) == "active"
+        then
+            mission.part = Plan.part(platform, mission)
+            rows[#rows + 1] = mission
+        end
+    end
+    table.sort(rows, function(a, b)
+        local first, second = cost(a), cost(b)
+        if first ~= second then
+            return first < second
+        end
+        return a.id < b.id
+    end)
+    for _, quest in ipairs(addon.NameCatalog.quests(platform) or {}) do
+        ready = ready + (addon.Navigation.questStage(platform, quest.id) == "ready" and 1 or 0)
+    end
+    return rows, ready
+end
+
 -- What the client needs to abandon a quest.
 local function abandoning(platform)
     local log = platform.api.C_QuestLog
@@ -558,7 +612,11 @@ local function choose(platform, id, act)
         log.SetSelectedQuest(id)
         log.SetAbandonQuest()
         local right = platform:plain(log.GetAbandonQuest()) == id
-        local result = right and act(log)
+        -- Whatever happens, what was chosen before is put back.
+        local ok, result
+        if right then
+            ok, result = pcall(act, log)
+        end
         if addon.Profile.id(asked) and asked ~= id and platform:plain(log.IsOnQuest(asked)) == true then
             log.SetSelectedQuest(asked)
             log.SetAbandonQuest()
@@ -566,7 +624,7 @@ local function choose(platform, id, act)
         if type(before) == "number" and before > 0 and before ~= id then
             log.SetSelectedQuest(before)
         end
-        return result
+        return ok and result or nil
     end)
 end
 
@@ -591,6 +649,23 @@ function Tours:abandon(id)
     end) == true
 end
 
+--- Abandons a quest the player confirmed: whether it was, and what to say of it.
+function Tours:drop(mission)
+    local texts, platform = addon.L.tours, self.core.platform
+    local name = addon.Widgets.display(mission.name)
+    if platform:inCombat() then
+        return false, addon.L.why.combat
+    end
+    local stage = addon.Navigation.questStage(platform, mission.id)
+    local done = stage == "active" and self:canAbandon(mission.id) and self:abandon(mission.id)
+    local said = done and texts.abandoned
+        or stage == "ready" and texts.abandonReady
+        or not stage and texts.abandonGone
+        or texts.abandonFailed
+    touch(self)
+    return done, said:format(name)
+end
+
 -- Where the player is ------------------------------------------------------------
 
 local function indoors(platform)
@@ -599,14 +674,12 @@ end
 
 --- Whether the journal has no place for what the stop gives.
 function Tours:crowded(stop)
-    local platform = self.core.platform
-    local log = platform.api.C_QuestLog
-    local limit = platform:read(log and log.GetMaxNumQuestsCanAccept)
+    local taken, limit = self:places()
     local taking = false
     for _, task in ipairs(stop.tasks) do
         taking = taking or task.kind == "take"
     end
-    return taking and addon.isInteger(limit, 10, 200) and #(addon.NameCatalog.quests(platform) or {}) >= limit
+    return taking and taken >= limit
 end
 
 -- The quests done in the round that are handed in out of its zone: a stop where

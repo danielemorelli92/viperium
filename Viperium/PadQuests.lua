@@ -4,7 +4,7 @@ local Mouse, Parts, Group = addon.RewardExperienceView, addon.PadParts, addon.Qu
 local display = Widgets.display
 local words, ui = L.padQuests, Mouse.ui
 
--- Missioni with the joystick, in the three chapters of the page of the mouse
+-- Missioni with the joystick, in the four chapters of the page of the mouse
 -- (RewardExperienceView.lua), turned by LB and RB: the round of a zone is a map
 -- (PadTour.lua), the quests for a group and all of them are lists with their sheet.
 -- What a quest allows and where it leads are of the page of the mouse.
@@ -31,6 +31,12 @@ function View.new(core, frame, heading, _, openUpgrade)
     end)
     self.tour = addon.PadTour.new(self, pane, heading)
     self.group = setmetatable({ view = self, core = core }, Group)
+    self.space = setmetatable({ view = self, core = core }, addon.QuestTourSpace)
+    self.space.confirm = addon.PageParts.confirm(pane)
+    addon.PadForm.over(pane, self.space.confirm)
+    pane:HookScript("OnHide", function()
+        self.space.confirm:Hide()
+    end)
     self.list = addon.PadList.new(core, pane, function(key)
         self.listed, self.asked = key, nil
         self:refresh(true)
@@ -278,6 +284,61 @@ local function drawGroup(self)
     )
 end
 
+-- What to leave to make room: X leads to the quest, A asks before abandoning it.
+function View:spaceEntry(mission)
+    local quest = self.group:questOf(mission)
+    return {
+        quest = quest,
+        name = display(mission.name),
+        text = self.space:about(mission),
+        value = self.space.worth(mission),
+        icon = "quest",
+        primary = {
+            L.tours.lead,
+            function()
+                self:track(quest)
+            end,
+        },
+        verb = L.tours.abandon,
+        open = function()
+            self.space:ask(mission)
+        end,
+        sheet = function()
+            -- The same experience in the sheet as in the row.
+            local told = setmetatable({ xp = mission.xp }, { __index = quest })
+            local place, stage = placeOf(self, quest)
+            return {
+                title = display(mission.name),
+                text = self.space:about(mission),
+                subject = mission.zone and { map = mission.zone, icon = "quest" } or nil,
+                facts = {
+                    place and { L.experiencePlace[stage or "offer"], place } or nil,
+                },
+                note = (self.space.ready or 0) > 0 and self.space:hint() or L.tours.space.protected,
+                parts = rewardsOf(self, told),
+            }
+        end,
+    }
+end
+
+local function drawSpace(self)
+    local missions, entries = self.space:missions(), {}
+    for index, mission in ipairs(missions or {}) do
+        entries[index] = {
+            key = mission.id,
+            make = function()
+                return self:spaceEntry(mission)
+            end,
+        }
+    end
+    self.list:set(
+        { { "space", self.space:places() } },
+        "space",
+        entries,
+        not entries[1] and (missions and L.tours.space.empty or L.activityReading) or nil
+    )
+end
+
 --- The crumb of the zones to choose from: B leads back to the round.
 function View:shellPath()
     if self.chapter == "tour" and self.tour.picking and self.tour:current() then
@@ -347,7 +408,10 @@ function View:refresh(force)
     self.snapshot, self.loading, self.drawnChapter = snapshot, loading, self.chapter
     self.fighting, self.drawnTour = fighting, tours.version
     local names = L.tours.chapters
-    self.bar:set({ { "tour", names.tour }, { "group", names.group }, { "all", names.all } }, self.chapter)
+    self.bar:set(
+        { { "tour", names.tour }, { "group", names.group }, { "all", names.all }, { "space", names.space } },
+        self.chapter
+    )
     local onTour = self.chapter == "tour"
     self.tour.frame:SetShown(onTour)
     self.list.pane:SetShown(not onTour)
@@ -355,6 +419,8 @@ function View:refresh(force)
         self.tour:draw()
     elseif self.chapter == "group" then
         drawGroup(self)
+    elseif self.chapter == "space" then
+        drawSpace(self)
     else
         seek(self)
         drawAll(self, snapshot, loading)

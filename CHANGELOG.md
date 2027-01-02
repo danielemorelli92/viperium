@@ -8,6 +8,7 @@
 - **Who does not show the exclamation mark**: Eva Sarkhoff, for the quests of Scholomance, offers hers only after her whole story; Franclorn Forgewright is seen only by the dead and Magistrate Marduke only with Spectral Essence worn. It is said wherever the addon says from whom a quest is taken, also by the map, the arrow and Guidami.
 - **The level of a piece** is one step at the start for who has it, and comes before «Indossalo», with its reason, for who does not.
 - **Guidami, quests where somebody is to be talked to** said «Uccidi» and the name: now «Parla con». It was so in about a hundred quests, those of the trainers too. The same with the joystick. Not tried in the game.
+- **Missioni › Fai spazio**: how many of the 40 places of the journal are taken, and what can be left to make room, whenever you want it: the quest that is worth the least first, with its zone, how much of it is done and its experience. **Abbandona** asks first and says what is lost, one quest at a time. Quests to be handed in are never in the list: a line says how many there are, because handing them in frees a place for nothing. A quest that opens others counts what those give too. Never there: class quests, keys, accesses, dungeons, professions, special bags and tools, useful rewards, a standing that is followed, those of the round under way and those you chose to keep. With the joystick it is the fourth chapter: X leads to the quest, A asks, and the red answer is held down. New files: close and open the game again. Not tried in the game.
 
 ## 3.159.0
 

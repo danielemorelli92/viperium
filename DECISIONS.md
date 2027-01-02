@@ -2778,3 +2778,12 @@ The owner did not find the way to Highlord Omokk clear, with a screenshot where 
 - A way that crosses floors within one step, without a name of a room to tell them apart, is drawn on one map made of rectangles of each floor (`PATCHES` in `scripts/generate_guide_charts.py`): all of it is seen at once and nobody has to press a button halfway. The other choice, one step for each floor, would have waited for a click.
 - The way is drawn with arrows that move, as the owner had asked for the maps of the guides.
 - Where the player stands cannot be shown: the client gives no position inside an instance. The green ring is where the way of the step starts.
+
+## Room in the journal (owner, 2027-01-02)
+
+The owner asked whether Missioni says what to abandon, and said yes to having it at any time. It is a chapter of the page, not a window, so mouse and joystick find it in the same place.
+
+- **Order**: the experience the quest still gives, more when part of it is done, plus that of the quests it opens (three on, those the addon knows), half when it takes a group. By its own experience alone the first places went to the first step of long chains: 247 of the 1,255 quests of the Horde under 60 open others that give three times as much or more. No single quest is called useless: the player sees zone, progress and worth, and chooses.
+- **Never listed**: what `Plan` already protects at the end of a round (class, dungeons, chains, useful rewards), the quests the addon itself sends the player to whatever they give (`Facts.serves`: keys, accesses, special rewards up to their last level, specializations, ranks of a profession and every quest that asks for one), those of a standing that is followed, those whose reward the client has still to load, what is ready to hand in, the round under way, what was answered with **Tienila**, and quests whose experience is not known.
+- **One at a time**, after a question with what is lost. `Tours:drop` is the only way to abandon, for this page and for the window of the round: it checks again that the quest is in the journal and unfinished, that the client allows it and that there is no fight. Half a second must pass before the answer, or a double click would give it.
+- Without the limit from the client, 40.

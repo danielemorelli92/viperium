@@ -1865,6 +1865,16 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 6. Close it to the header during a hunt: what to do and the count are still there.
 7. A quest with steps (Morrowgrain Research): are they right? Write the wrong ones with the name of the quest.
 
+## Room in the journal (2027-01-02)
+
+`tests/quest_tours.lua`, `tests/gamepad_forms.lua`, the rehearsal "Fai spazio nel diario" and the previews `progressione-esperienza-spazio*` and `joystick-missioni-spazio*` cover it. **NOT RUN** on Forever. Close and open the game after the update.
+
+1. **Missioni › Fai spazio**: is the number of places the one of the journal of the game? Write both if they differ (the client may count hidden quests).
+2. No class quest, key, access, dungeon, bag or tool of the special rewards, quest of a profession, and nothing of the round under way is in the list. A quest just taken whose reward is better than what you wear is not there either.
+3. **Abbandona** on a quest you do not want: the question names it and what is lost: experience, items, a reward that is a gain, the quests it opens. **Tienila** changes nothing. Answer yes: exactly that quest is gone from the journal, the list and the number follow. No "has been blocked" may appear.
+4. In a fight the button is off and says why.
+5. With the joystick: A opens the question, a short press of A on the red button does nothing, B goes back.
+
 ## The sounds of the addon (owner, 2027-01-01)
 
 Automated tests (`tests/sounds.lua`, the preview pages `impostazioni-suoni*`) cover what each thing starts with, the choices, the silence, the old switches and the page, also with the gamepad interface. **NOT RUN** on Forever:
