@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.166.0
+
 - **Equipaggiamento, the chosen piece**: «Impegno» and «Bis pre-raid» together no longer cover «Cosa cambia». When they do not both fit beside «Come prenderlo» they go on the line under it, at every width of the window and with the joystick too.
 - **Gare**: a race with a long title and hidden scores no longer pushes «Nascosta» over the time left. Not tried in the game.
 

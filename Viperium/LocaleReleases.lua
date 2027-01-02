@@ -34,6 +34,21 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.166.0",
+        {
+            "upgrades",
+            "fixed",
+            "Cosa cambia",
+            "Le etichette accanto a Come prenderlo non lo coprono più.",
+        },
+        {
+            "competitions",
+            "fixed",
+            "Titoli lunghi",
+            "Nascosta non finisce più sul tempo che manca.",
+        },
+    },
+    {
         version = "3.165.0",
         {
             "goals",
