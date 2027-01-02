@@ -34,6 +34,27 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.161.0",
+        {
+            "dungeonLoot",
+            "better",
+            "Meno tappe da confermare",
+            "I tratti di solo cammino sono uniti al boss che segue e si chiudono quando inizia lo scontro.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Strategia già sulla strada",
+            "Nome del boss, strategia e indicazione seguente si leggono mentre cammini. Avanti mostra la mappa dopo.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Dire Maul West",
+            "I due piloni dei balconi sono una tappa sola.",
+        },
+    },
+    {
         version = "3.160.0",
         {
             "upgrades",

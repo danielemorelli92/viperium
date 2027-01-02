@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.161.0
+
 - **Guidami in the dungeons, a stretch of road no longer waits for «Fatto»**, in all eleven places where a step was only walking (Dire Maul, Blackmaw Hold, Krol'dok Stronghold, Onyxia's Lair). It now belongs to the boss it leads to: the window has his name and his strategy, where to go now and, under it, where to go after. It closes by itself when his fight starts, **Avanti** shows the next map before, and the map of his floor can be opened while on the road.
 - **Things to do before a boss** (pylons, traps, disguises) close at the start of his fight, where before it took his death. In Dire Maul West the two pylons of the balconies are one step with one way, and Tendris and Illyanna leave behind the pylons before them. Not tried in the game.
 
