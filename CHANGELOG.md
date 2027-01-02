@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.159.0
+
 - **Classe › Missioni di classe says where the book of Dire Maul is found**: the quests that begin from a book (the seal of every class, Quel'Serrar) have a first step, **Procurati il libro**, with who leaves it, the red books on the floor, the auction house and the three entrances on the map. It is done by itself when the book is in the bags or in the bank, or when the quest has begun.
 - **Cosa portare says where each thing comes from**, under its name and for every class: before it was only in the words that appear with the pointer on the picture. The same with the joystick and in the app for PC. Not tried in the game.
 - **The popup «Viperium has been blocked» with the joystick**: two more ways that can cause it are closed. With the joystick interface the windows of Viperium are no longer in the game's list for Escape, and **/vm** and **/viperium** are no longer commands of the chat's own list: they still work when written in the chat, after a line in which the game says it does not know them, but not inside a macro. Other addons found both causes; not seen in the game with Viperium yet. Nothing changes with mouse and keyboard.
