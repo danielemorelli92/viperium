@@ -1856,6 +1856,7 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 7. A quest with steps (Morrowgrain Research): are they right? Write the wrong ones with the name of the quest.
 8. At an enemy to kill (Beware of Pterrordax): only the figure is in the square, without swords under it, also after some kills. Under the name there are small swords and «Basta ucciderli». At an enemy that must leave something (Shizzle's Flyer): the picture of the item and «Devono lasciarti gli oggetti».
 9. The figures of a flying creature, a large one and a person: whole, a little to the side, not too dark; the level can be read. Under the title the piece of the stop of now is gold.
+10. With something of a quest of the round in the bank (Morrowgrain) and the round already begun: at its stop the window says «In banca ne hai …» with the right number. Go to Gadgetzan, or to any town with a bank: «Passa dalla banca» names it, the arrow leads to the banker, and once it is taken the round goes on. Another time press **Salta**: at the next bank it is not proposed again. If the number is missing, open the bank once and look again; write whether it came then.
 
 ## Room in the journal (2027-01-02)
 

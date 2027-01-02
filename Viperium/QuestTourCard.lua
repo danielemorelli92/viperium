@@ -21,7 +21,8 @@ local SIZE = { default = 348, least = 264, most = 680, low = 120, high = 900, wi
 SIZE.tall, SIZE.share = 600, 0.72
 -- In a window lower than what there is to say the parts go in this order, each from
 -- its level on; what to do stays.
-local LEVELS = { later = 1, same = 2, map = 3, how = 4, rows = 5, face = 6, quest = 7, foot = 7, last = 7 }
+local LEVELS =
+    { later = 1, same = 2, map = 3, how = 4, rows = 5, short = 6, face = 7, quest = 8, foot = 8, last = 8 }
 -- From this width on, inside the margins, the figure is at its largest.
 local ROOMY = 280
 -- What the line of the things that wait and the last one of the preparation take.
@@ -297,23 +298,30 @@ local function add(self, y, data)
     return y + (data.title and LINE + 4 or LINE)
 end
 
--- What to do, large: { subject, verb, title, aim?, how?, have?, need? }.
+-- What to do, large: { subject, verb, title, aim?, how?, have?, need?, bank? }. In a low
+-- window what is wanted of the enemies is only its picture, before the action, and what
+-- the bank has is in the bar.
 local function hero(self, y, data)
-    local sheet = self.sheet
-    local size = self.level >= LEVELS.face and 40 or self.inner < ROOMY and 72 or 88
+    local sheet, short = self.sheet, self.level >= LEVELS.short
+    local size = self.level >= LEVELS.face and 40 or (short or self.inner < ROOMY) and 72 or 88
     local x = self.left + size + 11
     local width = self.inner - size - 11
     sheet:face(self.left, y, size, data.subject)
-    local bottom = sheet:text(x, y - 1, width, data.verb, "body", colors.successText) + 1
+    local aside = short and data.aim and sheet:mark(x, y - 1, data.aim.item) or 0
+    local bottom = sheet:text(x + aside, y - 1, width - aside, data.verb, "body", colors.successText) + 1
     bottom = sheet:text(x, bottom, width, data.title, "rail", colors.text)
-    if data.aim and self.level < LEVELS.face then
+    if data.aim and not short then
         bottom = sheet:aim(x, bottom + 4, width, data.aim.item, data.aim.text) + 1
     end
     if data.how and self.level < LEVELS.how then
         bottom = sheet:text(x, bottom + 3, width, data.how, "meta", colors.secondary)
     end
-    if data.need and data.need > 1 then
-        bottom = sheet:bar(x, bottom + 6, width, data.have or 0, data.need)
+    local counted = data.need and data.need > 1
+    if counted then
+        bottom = sheet:bar(x, bottom + 6, width, data.have or 0, data.need, short and data.bank or nil)
+    end
+    if data.bank and not (short and counted) then
+        bottom = sheet:text(x, bottom + 5, width, data.bank, "meta", colors.goldTitle)
     end
     return math.max(bottom, y + size)
 end
@@ -321,7 +329,7 @@ end
 -- What comes next and "Salta", on the last line.
 local function foot(self, y, text, skips)
     local sheet, inner = self.sheet, self.inner
-    if (text or skips) and self.level < LEVELS.foot then
+    if (text or skips) and self.level < LEVELS.short then
         y = sheet:rule(self.left, y + 1, inner) + 8
     end
     if text and self.level < LEVELS.foot then
@@ -441,7 +449,10 @@ function draw.prepare(self, state, y)
         local text = waiting == 1 and words.moreOne or words.moreMany:format(waiting)
         y = sheet:text(x + 1, y, width, text, "meta", colors.secondary) + 5
     end
-    return foot(self, y + 3, texts.reach:format(display(state.round.name)), true)
+    -- Beside a bank in the zone itself there is nowhere to go.
+    local there = pack.passing and not state.way
+    local after = there and display(state.stop.title) or texts.reach:format(display(state.round.name))
+    return foot(self, y + 3, after, true)
 end
 
 -- Out of the zone: what to take to get there, then the stop that waits.
@@ -474,10 +485,11 @@ local function noteOf(deed)
 end
 
 local function rowOf(self, y, deed)
+    local note, bank = noteOf(deed), Deeds.bank(self.core, deed)
     return self.sheet:row(self.left, y, self.inner, {
         subject = deed.act == "collect" and { item = deed.item } or subject(deed),
         title = Deeds.line(deed),
-        note = noteOf(deed),
+        note = note and bank and note .. "\n" .. bank or note or bank,
         quest = self.level < LEVELS.quest and deed.mission.name or nil,
         count = Deeds.count(deed),
     }) + 6
@@ -523,6 +535,7 @@ local function work(self, state, y, height)
         how = deed.how,
         have = deed.have,
         need = deed.need,
+        bank = Deeds.bank(self.core, deed),
     }) + 7
     if self.level < LEVELS.quest then
         y = sheet:quest(x + 1, y, width, deed.mission.name) + 7
@@ -782,7 +795,8 @@ function Card:show(state)
     frame.grip:Show()
     Theme.setText(frame.heading, display(round.name))
     local stop = state.stop
-    local count = state.kind == "prepare" and texts.prepare.count
+    local passing = state.pack and state.pack.passing
+    local count = state.kind == "prepare" and (passing and texts.prepare.passing or texts.prepare.count)
         or stop and stop.number and texts.of:format(stop.number, round.total)
         or ""
     Theme.setText(frame.count, count)
@@ -807,7 +821,11 @@ function Card:show(state)
     -- A low and wide window has the map on the left of the words.
     self.wide = width >= SIZE.wide
     self.beside = self.wide and ceiling ~= nil and Window.beside(width, ceiling) and ceiling < width * 0.7
-    Theme.hint(frame.skip, texts.skip, { state.kind == "prepare" and texts.prepare.skipTip or texts.skipTip })
+    Theme.hint(frame.skip, texts.skip, {
+        passing and texts.prepare.stayTip
+            or state.kind == "prepare" and texts.prepare.skipTip
+            or texts.skipTip,
+    })
     local bottom = fit(self.limit, function(level, height)
         for _, control in ipairs({ frame.skip, frame.abandon, frame.keep, frame.go, frame.other }) do
             control:Hide()
@@ -863,7 +881,8 @@ function Card:shrink(state, width)
     local verb, title, count = texts.over, round.name, nil
     local have, need
     if state.kind == "prepare" then
-        verb, title = texts.prepare.lead, texts.prepare.count
+        verb = texts.prepare.lead
+        title = state.pack.passing and texts.prepare.bank or texts.prepare.count
     elseif state.kind == "travel" then
         local row = Words.way(self.core.platform, state.way)[1]
         verb, title = texts.reach:format(round.name), (row.lead and row.lead .. " " or "") .. row.text

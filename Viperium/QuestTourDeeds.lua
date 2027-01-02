@@ -193,6 +193,16 @@ function Deeds.aim(deed)
     end
 end
 
+--- "In banca ne hai 6", when an item still to be had lies there; nil otherwise.
+function Deeds.bank(core, deed)
+    local banked = deed.act == "collect" and deed.item and addon.QuestTourPack.banked(core, deed.item)
+    if not banked then
+        return nil
+    end
+    local words, left = addon.L.tours.bank, (deed.need or 1) - (deed.have or 0)
+    return (deed.need and banked >= left and words.enough or words.some):format(banked)
+end
+
 --- "Raccogli altre 8 Webbed Pterrordax Scale": the same in one line.
 function Deeds.line(deed)
     local words, name = addon.L.tours.lines[deed.act], deed.name or ""
