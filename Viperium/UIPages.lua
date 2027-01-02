@@ -491,6 +491,10 @@ function makers.calendar(ui, make)
             local group = creature and addon.DungeonCatalogue.group(raid, creature)
             ui:navigate("dungeonGuide", nil, { key = raid, group = group or "boss" })
         end,
+        -- What to carry, in the guide of the class.
+        supplies = function()
+            ui:navigate("classGuide", nil, "gear")
+        end,
         lootRecord = function()
             ui.lootDesk:open("record")
         end,

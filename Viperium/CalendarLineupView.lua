@@ -41,6 +41,10 @@ function View:buildLineup()
         control.state = Theme.chip(control, "green", "")
         control.state:SetPoint("RIGHT", -10, 0)
         control.role:SetPoint("RIGHT", control.state, "LEFT", -6, 0)
+        -- In the hour before a raid, what this member lacks.
+        control.lacks = Theme.textLine(control, "meta", colors.goldTitle)
+        control.lacks:SetPoint("LEFT", control.label, "RIGHT", 12, 0)
+        control.lacks:SetPoint("RIGHT", control.role, "LEFT", -8, 0)
         self.members[index] = control
     end
     self.lineupEmpty = Theme.text(body, "body", colors.muted)
@@ -76,6 +80,22 @@ function View:buildLineup()
     self.invite:SetPoint("BOTTOMRIGHT")
 end
 
+--- In the hour before a raid: the line of who has everything, and lacks(guid) with what a
+--- member lacks in words, which only who organizes and that member see.
+function View:checkOf(record, lineup, at)
+    local service, event = self.core.raidCheck, record.current
+    if not service or not addon.RaidCheck.open(event, at) then
+        return nil, function() end
+    end
+    local manage = self.service:canAct(event, true)
+    return service:line(self.key, lineup),
+        function(guid)
+            local said = (manage or guid == self.core.character) and service:of(self.key, guid)
+            local list = said and addon.RaidCheck.lacks(said) or {}
+            return list[1] and table.concat(list, ", ") or nil
+        end
+end
+
 function View:refreshLineup(record, at)
     local lineup, seats = self.service:lineup(record)
     local members = self.core.roster.members
@@ -93,7 +113,9 @@ function View:refreshLineup(record, at)
         end
     end
     Theme.setTrail(self.lineupBack, display(record.current.title))
-    self.lineupText:SetText(L.calendarSeatsTaken:format(seats, record.current.capacity))
+    local checked, lacks = self:checkOf(record, lineup, at)
+    local taken = L.calendarSeatsTaken:format(seats, record.current.capacity)
+    self.lineupText:SetText(checked and taken .. " · " .. checked or taken)
     for index, control in ipairs(self.members) do
         local row = index <= size and lineup[before + index] or nil
         self.visibleMembers[index] = row
@@ -103,6 +125,7 @@ function View:refreshLineup(record, at)
             local name = display(member.target or L.none)
             control:SetText(name)
             control.label:SetTextColor(unpack(colors.text))
+            Theme.setText(control.lacks, lacks(row.guid) or "")
             Theme.setChip(control.role, "sky", L.calendarRoles[row.role])
             Theme.setChip(control.state, statusChips[row.status] or "grey", L.calendarStates[row.status])
             Theme.stripeRow(control, index)

@@ -285,6 +285,7 @@ Discord.lua
 Wishes.lua
 RaidRoster.lua
 RaidReport.lua
+RaidCheck.lua
 DiscordCodec.lua
 DiscordNames.lua
 DiscordLinks.lua

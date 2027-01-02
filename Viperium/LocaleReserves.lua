@@ -200,3 +200,22 @@ L.raidReport = {
     atLast = "ucciso alle %s, al tentativo %d",
     failed = { "non ucciso, 1 tentativo", "non ucciso, %d tentativi" },
 }
+
+-- What one has along before a raid: RaidCheck.lua.
+L.raidCheck = {
+    bags = "Nelle borse",
+    drinks = { "1 pozione o elisir", "%d tra pozioni ed elisir" },
+    food = { "1 cibo con bonus", "%d cibi con bonus" },
+    repairs = "Riparazioni",
+    repairsText = "pezzo più consumato: %d%%",
+    brokenText = { "un pezzo è rotto", "%d pezzi sono rotti" },
+    see = "Vedi",
+    -- What somebody lacks, in a list.
+    worn = "riparazioni %d%%",
+    broken = "un pezzo rotto",
+    noDrinks = "nessuna pozione",
+    noFood = "nessun cibo",
+    count = { "%d su %d ha tutto", "%d su %d hanno tutto" },
+    silent = { "di uno non si sa", "di %d non si sa" },
+    notice = "%s: %s",
+}

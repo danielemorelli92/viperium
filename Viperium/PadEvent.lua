@@ -247,6 +247,9 @@ function View:buildLineup()
         self.lineupRole = key
         self:refresh()
     end)
+    -- How many have everything, in the hour before a raid.
+    self.checked = Parts.line(lineup, "padNote", Theme.colors.goldTitle)
+    self.checked:SetPoint("TOPLEFT", self.answered.table.frame, "BOTTOMLEFT", 2, -4)
     self.decide = {}
     for index, decision in ipairs(decisions) do
         self.decide[index] = Parts.hidden(lineup, function()
@@ -258,7 +261,7 @@ function View:buildLineup()
     end
 end
 
-function View:lineupEntry(record, row, manage)
+function View:lineupEntry(record, row, manage, lacks)
     local member = self.core.roster.members[row.guid]
     local seated = row.status == "C"
     return {
@@ -268,7 +271,7 @@ function View:lineupEntry(record, row, manage)
         color = Theme.classColor(member and member.classID),
         classID = member and member.classID,
         online = member and member.presence == "memberStatusOnline",
-        text = L.calendarRoles[row.role],
+        text = L.calendarRoles[row.role] .. (lacks and " · " .. lacks or ""),
         value = L.calendarStates[row.status],
         primary = manage
                 and seated
@@ -291,6 +294,7 @@ function View:lineupEntry(record, row, manage)
                     { L.padEvent.role, L.calendarRoles[row.role] },
                     member and member.level and { L.padEvent.level, tostring(member.level) } or nil,
                 },
+                note = lacks and Words.sentence(lacks) or nil,
             }
         end,
     }
@@ -310,12 +314,14 @@ function View:refreshLineup(record, at)
     end
     local manage = Event.live(event, at) and self.service:canAct(event, true)
     local listed = #names > 1 and self.lineupRole or "all"
+    local checked, lacks = self:checkOf(record, rows, at)
     local entries = {}
     for _, row in ipairs(rows) do
         if listed == "all" or row.role == listed then
-            entries[#entries + 1] = self:lineupEntry(record, row, manage)
+            entries[#entries + 1] = self:lineupEntry(record, row, manage, lacks(row.guid))
         end
     end
+    Theme.setText(self.checked, checked and Words.sentence(checked) or "")
     self.managed, self.seats = manage, seats
     self.lineupChapters:set(self:chaptersOf(record), "lineup")
     self.answered:set(names, listed, entries, not entries[1] and L.calendarEmptyLineup or nil)

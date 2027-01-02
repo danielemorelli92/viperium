@@ -730,6 +730,10 @@ L.rehearsalCases = {
         "Soft reserve da scegliere",
         "Manca un’ora alla chiusura delle prenotazioni e non hai scelto niente. «Apri» porta ai pezzi del raid.",
     },
+    raidCheck = {
+        "Cosa manca prima di un Raid",
+        "Mezz’ora prima del Raid, una volta sola, a chi ha qualcosa da riparare o non ha pozioni o cibo. «Apri» porta all’evento, con le righe «Nelle borse» e «Riparazioni».",
+    },
     lootReserved = {
         "Bottino: tira un pezzo prenotato da te",
         "Si apre il bottino del boss, poi parte il tiro tra te e un altro. Premi Need: il dado si ferma su 87. Il numero è inventato, /roll non parte.",
@@ -769,6 +773,10 @@ L.rehearsalCases = {
     raidReport = {
         "Resoconto della serata",
         "L’evento di un Raid finito, visto da chi l’ha organizzato: boss, tentativi, presenti e bottino. «Strategia» apre la guida del boss da rivedere.",
+    },
+    raidChecks = {
+        "Chi ha tutto prima di un Raid",
+        "L’elenco di chi viene nell’ora prima del Raid, visto da chi organizza: quanti hanno tutto e, accanto al nome, cosa manca.",
     },
     eventForm = {
         "Nuovo evento",

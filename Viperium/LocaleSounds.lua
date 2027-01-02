@@ -29,6 +29,7 @@ L.soundGroups = {
 L.soundKinds = {
     announcements = "Annunci",
     calendar = "Eventi a cui partecipi",
+    raidCheck = "Cosa manca prima di un Raid",
     events = "Nuovi eventi",
     groups = "Un gildano cerca compagni",
     interest = "Qualcuno vuole unirsi a te",

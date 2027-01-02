@@ -121,8 +121,42 @@ local function pieces(core, go)
     }
 end
 
+-- From the day before: what is in the bags for the role, and the gear to repair.
+local function carried(core, role, go)
+    local found, words, rows = core.raidCheck:own(role), L.raidCheck, {}
+    if found.drinks or found.food then
+        local has = {}
+        for _, part in ipairs({
+            { found.drinks, words.drinks, words.noDrinks },
+            { found.food, words.food, words.noFood },
+        }) do
+            local many = part[1]
+            has[#has + 1] = many and (many > 0 and addon.Widgets.counted(part[2], many) or part[3]) or nil
+        end
+        rows[1] = {
+            name = words.bags,
+            text = Words.sentence(table.concat(has, ", ")),
+            icon = (found.drinks == 0 or found.food == 0) and "ring" or "check",
+            button = words.see,
+            open = go.supplies,
+        }
+    end
+    if found.repair then
+        rows[#rows + 1] = {
+            name = words.repairs,
+            text = Words.sentence(
+                found.broken > 0 and addon.Widgets.counted(words.brokenText, found.broken)
+                    or words.repairsText:format(found.repair)
+            ),
+            icon = found.repair < addon.RaidCheck.worn and "ring" or "check",
+            alarm = found.broken > 0,
+        }
+    end
+    return rows
+end
+
 --- What to show under the answer to a raid still to come, for who may come and
---- has not said no: a list of { name, text, icon, plain, button, gold, open }.
+--- has not said no: a list of { name, text, icon, plain, alarm, button, gold, open }.
 function View:readyRows(record, board, at)
     local core, event = self.core, record.current
     local member, own = core.roster.members[core.character], record.responses[core.character]
@@ -141,6 +175,11 @@ function View:readyRows(record, board, at)
         rows[2] = week(core, raid, event.start, at)
         if board.rules.count > 0 then
             rows[#rows + 1] = reserve(self, record, board, at)
+        end
+    end
+    if event.start - at <= addon.RaidCheck.rows then
+        for _, row in ipairs(carried(core, own and own.role or Event.roles[self.roleIndex], go)) do
+            rows[#rows + 1] = row
         end
     end
     rows[#rows + 1] = pieces(core, go)
@@ -214,7 +253,10 @@ function View:drawReady(rows, y, inner)
             Theme.setIcon(
                 row.icon,
                 data.icon,
-                done and colors.success or data.plain and colors.muted or colors.gold
+                done and colors.success
+                    or data.alarm and colors.danger
+                    or data.plain and colors.muted
+                    or colors.gold
             )
             local pressed = data.button and data.open and true or false
             local room = inner - textLeft - (pressed and buttonWidth + 8 or 0)

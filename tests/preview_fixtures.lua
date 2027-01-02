@@ -2997,6 +2997,25 @@ function Fixtures.views(ui, client)
     page("raid-resoconto", "calendar", { evening({ mine = true }) })
     page("raid-resoconto-assente", "calendar", { evening({ away = true }) })
     page("raid-resoconto-onyxia", "calendar", { evening({ title = "Onyxia's Lair", raid = "onyxiasLair" }) })
+    -- Half an hour before: what the player has along, and who comes for who organizes.
+    local function before(screen, options)
+        local title = "The Barrow Deeps"
+        return gathering({ title = title, location = title }, "TTHHHDDDD", "CD", function(key, finish)
+            local view = ui:pageView("calendar")
+            Fixtures.hourBefore(ui.core, key, options)
+            view.key, view.screen, view.message = key, screen, nil
+            view:refresh()
+            client.settle()
+            view:refresh()
+            view.refresh = function() end
+            Fixtures.noHourBefore(ui.core)
+            finish()
+        end)
+    end
+    page("raid-prima", "calendar", { before("detail", {}) })
+    page("raid-prima-rotto", "calendar", { before("detail", { broken = true }) })
+    page("raid-prima-chi", "calendar", { before("lineup", { mine = true }) })
+    page("raid-prima-membro", "calendar", { before("lineup", {}) })
     page("raid-soft-reserve", "calendar", { reserves("reserves", { free = false }) })
     page("raid-soft-reserve-bottino", "calendar", { reserves("reserves", { filter = "all" }) })
     page(
@@ -7172,6 +7191,41 @@ function Fixtures.pastEvening(core, key, options)
     end
 end
 
+--- Makes the event `key` begin in half an hour, with what each one has said to have.
+function Fixtures.hourBefore(core, key, options)
+    local record = core.calendar:data()[key]
+    local event, at, people = record.current, core.platform:serverTime(), {}
+    event.start, event.cutoff = at + 1700, at + 1700
+    if options.mine then
+        event.owner, event.actor = core.character, core.character
+    end
+    core.policy.displayModerates = function()
+        return options.mine == true
+    end
+    for guid in pairs(record.responses) do
+        people[#people + 1] = guid ~= core.character and guid or nil
+    end
+    table.sort(people)
+    local rows = {}
+    for index, guid in ipairs(people) do
+        rows[guid] = index ~= 6 and { repair = 100 - index, drinks = true, food = true } or nil
+    end
+    rows[people[2]].repair = 18
+    rows[people[4]].drinks, rows[people[4]].food = false, false
+    rows[people[5]].repair, rows[people[5]].drinks, rows[people[5]].food = 0, false, false
+    rows[people[7]].food = false
+    rows[core.character] = { repair = 34, drinks = false, food = true }
+    core.raidCheck:data(true)[key] = rows
+    core.raidCheck.reading = nil
+    core.raidCheck.sample = options.broken and { repair = 0, broken = 2, drinks = 3, food = 0 }
+        or { repair = 34, broken = 0, drinks = 0, food = 12 }
+end
+
+function Fixtures.noHourBefore(core)
+    core.guild.raidChecks, core.raidCheck.sample, core.raidCheck.reading = nil, nil, nil
+    core.policy.displayModerates = nil
+end
+
 function Fixtures.noEvening(core)
     core.guild.lootLog, core.guild.raidReports, core.policy.displayModerates = nil, nil, nil
 end
@@ -8440,6 +8494,18 @@ function Fixtures.views(ui, client)
             event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
             form = "report",
         },
+        {
+            "raid-prima",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "before",
+        },
+        {
+            "raid-prima-chi",
+            "calendar",
+            event = { { title = "The Barrow Deeps", location = "The Barrow Deeps" }, "TTHHHDDDD", "CD" },
+            form = "beforeWho",
+        },
         { "raid-regole-scelte", "calendar", event = { {}, "THDDDDD", "CD" }, form = "rules" },
         { "torneo", "tournaments", form = "cup" },
         { "torneo-tappe", "tournaments", form = "cupStages" },
@@ -8741,6 +8807,20 @@ Fixtures.padForms = {
         view:openChapter("report")
         step.restore = function()
             Fixtures.noEvening(core)
+        end
+    end,
+    before = function(ui, step)
+        Fixtures.hourBefore(ui.core, ui.calendarPad.key, {})
+        ui.calendarPad:refresh()
+        step.restore = function()
+            Fixtures.noHourBefore(ui.core)
+        end
+    end,
+    beforeWho = function(ui, step)
+        Fixtures.hourBefore(ui.core, ui.calendarPad.key, { mine = true })
+        ui.calendarPad:openChapter("lineup")
+        step.restore = function()
+            Fixtures.noHourBefore(ui.core)
         end
     end,
     reservesMine = function(ui)

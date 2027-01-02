@@ -54,6 +54,7 @@ function Store.open(saved)
             "wishes",
             "raidRoster",
             "raidReports",
+            "raidChecks",
             "signals",
             "finalizations",
             "privateFinalizations",

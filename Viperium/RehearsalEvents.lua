@@ -142,6 +142,47 @@ add("notices", "raidElsewhere", function(stage)
     }, at, true)
 end)
 
+-- Half an hour before a raid, with the gear worn and nothing to drink.
+local function beforeRaid(stage, owner)
+    local at = clock(stage)
+    local record = calendarEvent(stage, 1, at + 1700, {
+        kind = "raid",
+        title = "The Barrow Deeps",
+        location = "The Barrow Deeps",
+        duration = 180,
+        capacity = addon.CalendarEvent.raidSizes[1],
+        tanks = 2,
+        healers = 3,
+        owner = owner,
+        actor = owner,
+    })
+    answer(stage, record, { "CT", "CT", "CH", "CH", "CH", "CD", "CD", "CD", "CD" })
+    record.responses[me(stage)] = { actor = me(stage), status = "C", role = "D", at = at - 60, revision = 1 }
+    stage.core.raidCheck.sample = { repair = 34, broken = 0, drinks = 0, food = 12 }
+    return addon.CalendarEvent.key(owner, record.current.id)
+end
+
+add("notices", "raidCheck", function(stage)
+    beforeRaid(stage, stage.guests[1])
+end)
+
+-- The same hour for who organizes: what each one has said, and one who said nothing.
+add("scenes", "raidChecks", function(stage)
+    local key, rows = beforeRaid(stage, me(stage)), {}
+    for index = 1, 8 do
+        rows[stage.guests[index]] = { repair = 100 - index * 2, drinks = true, food = true }
+    end
+    rows[stage.guests[2]].repair = 18
+    rows[stage.guests[5]].drinks, rows[stage.guests[5]].food = false, false
+    rows[stage.guests[7]].food = false
+    stage.core.raidCheck:data(true)[key] = rows
+    function stage.core.policy.displayModerates()
+        return true
+    end
+    stage:openPage("calendar", key)
+    stage.window.views.calendar:openLineup()
+end, 10)
+
 -- The player comes and has still to choose: the rows before the raid, and the line on
 -- Panoramica.
 add("scenes", "raidReady", function(stage)

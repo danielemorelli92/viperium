@@ -52,7 +52,7 @@ test("every sound has a name, a start that can be chosen and a name in the clien
         assert(L.soundKinds[category], category)
         Sounds.chosen(player({}), category)
     end
-    equal(seen, 25)
+    equal(seen, 26)
 end)
 
 -- The names of SOUNDKIT that the client has (1.60.1.71619). One that it does not have

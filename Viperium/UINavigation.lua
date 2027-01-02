@@ -109,8 +109,13 @@ function arrive.dungeonQuests(view, target)
     view:open(target.key, target.quest)
 end
 
+-- A quest of the class, or a chapter of the guide by its name.
 function arrive.classGuide(view, target)
-    view:openQuest(target)
+    if type(target) == "string" then
+        view:open(target)
+    else
+        view:openQuest(target)
+    end
 end
 
 function arrive.worldEvents(view, target)

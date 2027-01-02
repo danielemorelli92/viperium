@@ -45,6 +45,7 @@ local groups = {
         "guild",
         { "announcements", "pop", calm = true },
         { "calendar", "pop", calm = true },
+        { "raidCheck", "pop", calm = true },
         { "events", "pop", calm = true },
     },
     {
