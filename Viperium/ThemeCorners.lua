@@ -133,6 +133,30 @@ function Theme.roundGlow(parent, color)
     return { TOP = line }
 end
 
+-- Seconds of a breath of the edge below.
+local BREATH = 1.6
+
+--- Makes the edge of a control blink, slowly, or stop: its texts stay still. It
+--- stands over the line that a card draws above its picture.
+function Theme.blink(control, on)
+    local light = control.blinking
+    if on and not light then
+        light = CreateFrame("Frame", nil, control)
+        light:SetAllPoints()
+        light:SetFrameLevel((control:GetFrameLevel() or 1) + 6)
+        Theme.roundGlow(light, colors.goldBright)
+        local phase = 0
+        light:SetScript("OnUpdate", function(_, elapsed)
+            phase = (phase + elapsed) % BREATH
+            light:SetAlpha(0.55 + 0.45 * math.cos(phase / BREATH * 2 * math.pi))
+        end)
+        control.blinking = light
+    end
+    if light then
+        light:SetShown(on == true)
+    end
+end
+
 --- The border of a picture of this size, as one region over it.
 function Theme.pictureEdge(parent, picture, color, size)
     local edge = Theme.rectangle(parent, color, "BORDER")

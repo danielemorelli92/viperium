@@ -178,7 +178,7 @@ function Parts.chapters(pane, platform, onChoose)
             tab.name:SetTextColor(unpack(tab.key == chosen and colors.text or colors.secondary))
             Theme.setText(tab.name, chapter[2])
             -- Never opened, and worth it.
-            addon.SpecializationNotice.blink(tab, chapter[3] == true)
+            Theme.blink(tab, chapter[3] == true)
             tab:SetWidth(math.ceil(Theme.textWidth(tab.name, 9)) + 28)
             tab:SetPoint("LEFT", x, 0)
             tab:Show()

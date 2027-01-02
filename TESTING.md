@@ -1568,7 +1568,7 @@ New files: close and open the game again. Simulated only, **NOT RUN** on Forever
 15. Hand in the last quest: the card says **È la tua** and Guidami goes on with the ranks.
 16. With the joystick: LB RB change the chapter, A on a path chooses it, X starts Guidami on it.
 17. Guidami on a piece to make: with a recipe just learned at the trainer the step becomes the crafting at once, with its materials; with the pattern bought and still in the bags it says to use it; on a character whose profession was never opened it asks to open it. With Mining, **Mappa** on Mithril Bar opens where to farm.
-18. A character with the rank who never chose: after the login the notice **Specializzazione sbloccata** comes once and opens the chapter. Before opening it, the chapter and the card of the profession blink; after, never again, also after a reload. Diagnostica › Prove has «Specializzazione sbloccata».
+18. A character with the rank who never chose: after the login the notice **Specializzazione sbloccata** comes once and opens the chapter. Before opening it, the chapter and the card of the profession blink; after, never again, also after a reload. With the joystick the same, and the card says «Specializzazione». Diagnostica › Prove has «Specializzazione sbloccata».
 
 ## Rounded corners (owner, 2027-01-01)
 

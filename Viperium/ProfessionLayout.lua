@@ -332,10 +332,7 @@ function View:layout(width)
         if special then
             addon.SpecializationNotice.opened(self.core, ids)
         end
-        addon.SpecializationNotice.blink(
-            self.chapters.buttons[2],
-            addon.SpecializationNotice.fresh(self.core, ids)
-        )
+        Theme.blink(self.chapters.buttons[2], addon.SpecializationNotice.fresh(self.core, ids))
     end
     local top = self.bared and 0 or bannerHeight + strip + 10
     local ahead = not special and chapter and self:guidedSpecial()

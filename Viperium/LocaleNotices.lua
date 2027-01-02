@@ -21,7 +21,7 @@ L.noticeRecipeFound =
     "Hai trovato una ricetta. Apri Scambio ricette per vedere se qualcuno può essere interessato."
 L.noticeRecipeAvailable = "Un membro ha reso disponibile una ricetta che cerchi."
 L.noticeCraftReady = "Attesa finita"
-L.noticeSpecialization = "Specializzazione sbloccata: apri la professione per confrontarle e scegliere."
+L.noticeSpecialization = "Specializzazione sbloccata: ora puoi scegliere la tua."
 L.noticeCraftOpportunity =
     "Hai creato un oggetto. Apri Equipaggiamento › Dagli artigiani per vedere a chi può servire."
 L.noticeRecipeUpgrade =

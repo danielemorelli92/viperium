@@ -266,7 +266,7 @@ function View:presentSkills(skills)
         self.tabs[index] = card
         local step = steps[skill.id] or {}
         fillCard(card, skill, step)
-        addon.SpecializationNotice.blink(card, step.fresh == true)
+        Theme.blink(card, step.fresh)
         card:SetShown(choosing)
     end
     for index = #skills + 1, #self.tabs do

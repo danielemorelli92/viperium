@@ -315,7 +315,7 @@ local function loadSingle(path, ...)
         addon.Specializations = addon.Specializations
             or { any = function() end, task = function() end, professions = function() end }
         addon.SpecializationNotice = addon.SpecializationNotice
-            or { fresh = function() end, opened = function() end, blink = function() end }
+            or { fresh = function() end, opened = function() end }
         chunk(name, addon)
         -- The addon always has its prices, and plans what is missing with them. A
         -- fixture that looks at that plan asks for them; none was ever read.

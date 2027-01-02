@@ -7770,6 +7770,13 @@ function Fixtures.views(ui, client)
         ["avviso-lungo"] = function()
             notify("noticeArtisanIncompatible", "crafting")
         end,
+        ["avviso-specializzazione"] = function()
+            local profile = core.profiles:localProfile(core.character)
+            local saved, row = profile.professions, { slot = 1, id = 165, rank = 225, maximum = 300 }
+            profile.professions = { values = { row } }
+            notify("noticeSpecialization", "rewardRecipeMaterials", "165", "Leatherworking")
+            profile.professions = saved
+        end,
     }
     local function add(name, root, open)
         list[#list + 1] = {
@@ -8703,6 +8710,8 @@ function Fixtures.views(ui, client)
         { "professione", "rewardRecipeMaterials", "PAD1" },
         { "professione-passo", "rewardRecipeMaterials", form = "professionStep" },
         { "professione-passi", "rewardRecipeMaterials", form = "professionSteps" },
+        { "professioni-sbloccata", "rewardRecipeMaterials", form = "pathsUnlocked" },
+        { "professione-sbloccata", "rewardRecipeMaterials", form = "pathsUnlockedInside" },
         { "artigianato", "crafting", order = "all" },
         { "artigianato-miei", "crafting", "PAD4", order = "mine" },
         { "artigianato-registro", "crafting", order = "audit" },
@@ -9565,6 +9574,34 @@ function Fixtures.reached(addon, name)
         if not got[stop] and (stop.scroll or not found.scrolls[1]) then
             error(name .. ": the cross does not reach " .. tostring(Page.caption(stop.control) or stop.entry))
         end
+    end
+end
+
+-- A profession that has just reached its specializations: its card, or its chapter.
+for name, inside in pairs({ pathsUnlocked = false, pathsUnlockedInside = true }) do
+    Fixtures.padForms[name] = function(ui, step, _, client)
+        local core = ui.core
+        local profile = core.profiles:localProfile(core.character)
+        local saved, settings = profile.professions, core.settings.specializations
+        profile.professions = {
+            values = {
+                { slot = 1, id = 165, name = "Conciatura", rank = 232, maximum = 300 },
+                { slot = 2, id = 393, name = "Scuoiatura", rank = 300, maximum = 300 },
+                { slot = 3, id = 129, name = "Primo soccorso", rank = 225, maximum = 300 },
+            },
+        }
+        core.settings.specializations = nil
+        local view = ui.rewardRecipeMaterials
+        step.restore = function()
+            profile.professions, core.settings.specializations = saved, settings
+            view:showCards()
+        end
+        view:refresh(true)
+        if inside then
+            view:showSkill(165)
+        end
+        ui.rewardRecipeMaterialsPad:settle()
+        client.settle()
     end
 end
 

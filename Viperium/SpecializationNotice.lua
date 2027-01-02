@@ -9,7 +9,6 @@ local Notice = {}
 addon.SpecializationNotice = Notice
 
 local professions = { 164, 165, 202 }
-local PERIOD = 1.6
 
 -- What is saved of a character: { told = { profession = true }, opened = the same }.
 local function marks(core, kind, create)
@@ -66,24 +65,4 @@ function Notice.opened(core, ids)
             marks(core, "told", true)[profession] = true
         end
     end
-end
-
---- Makes the edge of a control blink, or stop.
-function Notice.blink(control, on)
-    local light = control.blinking
-    if not light then
-        if not on then
-            return
-        end
-        light = CreateFrame("Frame", nil, control)
-        light:SetAllPoints()
-        light:SetFrameLevel((control:GetFrameLevel() or 1) + 3)
-        addon.Theme.roundGlow(light, addon.Theme.colors.goldBright)
-        light:SetScript("OnUpdate", function(_, elapsed)
-            light.phase = ((light.phase or 0) + elapsed) % PERIOD
-            light:SetAlpha(0.55 + 0.45 * math.cos(light.phase / PERIOD * 2 * math.pi))
-        end)
-        control.blinking = light
-    end
-    light:SetShown(on == true)
 end

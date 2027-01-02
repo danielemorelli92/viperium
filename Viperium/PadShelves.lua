@@ -11,7 +11,8 @@ local colors, line = Theme.colors, Parts.line
 -- of a picture. entry = { key, kind, title, text, count, fraction, finished,
 -- mark, subject, item, icon, color, label, headline, lines, verb, open,
 -- primary = { caption, run } }: from `label` on for the large part, where the
--- title and the text of the card stand if it has none of its own.
+-- title and the text of the card stand if it has none of its own. What is `fresh`
+-- blinks, as with the mouse.
 local Shelves = {}
 Shelves.__index = Shelves
 addon.PadShelves = Shelves
@@ -240,6 +241,7 @@ local function drawShelf(self, index, shelf, top)
             -top - math.floor((place - 1) / columns) * (height + gap)
         )
         write(control, entry, width)
+        Theme.blink(control, entry.fresh)
         control:Show()
     end
     for _ = 1, math.ceil(#shelf.entries / columns) do

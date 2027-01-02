@@ -376,6 +376,8 @@ function Professions:entryOf(skill)
         fraction = whole and first.rank / first.maximum or nil,
         finished = whole and first.rank >= 300,
         label = step.chip and step.chip[2] or "",
+        mark = step.fresh and L.specialization.chapters[2] or nil,
+        fresh = step.fresh,
         lines = { step.line or "", ranks },
         subject = self:subject(addon.Art.professionPicture(combined and 356 or skill.id)),
         open = function()

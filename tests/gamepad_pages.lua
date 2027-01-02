@@ -2067,12 +2067,32 @@ test("Specializzazione with the joystick: the choice, then its guide, and X star
         values = { { slot = 1, id = 165, name = "Leatherworking", rank = 284, maximum = 300 } },
     }
     core.roster.members[core.character].level = 57
+    core.settings.specializations = nil
     mouse:refresh(true)
+    view:settle()
+    -- Just unlocked: the card blinks, over its own line, then the chapter until it is
+    -- opened the first time. The same in the two windows.
+    local function blinks(control)
+        return control.blinking ~= nil and control.blinking:IsShown()
+    end
+    local card, first = view.shelves.pools.cards[1], mouse.tabs[1]
+    assert(blinks(card) and blinks(first))
+    assert(first.blinking:GetFrameLevel() > first.band.top:GetFrameLevel())
+    equal(card.mark:GetText(), addon.L.specialization.chapters[2])
     mouse:openSkill(165)
     view:settle()
     equal(#view:head().chapters, 2)
+    local tabs, second = view.cover.sheet.chapters.tabs, mouse.chapters.buttons[2]
+    assert(blinks(tabs[2]) and blinks(second) and not blinks(tabs[1]))
     view:show("special")
+    view:settle()
     equal(view:head().chapter, "special")
+    assert(not blinks(tabs[2]) and not blinks(second))
+    mouse:showCards()
+    view:settle()
+    assert(not blinks(card) and not blinks(first) and not card.mark:IsShown())
+    mouse:showSkill(165, true)
+    view:settle()
     local page = mouse.specialization
     assert(page.choice.frame:IsShown() and not view:head().gold)
     local function look()
