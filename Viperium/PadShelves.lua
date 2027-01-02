@@ -17,7 +17,7 @@ Shelves.__index = Shelves
 addon.PadShelves = Shelves
 
 local heroHeight, artHeight, artShare = 190, 330, 0.78
-local headHeight, gap, shelfGap, namesHeight = 34, 14, 12, 46
+local headHeight, gap, shelfGap, namesHeight = 34, 14, 16, 50
 local cardHeight, cardColumns, tileHeight, tileColumns = 146, 5, 74, 3
 
 -- The large part -----------------------------------------------------------------
@@ -222,7 +222,10 @@ local function drawShelf(self, index, shelf, top)
     local shelfTop = top - 4
     Theme.setText(head, shelf.title or "")
     head:Show()
-    top = top + (shelf.title and headHeight or 0)
+    if shelf.title then
+        self.rows[#self.rows + 1] = { top, top + headHeight - 8 }
+        top = top + headHeight
+    end
     local name = shelf.tiles and "tiles" or "cards"
     local _, write, height, columns = unpack(kinds[name])
     local width = math.floor((self.width - (columns - 1) * gap) / columns)

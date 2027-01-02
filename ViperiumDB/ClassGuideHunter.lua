@@ -491,7 +491,7 @@ local marksman = {
             "Continuano anche mentre lanci: li ferma solo il movimento.",
         },
         { spells.sniper, "Sniper Shot per aprire", "Poi solo se niente altro è pronto." },
-        { spells.trueshot, "Aura sempre accesa", "Dura 30 minuti e aiuta tutto il gruppo." },
+        { spells.trueshot, "Aura sempre accesa", "Dura 30 minuti e aiuta tutto il Raid." },
     },
     spells = {
         { spells.aimed, "Colpo principale", "2 secondi di lancio, ogni 6.", from = 20 },

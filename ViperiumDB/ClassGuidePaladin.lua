@@ -463,7 +463,7 @@ local retribution = {
             "Come aiuti il gruppo",
             draw = "circle",
             icons = { { spells.retAura, "30 metri" }, { spells.kings } },
-            "L’aura arriva solo a chi è vicino. Una benedizione diversa per ogni {Paladino|Paladin}.",
+            "Le aure di resistenza arrivano a tutto il Raid. Una benedizione diversa per ogni {Paladino|Paladin}.",
         },
         {
             "Se un compagno è in pericolo",

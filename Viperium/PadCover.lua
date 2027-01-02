@@ -76,7 +76,7 @@ function Cover:dress(data)
     sheet.chapters:set(data.chapters or {}, data.chapter)
     if self.under and #(data.chapters or {}) > 1 then
         sheet.chapters:SetPoint("TOPLEFT", sheet.pane, "TOPLEFT", 0, -top)
-        top = top + 46
+        top = top + 54
     end
     sheet:answer(data.gold and data.gold[1], data.gold and data.gold[2])
     page:SetScale(zoom)

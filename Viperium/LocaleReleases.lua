@@ -34,6 +34,27 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.158.0",
+        {
+            "addon",
+            "better",
+            "Ruota del joystick",
+            "In alto ci sono sempre «Il tuo personaggio» e «La gilda» con i loro tasti.",
+        },
+        {
+            "addon",
+            "better",
+            "Testo con il joystick",
+            "Un po' più piccolo su tutte le pagine: a schermo ci sta di più, con le righe alte come prima.",
+        },
+        {
+            "classGuide",
+            "fixed",
+            "Guide di classe",
+            "Tolti i consigli di Classic che su Forever non valgono più.",
+        },
+    },
+    {
         version = "3.157.0",
         {
             "addon",
