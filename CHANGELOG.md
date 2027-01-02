@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.162.0
+
 - **«Indietro» at the top left of every inner page**, always in the same place: it goes back to the page one came from, and otherwise out of what is open inside the page. Before, the way back was the names of the path in the bar, which did not look like something to press, or a small link whose place changed from page to page. In a narrow window only its arrow is there. The joystick keeps B.
 - **The path in the bar**: the names in gold lead to their page, the open one is white, and the list of the other places opens only from the small arrow beside a name. Before, the name of a dungeon opened the list instead of the dungeon.
 - The tab of a page leads out of what is open inside it, such as an event of the calendar. New file: close and open the game again. Not tried in the game.
