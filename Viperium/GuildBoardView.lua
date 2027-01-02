@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
-local Board, Date = addon.GuildBoard, addon.CalendarDate
+local Board, Date, Words = addon.GuildBoard, addon.CalendarDate, addon.CalendarWords
 
 -- Gilda › Quadro: the state of the guild on one page, for who leads it
 -- (GuildBoard). Every row leads to the page where something can be done.
@@ -11,6 +11,8 @@ addon.GuildBoardView = View
 
 local tileHeight, lineHeight, watchHeight = 84, 30, 50
 local gap = 32
+-- Names listed of who came and of who left.
+local movesShown = 5
 
 local line, title = Theme.textLine, Theme.blockTitle
 
@@ -89,6 +91,13 @@ function View.new(core, frame, heading, go)
     self.quiet = Theme.text(content, "body", colors.secondary)
     self.quiet:SetWordWrap(true)
     self.quiet:SetText(L.boardQuiet)
+    self.movesTitle = title(content, L.boardMoves.title)
+    self.movesNote = Theme.text(content, "body", colors.secondary)
+    self.movesNote:SetWordWrap(true)
+    self.moveHeads, self.moveRows = {}, {}
+    for index = 1, 2 do
+        self.moveHeads[index] = line(content, "meta", colors.muted)
+    end
     self.scroll:HookScript("OnSizeChanged", function()
         if pane:IsVisible() then
             self:arrange()
@@ -275,6 +284,119 @@ function View:drawWatch(data)
     self.quiet:SetShown(#data.watch == 0)
 end
 
+local function days(forms, seconds, brief)
+    local count = math.floor(seconds / 86400)
+    return count < 1 and brief or Widgets.counted(forms, count)
+end
+
+--- What is known of who came, or of who left.
+function View:moveText(row, left, at)
+    local words, parts = L.boardMoves, {}
+    parts[1] = row.level and L.letters.level:format(row.level) or nil
+    parts[#parts + 1] = (left and words.gone or words.joined):format(Words.between(row.from, row.to, at))
+    if left then
+        parts[#parts + 1] = row.came and days(words.stay, row.to - row.came[2], words.brief) or nil
+    elseif self.core.roster.members[row.guid] then
+        parts[#parts + 1] = days(words.since, at - row.to, words.today)
+    else
+        parts[#parts + 1] = words.away
+    end
+    return table.concat(parts, " · ")
+end
+
+--- What the two lists do not say: from when it counts, how many newcomers stayed.
+function View.movesText(moves, at)
+    local words, parts = L.boardMoves, {}
+    if #moves.came + #moves.left == 0 then
+        parts[1] = words.none
+    end
+    if moves.since > at - moves.days * 86400 then
+        parts[#parts + 1] = words.from:format(Words.between(moves.since, moves.since, at))
+    end
+    if moves.new then
+        parts[#parts + 1] = words.stayed:format(moves.stayed, moves.new)
+    end
+    return table.concat(parts, " ")
+end
+
+local function moveRow(self, index)
+    local row = self.moveRows[index]
+    if not row then
+        row = Widgets.openingRow(self.scroll.content, watchHeight, function(entry)
+            if entry and self.core.roster.members[entry.guid] then
+                self.go.member(entry.guid)
+            end
+        end)
+        row.name = line(row, "body", colors.text)
+        row.name:SetPoint("TOPLEFT", 4, -7)
+        row.name:SetPoint("RIGHT", -4, 0)
+        row.note = line(row, "meta", colors.muted)
+        row.note:SetPoint("TOPLEFT", 4, -27)
+        row.note:SetPoint("RIGHT", -4, 0)
+        self.moveRows[index] = row
+    end
+    return row
+end
+
+function View:drawMoves(data)
+    local moves, at = data.moves, self.core.platform:serverTime()
+    self.moveLists = {}
+    self.movesTitle:SetShown(moves ~= nil)
+    self.movesNote:SetShown(moves ~= nil)
+    local count = 0
+    for index, key in ipairs({ "came", "left" }) do
+        local list = moves and moves[key] or {}
+        self.moveHeads[index]:SetShown(#list > 0)
+        self.moveHeads[index]:SetText(L.boardMoves[key]:format(#list))
+        self.moveLists[index] = math.min(#list, movesShown)
+        for place = 1, self.moveLists[index] do
+            count = count + 1
+            local row, entry = moveRow(self, count), list[place]
+            row.entry = entry
+            row:Show()
+            row:EnableMouse(self.core.roster.members[entry.guid] ~= nil)
+            Theme.setText(row.name, memberName({ target = entry.name }))
+            row.name:SetTextColor(unpack(Theme.classColor(entry.class)))
+            Theme.setText(row.note, self:moveText(entry, key == "left", at))
+        end
+        if #list > movesShown then
+            local more = " · " .. L.boardMore:format(#list - movesShown)
+            self.moveHeads[index]:SetText(L.boardMoves[key]:format(#list) .. more)
+        end
+    end
+    for index = count + 1, #self.moveRows do
+        self.moveRows[index]:Hide()
+    end
+    if moves then
+        Theme.setText(self.movesNote, View.movesText(moves, at))
+    end
+end
+
+-- Where the block of who came and who left ends.
+local function arrangeMoves(self, put, x, y, width)
+    if not self.data.moves then
+        return y
+    end
+    y = y + 20
+    put(self.movesTitle, x, y)
+    y = y + 28
+    local row = 0
+    for index, count in ipairs(self.moveLists) do
+        if count > 0 then
+            put(self.moveHeads[index], x + 4, y, width - 4)
+            y = y + 20
+            for _ = 1, count do
+                row = row + 1
+                put(self.moveRows[row], x, y, width)
+                y = y + watchHeight
+            end
+            y = y + 10
+        end
+    end
+    put(self.movesNote, x, y, width)
+    return y + math.ceil(self.movesNote:GetStringHeight() or 0)
+end
+
 function View:arrange()
     local width, put = Widgets.layScroll(self.scroll)
     if not width or not self.data then
@@ -341,6 +463,7 @@ function View:arrange()
         put(self.watches[index], x, y, other)
         y = y + watchHeight
     end
+    y = arrangeMoves(self, put, x, y, other)
     Widgets.fitScroll(self.scroll, math.max(lowest, y) + 8)
 end
 
@@ -399,5 +522,6 @@ function View:draw(again)
     self:drawRoles(data)
     self:drawCrafts(data)
     self:drawWatch(data)
+    self:drawMoves(data)
     self:arrange()
 end

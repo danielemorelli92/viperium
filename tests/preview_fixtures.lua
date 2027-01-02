@@ -1015,6 +1015,41 @@ function Fixtures.views(ui, client)
         end,
     }
     page("home-modifica", "overview", { "Modifica" })
+    -- What the guild has reached (GuildDiary): one to congratulate for, one that was.
+    function Fixtures.milestones()
+        local core, guids = ui.core, {}
+        local at = core.platform:serverTime()
+        for guid in pairs(core.roster.members) do
+            guids[#guids + 1] = guid ~= core.character and guid or nil
+        end
+        table.sort(guids)
+        local function name(guid)
+            return core.roster.members[guid].target
+        end
+        core.guild.diary = {
+            milestones = {
+                { kind = "level", guid = guids[2], name = name(guids[2]), at = at - 3600 },
+                {
+                    kind = "craft",
+                    guid = guids[3],
+                    name = name(guids[3]),
+                    subject = 197,
+                    at = at - 90000,
+                    done = true,
+                },
+            },
+        }
+    end
+    page("home-traguardi", "overview", {
+        function()
+            Fixtures.milestones()
+            ui.dashboard:refresh(true)
+            ui.dashboard.pane:SetVerticalScroll(400)
+        end,
+    })
+    list[#list].after = function()
+        ui.core.guild.diary = nil
+    end
     -- The menu: the card of an entry, and the names beside the signs.
     local function point(key)
         return function()
@@ -2384,6 +2419,17 @@ function Fixtures.views(ui, client)
             local PreRaid, places = addon.PreRaid, addon.PreRaidData.slots
             local at = Fixtures.context.core and Fixtures.context.core.platform:serverTime()
                 or view.core.platform:serverTime()
+            local function move(name, class, level, to, from, stay)
+                return {
+                    guid = name,
+                    name = name,
+                    class = class,
+                    level = level,
+                    from = at - from * 86400,
+                    to = at - to * 86400,
+                    came = stay and { at - (from + stay) * 86400, at - (to + stay) * 86400 } or nil,
+                }
+            end
             local rows, under = {}, {}
             for index, entry in ipairs({
                 { "Ormak", 7, "shamanRestoration", "HEALER", { 1, 2, 5, 6, 7, 12, 15 }, 61 },
@@ -2471,6 +2517,18 @@ function Fixtures.views(ui, client)
                     { id = 197, count = 3, rank = 300, member = people[5] },
                     { id = 165, count = 4, rank = 300, member = people[4] },
                 },
+                moves = {
+                    since = at - 90 * 86400,
+                    days = days,
+                    new = 7,
+                    stayed = 5,
+                    came = {
+                        move("Gorzak", 1, 60, 1, 1),
+                        move("Nerisse", 8, 49, 3, 5),
+                        move("Karnok", 4, 52, 6, 6),
+                    },
+                    left = { move("Vashnik", 9, 41, 2, 4, 12) },
+                },
                 watch = {
                     { key = "squad", raid = "onyxiasLair", check = "access", count = 14, total = 20 },
                     { key = "orders", count = 2 },
@@ -2490,6 +2548,12 @@ function Fixtures.views(ui, client)
     end
     Fixtures.guildState = quadro(7)
     page("quadro", "guildBoard", { quadro(7) })
+    page("quadro-entrate", "guildBoard", {
+        quadro(7),
+        function()
+            ui.guildBoard.scroll:SetVerticalScroll(560)
+        end,
+    })
     page("quadro-mese", "guildBoard", { quadro(30), "Tutti (6)" })
     page("quadro-gildano", "guildBoard", {
         quadro(7),
@@ -8119,6 +8183,17 @@ function Fixtures.views(ui, client)
         { "panoramica", "overview", "PADDDOWN" },
         { "panoramica-stretta", "overview", wide = 907 },
         { "panoramica-evento", "overview", waits = true },
+        {
+            "panoramica-traguardi",
+            "overview",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            "PADDDOWN",
+            form = "milestones",
+        },
         { "panoramica-sotto", "overview", "PADDDOWN", "PADDDOWN", "PADDDOWN" },
         { "pagina", "members", "PADDDOWN" },
         { "altro", "members", "PADDDOWN", "PAD4" },
@@ -8167,6 +8242,7 @@ function Fixtures.views(ui, client)
         { "quadro-aiutare", "guildBoard", list = "help" },
         { "quadro-ruoli", "guildBoard", list = "roles" },
         { "quadro-occhio", "guildBoard", list = "watch" },
+        { "quadro-entrate", "guildBoard", list = "moves" },
         { "annunci", "announcements" },
         { "reclutamento-ferma", "recruiting" },
         { "reclutamento", "recruiting", form = "recruit" },
@@ -8841,6 +8917,14 @@ function Fixtures.waitingEvent(addon, core)
 end
 
 -- Raid di gilda with a roster and the next raid, on one of its lists.
+function Fixtures.padForms.milestones(ui, step)
+    Fixtures.milestones()
+    ui.dashboardPad:refresh(true)
+    step.restore = function()
+        ui.core.guild.diary = nil
+    end
+end
+
 for name, listed in pairs({
     goalsRaids = "raids",
     goalsEvenings = "evenings",

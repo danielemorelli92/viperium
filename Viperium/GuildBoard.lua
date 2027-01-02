@@ -416,6 +416,7 @@ function Board:read(at, days)
     board.raids = raids(self, runs, at, days)
     board.orders = orders(self, at, days)
     equipment(self, board, at)
+    board.moves = addon.GuildDiary.of(core):moves(at, days)
     board.roles = bands
     board.crafts = {}
     for index, id in ipairs(Squads.crafts) do

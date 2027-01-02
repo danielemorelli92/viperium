@@ -10,7 +10,7 @@ local View = setmetatable({}, { __index = Mouse })
 View.__index = View
 addon.PadBoard = View
 
-local lists = { "brief", "watch", "gear", "under", "help", "roles", "crafts" }
+local lists = { "brief", "watch", "gear", "under", "help", "roles", "crafts", "moves" }
 local roles = { "TANK", "HEALER", "DAMAGER" }
 -- Looks at the names and the levels that the client has not loaded yet.
 local looks = 6
@@ -283,6 +283,40 @@ function read.crafts(self, data)
         }
     end
     return entries
+end
+
+-- Who came and who left, then what is known of the count.
+function read.moves(self, data)
+    local entries, moves = {}, data.moves
+    local at = self.core.platform:serverTime()
+    for _, key in ipairs(moves and { "came", "left" } or {}) do
+        for _, row in ipairs(moves[key]) do
+            local left = key == "left"
+            local text, name = self:moveText(row, left, at), memberName({ target = row.name })
+            local member = self.core.roster.members[row.guid]
+            entries[#entries + 1] = {
+                key = key .. row.guid .. row.to,
+                name = name,
+                color = Theme.classColor(row.class),
+                classID = row.class or 0,
+                online = member and member.presence == "memberStatusOnline" or nil,
+                text = text,
+                verb = member and L.padBoard.open or nil,
+                open = member and function()
+                    self.go.member(row.guid)
+                end or nil,
+                sheet = function()
+                    return {
+                        title = name,
+                        color = Theme.classColor(row.class),
+                        text = text,
+                        note = Mouse.movesText(moves, at),
+                    }
+                end,
+            }
+        end
+    end
+    return entries, moves and Mouse.movesText(moves, at) or L.boardMoves.none
 end
 
 -- The page ------------------------------------------------------------------------

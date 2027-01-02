@@ -191,13 +191,31 @@ local function columnRow(frame, index, open)
     row.title = Theme.text(row, "body", colors.text)
     row.title:SetPoint("LEFT", 2, 0)
     row.title:SetWordWrap(false)
+    row.button = Theme.link(row, "", function()
+        row.entry.run()
+    end)
+    row.button:SetPoint("RIGHT", -4, 0)
     frame.rows[index] = row
     return row
 end
 
+-- What can be done with a row, in the place of its detail.
+local function rowButton(row, entry)
+    row.button:SetShown(entry.button ~= nil)
+    row.meta:SetShown(entry.button == nil)
+    if not entry.button then
+        return nil
+    end
+    row.button.label:SetText(entry.button)
+    local width = math.ceil(Theme.textWidth(row.button.label, 7)) + 4
+    row.button:SetWidth(width)
+    return width
+end
+
 local function fillColumn(frame, entries, empty, width, open)
-    for index = 1, math.max(#frame.rows, math.min(columnRows, #entries)) do
-        local entry = index <= columnRows and entries[index] or nil
+    local most = columnRows + (entries.more or 0)
+    for index = 1, math.max(#frame.rows, math.min(most, #entries)) do
+        local entry = index <= most and entries[index] or nil
         local row = entry and columnRow(frame, index, open) or frame.rows[index]
         row:SetShown(entry ~= nil)
         row.entry = entry
@@ -215,8 +233,12 @@ local function fillColumn(frame, entries, empty, width, open)
             local room = width - 16 - (entry.checked and checkSize + 4 or 0)
             local meta = math.ceil(Theme.textWidth(row.meta, 6)) + 2
             -- A date is always read in full, a longer detail gives way.
-            local most = entry.dated and room - meta or math.floor(room * 0.62)
-            local title = math.min(math.ceil(Theme.textWidth(row.title, 7)) + 2, most)
+            local widest = entry.dated and room - meta or math.floor(room * 0.62)
+            local title = math.min(math.ceil(Theme.textWidth(row.title, 7)) + 2, widest)
+            local button = rowButton(row, entry)
+            if button then
+                title, meta = room - button, button
+            end
             meta = math.min(meta, room - title)
             row.title:SetWidth(math.max(1, room - meta))
             row.meta:SetWidth(math.max(1, meta))
@@ -236,7 +258,7 @@ local function fillColumn(frame, entries, empty, width, open)
         Theme.fitText(frame.empty.text, empty, "body", math.max(1, width - 64))
         return headHeight + 4 + frame.empty:GetHeight()
     end
-    return headHeight + math.min(columnRows, #entries) * rowHeight
+    return headHeight + math.min(most, #entries) * rowHeight
 end
 
 --- What the page knows, without the page: for the one of the joystick too.
@@ -364,7 +386,19 @@ function Dashboard:gather(at)
     }
 end
 
--- Who looks for company, after the last announcement.
+--- Congratulates for a milestone of the guild, and draws the page without the button.
+function Dashboard:greet(row)
+    local result = addon.GuildDiary.of(self.core):greet(row)
+    if result == "sent" then
+        addon.GamepadPage.say(L.diary.sent)
+    else
+        addon.Widgets.printLine(L.diary[result])
+    end
+    self:refresh(true)
+end
+
+-- Who looks for company, after the last announcement and the milestones, which have
+-- a place of their own: `rows.more` is how many.
 function Dashboard:guildRows(data, at)
     local core, rows = self.core, {}
     for _, row in ipairs(core.announcements:list(at)) do
@@ -378,6 +412,21 @@ function Dashboard:guildRows(data, at)
             }
             break
         end
+    end
+    local milestones = addon.GuildDiary.of(core):recent(at)
+    rows.more = #milestones
+    for _, entry in ipairs(milestones) do
+        local row = entry.row
+        rows[#rows + 1] = {
+            title = display(entry.title),
+            meta = Words.dayMonth(row.at, at),
+            page = row.kind == "raid" and "goals" or "members",
+            target = row.kind == "raid" and row.subject or row.guid,
+            button = entry.greets and L.diary.greet or nil,
+            run = function()
+                self:greet(row)
+            end,
+        }
     end
     for _, entry in ipairs(data.groups) do
         rows[#rows + 1] = {

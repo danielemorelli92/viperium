@@ -171,10 +171,10 @@ local function guild(self, at)
         { "calendar", L.homeUpcomingEvents, addon.Dashboard.eventRows(data, at) },
     }
     -- In columns: the first of each, then the second of each.
-    for place = 1, rowsShown do
+    for place = 1, rowsShown + parts[1][3].more do
         for _, part in ipairs(parts) do
             local row = part[3][place]
-            if row then
+            if row and place <= rowsShown + (part[3].more or 0) then
                 tiles[#tiles + 1] = {
                     key = part[1] .. place .. row.title,
                     label = part[2],
@@ -184,6 +184,7 @@ local function guild(self, at)
                     color = row.color,
                     text = row.meta,
                     open = goTo(self, row.page, row.target),
+                    primary = row.button and { row.button, row.run } or nil,
                 }
             end
         end

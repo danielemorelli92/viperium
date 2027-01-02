@@ -521,6 +521,7 @@ GearShare.lua
 Squads.lua
 GuildRuns.lua
 GuildBoard.lua
+GuildDiary.lua
 HelpView.lua
 OutsideView.lua
 OutsideListView.lua

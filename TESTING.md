@@ -1961,3 +1961,11 @@ Close and open the game again: there is a new file.
 1. Hold the pointer on something a member of the guild can make, in the bags, in a link of the chat and at the auction house: «Lo fanno» with the names, in green who is online. The first time it may come a moment later.
 2. On something nobody makes there is no line.
 3. Opzioni › «Chi può farlo nel riquadro degli oggetti» turns it off.
+
+## Milestones of the guild, and who comes and goes (owner, 2027-01-02, NOT RUN on Forever)
+
+1. At the first login nothing appears: the first reading is the starting point. Play until a member reaches 60, or a profession 300: within a minute or two Panoramica › In gilda has the row under the announcement, with **Complimenti**.
+2. Press it: one line in the guild chat, and the button becomes the date. After /reload it does not come back. Your own 60 has no button.
+3. With the joystick, in the row **In gilda**: X congratulates, A opens the profile.
+4. Gilda › Quadro (leader, deputies, administrator), last block: «Entrate e uscite» says from when it counts. After somebody joins: the name with the day. After somebody leaves: the name two or three minutes later, not at once.
+5. Log in several times with a slow connection: nobody must ever appear as gone who is still there. This is the one to report.

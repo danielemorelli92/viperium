@@ -6,6 +6,8 @@
 - **The path in the bar**: the names in gold lead to their page, the open one is white, and the list of the other places opens only from the small arrow beside a name. Before, the name of a dungeon opened the list instead of the dungeon.
 - The tab of a page leads out of what is open inside it, such as an event of the calendar. New file: close and open the game again. Not tried in the game.
 - **On every item, who in the guild can make it**: «Lo fanno» and up to three names, in green who is online, then how many others. It comes from the recipes members already share; nothing new is sent. Nothing is written when nobody can. Opzioni turns it off. Not tried in the game.
+- **What the guild reaches, in Panoramica**: a member at 60, a profession at 300, the first time a Raid is finished. At most two rows for seven days, with **Complimenti**, which writes one line in the guild chat, once. Each client finds them by itself by comparing two readings: nothing new is sent, and who was offline sees them at the login.
+- **Quadro, «Entrate e uscite»**: who came and who left in the last 7 or 30 days, with level and days in the guild, and how many newcomers stayed after a month. Counted from this version on. New file: close and open the game again. Not tried in the game.
 
 ## 3.161.0
 
