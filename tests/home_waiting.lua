@@ -23,7 +23,11 @@ local function world()
         seating = function()
             return { counts = { T = 0, H = 0, D = 0 }, seated = 0 }
         end,
+        canCreate = function()
+            return true
+        end,
     }
+    core.raidRoster = addon.RaidRoster.new(core)
     core.upgrades = {
         core = core,
         personalRevision = 1,
