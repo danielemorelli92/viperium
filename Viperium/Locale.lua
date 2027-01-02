@@ -893,8 +893,12 @@ L.minimapActions = {
 -- The arrow to a place and the steps of the guides.
 -- The arrow to a place chosen on a map button.
 L.pointerTitle = "Destinazione"
-L.pointerActions = { { "Clic", "apri la mappa" }, { "Trascina", "sposta" } }
-L.pointerClose = "Chiudi la freccia"
+L.pointerActions = {
+    { "Clic", "apri la mappa" },
+    { "Trascina", "sposta" },
+    { "Clic destro", "togli la freccia" },
+}
+L.pointerClose = "Togli la freccia"
 L.pointerDistance = "%d iarde"
 L.pointerPreference = "Freccia di direzione"
 L.pointerHint = "Indica il posto scelto sulla mappa e quanto è lontano"

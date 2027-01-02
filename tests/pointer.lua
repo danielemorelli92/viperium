@@ -1,4 +1,4 @@
-local addon, _, equal, test = ...
+local addon, World, equal, test = ...
 local WorldMap, Pointer, Button = addon.WorldMap, addon.Pointer, addon.QuestGuideButton
 
 -- A client with a user waypoint; `api` adds other addons. The window of the
@@ -284,6 +284,34 @@ test("to a far place the arrow leads to what to take first, and says it", functi
     equal(title, "Faranell")
     equal(rows[1], "Zeppelin per Undercity")
     equal(rows[2], "Parlaci")
+end)
+
+test("the arrow is bare: two lines under it, the rest in the tooltip, a right click takes it away", function()
+    local Game = assert(loadfile("tests/game.lua"))()
+    local game = Game.start(addon, World, { guild = true })
+    local api, pointer = game.core.platform.api, game.ui.pointer
+    api.UnitPosition = function()
+        return 100, 50, 0, 1
+    end
+    api.GetPlayerFacing = function()
+        return 0
+    end
+    local place = { label = "Karolek", detail = "Impara Leatherworking" }
+    place.world = { north = 334, west = 50, continent = 1 }
+    pointer:show(place)
+    local card = pointer.card
+    equal(card.distance:GetText(), "234 iarde")
+    equal(card.name:GetText(), "Karolek")
+    equal(card.arrow:IsShown(), true)
+    -- Where the client does not say where the player is: the zone, without an arrow.
+    api.UnitPosition = nil
+    place.zone = "Orgrimmar"
+    pointer:turn()
+    equal(card.distance:GetText(), "Orgrimmar")
+    equal(card.arrow:IsShown(), false)
+    card:GetScript("OnClick")(card, "RightButton")
+    equal(card:IsShown(), false)
+    equal(pointer.target, nil)
 end)
 
 test("the arrow turns from where the player looks", function()

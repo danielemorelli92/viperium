@@ -162,6 +162,19 @@ local function walkPad(walk)
     return pad
 end
 
+-- The arrow has no buttons of its own: with the mouse it goes with a right click.
+local function pointerPad(pointer)
+    return {
+        PADRSHOULDER = {
+            L.pointerClose,
+            function()
+                pointer:clear()
+            end,
+            leaves = true,
+        },
+    }
+end
+
 -- The faces of the roll that wait for a press of the player (LootRollView.lua).
 local asks = { choose = true, lost = true, gone = true }
 
@@ -223,7 +236,12 @@ local function addStanding(ui, add)
         end,
     })
     add(ui.guidamiObjective)
-    add(ui.pointer and ui.pointer.card)
+    add(ui.pointer and ui.pointer.card, {
+        keep = true,
+        pad = function()
+            return pointerPad(ui.pointer)
+        end,
+    })
     add(ui.gatheringMap and ui.gatheringMap.frame)
     add(ui.entrance and ui.entrance.card and ui.entrance.card.frame)
     local elsewhere = ui.raidElsewhere

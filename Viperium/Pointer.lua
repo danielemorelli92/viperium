@@ -7,18 +7,17 @@ local L, Theme = addon.L, addon.Theme
 --   through TomTom's public functions, with its name;
 -- * World of Tools' own arrow follows the pin WorldMap placed on the client's
 --   map: a second later its list of places tells whether it took it;
--- * otherwise this small window points there, with the distance. When the place is
---   in another zone and there is a quicker way than walking (Journey), it leads to
---   the flight, the ship or the zeppelin to take first and says which one.
+-- * otherwise this small arrow points there, bare on the game: the distance and the
+--   name under it, the rest in its tooltip, and only the arrow takes the mouse. When
+--   the place is in another zone and there is a quicker way than walking (Journey),
+--   it leads to the flight, the ship or the zeppelin to take first and names that.
 -- Nothing here is needed by the map buttons: without coordinates, or with the
 -- option off, they work as before.
 local Pointer = {}
 Pointer.__index = Pointer
 addon.Pointer = Pointer
 
-local WIDTH, HEIGHT, ARROW = 226, 48, 34
--- With a line for what to take, and room for where.
-local FAR_WIDTH, FAR_HEIGHT = 286, 64
+local WIDTH, HEIGHT, ARROW = 220, 74, 38
 Pointer.arrival = 12 -- yards
 Pointer.wait = 1 -- seconds World of Tools gets to take the pin
 Pointer.period = 0.05
@@ -265,33 +264,29 @@ local function build(self)
     card:SetMovable(true)
     card:SetSize(WIDTH, HEIGHT)
     card:RegisterForDrag("LeftButton")
-    addon.GuideWindow.ground(card, 0.9)
-    addon.GuideWindow.addStep(card)
+    card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     card.arrow = card:CreateTexture(nil, "ARTWORK")
     card.arrow:SetTexture("Interface\\AddOns\\Viperium\\Pointer.tga")
     card.arrow:SetSize(ARROW, ARROW)
-    card.arrow:SetPoint("LEFT", 10, 0)
-    card.close = Theme.iconButton(card, "close", L.pointerClose, 18, function()
-        self:clear()
-    end)
-    card.close:SetPoint("TOPRIGHT", -3, -3)
-    card.name = Theme.text(card, "panel", colors.goldBright)
-    card.name:SetPoint("TOPLEFT", ARROW + 18, -8)
-    card.name:SetPoint("RIGHT", card.close, "LEFT", -4, 0)
-    card.name:SetJustifyH("LEFT")
-    card.name:SetWordWrap(false)
-    for key, color in pairs({ take = colors.successText, distance = colors.text }) do
-        local text = Theme.text(card, "meta", color)
-        text:SetJustifyH("LEFT")
+    card.arrow:SetPoint("TOP", 0, -1)
+    -- On the game and not on a ground of ours: with an outline.
+    for index, key in ipairs({ "distance", "name" }) do
+        local text = Theme.text(card, index == 1 and "afloat" or "afloatNote", colors.text)
+        text:SetPoint("TOPLEFT", 0, index == 1 and -(ARROW + 3) or -(ARROW + 19))
+        text:SetPoint("RIGHT", card, "RIGHT", 0, 0)
+        text:SetJustifyH("CENTER")
         text:SetWordWrap(false)
         card[key] = text
     end
     Theme.hint(card, function()
         return Pointer.hint(self.target or {})
     end)
-    card:SetScript("OnClick", function()
+    card:SetScript("OnClick", function(_, button)
         local place = self.target
-        if place and place.map then
+        if button == "RightButton" then
+            Theme.hideTooltip()
+            self:clear()
+        elseif place and place.map then
             addon.WorldMap.show(self.core.platform, place.map, place.x, place.y, place.label, place.detail)
         end
     end)
@@ -330,20 +325,14 @@ local function build(self)
     return card
 end
 
--- The place of the lines: one more when there is something to take.
-local function arrange(card, far)
-    if card.far == far then
-        return
-    end
-    card.far = far
-    local height = far and FAR_HEIGHT or HEIGHT
-    card:SetSize(far and FAR_WIDTH or WIDTH, height)
-    addon.GuideWindow.placeStep(card, 1, height - 1, colors.success)
-    card.take:SetShown(far)
-    for key, top in pairs({ take = -27, distance = far and -43 or -27 }) do
-        card[key]:ClearAllPoints()
-        card[key]:SetPoint("TOPLEFT", ARROW + 18, top)
-        card[key]:SetPoint("RIGHT", card, "RIGHT", -8, 0)
+-- What takes the mouse: the arrow, and its words only when there is no arrow. The
+-- rest of the place on the screen stays of the game.
+local function reach(card, pointing)
+    if card.pointing ~= pointing then
+        card.pointing = pointing
+        card.arrow:SetShown(pointing)
+        local side = pointing and (WIDTH - ARROW) / 2 or WIDTH / 4
+        card:SetHitRectInsets(side, side, pointing and 0 or ARROW, pointing and HEIGHT - ARROW or 0)
     end
 end
 
@@ -361,13 +350,12 @@ function Pointer:turn()
         goal = not flying and place.station or nil
     end
     local turn, distance = Pointer.direction(goal, Pointer.playerPoint(platform))
-    arrange(card, way ~= nil)
     if not way and distance and distance <= Pointer.arrival then
         addon.WorldMap.dropPin(platform)
         self:clear(true)
         return
     end
-    card.arrow:SetShown(turn ~= nil)
+    reach(card, turn ~= nil)
     if turn then
         card.arrow:SetRotation(turn)
         local ahead = math.abs(turn) <= AHEAD
@@ -376,16 +364,14 @@ function Pointer:turn()
             card.arrow:SetVertexColor(unpack(ahead and colors.success or colors.goldTitle))
         end
     end
-    local far = distance and L.pointerDistance:format(distance)
-    if way then
-        local lines = told(platform, place, way)
-        Theme.setText(card.take, lines[1])
-        Theme.setText(card.distance, flying and place.zone or addon.joined(far, lines[2]))
-        return
-    end
     -- On another continent, or where the client hides the position: the zone.
-    -- The distance first: what does not fit is in the tooltip.
-    Theme.setText(card.distance, addon.joined(far or place.zone, place.detail))
+    Theme.setText(card.distance, distance and L.pointerDistance:format(distance) or place.zone)
+    -- What to take first is what one looks for there: the place is in the tooltip.
+    Theme.setText(card.name, way and told(platform, place, way)[1] or place.label)
+    if card.taking ~= (way ~= nil) then
+        card.taking = way ~= nil
+        card.name:SetTextColor(unpack(way and colors.successText or colors.goldBright))
+    end
 end
 
 function Pointer:show(place)
@@ -393,7 +379,6 @@ function Pointer:show(place)
     self.target = place
     place.world = place.world or Pointer.worldPoint(self.core.platform, place.map, place.x, place.y)
     card.ahead = nil
-    Theme.setText(card.name, place.label)
     self:place()
     card:Show()
     self:turn()

@@ -126,6 +126,9 @@ Theme.textStyles = {
     chip = { "body", 11 },
     tag = { "body", 10 },
     badge = { "body", 11, "OUTLINE" },
+    -- On the game itself, without a ground of ours (Pointer.lua).
+    afloat = { "body", 14, "OUTLINE" },
+    afloatNote = { "body", 12, "OUTLINE" },
     -- On the whole screen, for who sits further away (GamepadStage.lua).
     padHero = { "body", 38 },
     padLarge = { "body", 30 },
@@ -413,6 +416,7 @@ local icons = {
     guild = 30,
     discoveries = 31,
     classGuide = 32,
+    better = 33,
 }
 -- The cells of SectionIcons.tga: the same subjects painted in gold and emerald.
 -- Paintings, cut by scripts/cut_icons.py; the signs come from scripts/generate_interface_icons.py.
