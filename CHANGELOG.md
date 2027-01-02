@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.168.0
+
 - **The arrow of Viperium takes one to far places**: when the place is in another zone and there is a quicker way than walking, it leads to the flight master, the ship or the zeppelin to take and says which one and where it leaves from. Before, for a place on another continent it only named the zone. In flight it says so, and after landing it goes on. The tooltip has the whole way. Only the arrow of Viperium: World of Tools' and TomTom's do as they always did. With its rehearsal in Diagnostica › Prove.
 - **World of Tools checked up to 1.4.2** (31 December): prices, map, arrow and quest details are connected as before.
 - `ToolsOverlap`: reads which functions of World of Tools do the same as Viperium (gear numbers on items, dungeon window, profession plan, levelling guide), keeps one of the two after a press of the player and puts everything back. Nothing shows it yet: the first configuration will. Not tried in the game.

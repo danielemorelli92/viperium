@@ -34,6 +34,21 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.168.0",
+        {
+            "addon",
+            "better",
+            "Freccia verso altre zone",
+            "Porta prima al volo, alla nave o allo zeppelin da prendere, e dice quale e da dove parte.",
+        },
+        {
+            "rewardExperience",
+            "fixed",
+            "Oggetti in banca",
+            "Guidami dice quanti oggetti di missione hai in banca e ti propone di prenderli quando passi da una città.",
+        },
+    },
+    {
         version = "3.167.0",
         {
             "rewardExperience",
