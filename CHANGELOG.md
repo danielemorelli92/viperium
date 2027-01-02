@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **With the joystick the text is a little smaller and the pages breathe**, on every page: more fits on the screen and the rows stay as high as before. In Classe › Rotazione the whole rotation is seen without scrolling, and the cross begins from «Avanti».
+- **The wheel of the joystick says that it has two faces**: both names stand over it, each beside its key, and the line below says which key leads to the other. **Percorso BIS** before level 56 is dimmed with «dal livello 56», where there was an empty place.
 
 ## 3.157.0
 
