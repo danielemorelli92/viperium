@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **With the joystick, the keys that open Viperium can be chosen**: Opzioni has the rows **Tasto della ruota** and **Tasto della finestra**. Each takes LT or RT held with Menu, View, L3 or R3; what the game already uses is not in the list, and choosing the keys of the other row makes the two change places. Pictures, texts and the sheet of the buttons follow. Both sticks held for a second open the wheel whatever is chosen. Without a choice nothing changes. Not tried in the game.
+
 ## 3.164.0
 
 - **The guide of a profession no longer sends to a merchant of a feast that is over.** At 290 in Leatherworking it still said «Impara Winter Boots» from Nardstrum Copperpinch, who leaves with Winter Veil. Now the recipe is offered only while the feast runs, or while somebody auctions it, and then the window says «Resta fino a» with day and hour. The same holds for every recipe of the merchants of Winter Veil, of the Lunar Festival and of the Darkmoon Faire, and for Holiday Spices and Holiday Spirits. Where a recipe comes from now names the feast. Not tried in the game.

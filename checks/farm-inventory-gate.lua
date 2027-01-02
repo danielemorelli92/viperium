@@ -148,6 +148,7 @@ if arg[2] == "guidami-preference" or arg[2] == "guidami-minimap" or arg[2] == "g
         control.SetChecked = function(self, checked) self.checked = checked end
         return control
     end
+    addon.ChoiceList = addon.ChoiceList or { dropdown = function() return surface() end }
     addon.Theme.sizes = { gap = 14, padX = 24, panelPadding = 12 }
     addon.Theme.colors.goldTitle, addon.Theme.colors.muted = {}, {}
     setmetatable(addon.Theme, { __index = function() return surface end })

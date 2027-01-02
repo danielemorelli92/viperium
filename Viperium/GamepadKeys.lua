@@ -22,6 +22,8 @@ local sets = {
         SIDES = "dpadleftright",
         CROSS = "dpadall",
         RIGHT = "stick-r",
+        PADLSTICK = "stick-l3",
+        PADRSTICK = "stick-r3",
     },
     Shapes = {
         "gamepad-ps-",
@@ -38,6 +40,8 @@ local sets = {
         SIDES = "dpadleftright",
         CROSS = "dpadall",
         RIGHT = "stickr",
+        PADLSTICK = "stickl3",
+        PADRSTICK = "stickr3",
     },
     Reverse = {
         "gamepad-switch-128x-",
@@ -54,6 +58,8 @@ local sets = {
         SIDES = "dpad-leftright",
         CROSS = "dpad-all",
         RIGHT = "stick-r",
+        PADLSTICK = "stick-l3",
+        PADRSTICK = "stick-r3",
     },
 }
 
@@ -87,6 +93,8 @@ local names = {
     PADRTRIGGER = "RT",
     PADFORWARD = "Menu",
     PADBACK = "View",
+    PADLSTICK = "L3",
+    PADRSTICK = "R3",
 }
 -- On the other joysticks: on a PlayStation one Menu is Options, and View a click
 -- on the left of the touchpad.
@@ -103,6 +111,8 @@ local others = {
         PADFORWARD = "Options",
         PADBACK = "Touchpad",
         PADSOCIAL = "Share",
+        PADLSTICK = "L3",
+        PADRSTICK = "R3",
     },
     Reverse = {
         PAD1 = "B",
@@ -115,6 +125,8 @@ local others = {
         PADRTRIGGER = "ZR",
         PADFORWARD = "+",
         PADBACK = "-",
+        PADLSTICK = "L3",
+        PADRSTICK = "R3",
     },
 }
 

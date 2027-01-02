@@ -68,14 +68,16 @@ local function start()
     end
     -- What the client does with a press: whether it goes on to the game.
     function joystick.press(button)
-        local ear, passed = wheel.ear, nil
+        local ear, passed = wheel.mode and wheel.ear or wheel.gate, nil
         ear.SetPropagateKeyboardInput = function(_, on)
             assert(not combat, "refused in combat")
             passed = on
         end
         assert(ear:IsShown(), "nobody hears " .. button)
         equal(ear:GetScript("OnGamePadButtonDown")(ear, button), passed)
-        ear:GetScript("OnGamePadButtonUp")(ear, button)
+        if ear:GetScript("OnGamePadButtonUp") then
+            ear:GetScript("OnGamePadButtonUp")(ear, button)
+        end
         return passed
     end
     function joystick.push(x, y, stick)
@@ -243,11 +245,14 @@ end)
 
 test("the report says what the wheel heard and what closed it", function()
     local _, wheel, joystick = start()
-    equal(wheel.trace(), "WHEEL-01 | lt=off menu=taken view=taken share=no pressed=none | not_opened")
+    equal(
+        wheel.trace(),
+        "WHEEL-01 | lt=off menu=taken view=taken share=no pressed=none keys=default | not_opened"
+    )
     joystick.open()
     equal(
         wheel.trace(),
-        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=still_open | no_stick"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none keys=default | pad=Shapes closed_by=still_open | no_stick"
     )
     joystick.push(0, 0.6, "Right")
     joystick.push(0, 0.5)
@@ -255,7 +260,7 @@ test("the report says what the wheel heard and what closed it", function()
     joystick.push(0, 0)
     equal(
         wheel.trace(),
-        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=stick | Camera last=0.00 far=0.80 count=3, Right last=0.60 far=0.60 count=1"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none keys=default | pad=Shapes closed_by=stick | Camera last=0.00 far=0.80 count=3, Right last=0.60 far=0.60 count=1"
     )
     -- On the page the sticks are not written down.
     joystick.push(1, 0, "Movement")
@@ -264,14 +269,14 @@ test("the report says what the wheel heard and what closed it", function()
     joystick.press("PAD2")
     equal(
         wheel.trace(),
-        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=PAD2 | no_stick"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none keys=default | pad=Shapes closed_by=PAD2 | no_stick"
     )
     wheel.release()
     wheel.open()
     joystick.fight(true)
     equal(
         wheel.trace(),
-        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none | pad=Shapes closed_by=combat | no_stick"
+        "WHEEL-01 | lt=Shift menu=free view=free share=free pressed=none keys=default | pad=Shapes closed_by=combat | no_stick"
     )
 end)
 
@@ -614,4 +619,128 @@ test("Percorso BIS is there from level 56, and nowhere before", function()
         equal(wheel.chosen, open and 2 or nil)
         wheel.release()
     end
+end)
+
+test("the player chooses the keys of the wheel and of the window", function()
+    local _, wheel, joystick = start()
+    local letters = { labelStyle = "Letters", sticks = {} }
+    joystick.api.C_GamePad.GetDeviceMappedState = function()
+        return letters
+    end
+    joystick.beat(1)
+    local held, settings = joystick.held, wheel.ui.core.settings
+    local function offered(name, value)
+        for _, offer in ipairs(wheel.offers(name)) do
+            if offer[1] == value then
+                return offer[2]
+            end
+        end
+    end
+    -- Once each, and what the game already uses is not among them.
+    equal(#wheel.offers("wheel"), 8)
+    equal(offered("wheel", "PADLTRIGGER+PADFORWARD"), nil)
+    equal(offered("wheel", "default"), "LT + Menu")
+    joystick.core["SHIFT-PADLSTICK"] = "SOMETHING"
+    equal(#wheel.offers("wheel"), 7)
+    equal(offered("take", "PADLTRIGGER+PADLSTICK"), nil)
+
+    wheel.choose("wheel", "PADRTRIGGER+PADRSTICK")
+    equal(settings.joystickKeys.wheel, "PADRTRIGGER+PADRSTICK")
+    assert(wheel.about():find("RT + R3 apre", 1, true), wheel.about())
+    held.PADLTRIGGER = true
+    wheel.watch()
+    equal(joystick.press("PADFORWARD"), true)
+    equal(wheel.mode, nil)
+    held.PADLTRIGGER, held.PADRTRIGGER = nil, true
+    wheel.watch()
+    equal(joystick.press("PADLSTICK"), true)
+    equal(joystick.press("PADRSTICK"), false)
+    equal(wheel.mode, "wheel")
+    -- The same keys close it, and the click of the stick stays away from the game.
+    wheel.watch()
+    equal(joystick.press("PADRSTICK"), false)
+    equal(wheel.mode, nil)
+    -- From a page too, where the click alone is the game's.
+    wheel.take()
+    held.PADRTRIGGER = nil
+    equal(joystick.press("PADRSTICK"), true)
+    held.PADRTRIGGER = true
+    equal(joystick.press("PADRSTICK"), false)
+    equal(wheel.mode, "wheel")
+    wheel.release()
+    held.PADRTRIGGER = nil
+
+    -- The keys of the other one change places with these.
+    wheel.choose("take", "PADRTRIGGER+PADRSTICK")
+    equal(table.concat({ wheel.chord("take") }, "+"), "PADRTRIGGER+PADRSTICK")
+    equal(table.concat({ wheel.chord("wheel") }, "+"), "PADLTRIGGER+PADBACK")
+    wheel.choose("wheel", "default")
+    wheel.choose("take", "default")
+    equal(settings.joystickKeys, nil)
+    wheel.choose("take", "PADLTRIGGER+PADFORWARD")
+    equal(wheel.caption("wheel"), "LT + View")
+    wheel.choose("wheel", "default")
+    equal(settings.joystickKeys, nil)
+
+    -- What was saved and is not understood counts for nothing.
+    settings.joystickKeys = { wheel = "PAD1", take = 7 }
+    joystick.beat(1)
+    equal(wheel.caption("wheel"), "LT + Menu")
+    settings.joystickKeys = nil
+end)
+
+test("other keys for the wheel take the place of Share", function()
+    local _, wheel, joystick = start()
+    joystick.beat(1)
+    equal(wheel.single, true)
+    equal(#wheel.offers("wheel"), 9)
+    wheel.choose("take", "PADLTRIGGER+PADFORWARD")
+    equal(wheel.choice("wheel"), "default")
+    equal(wheel.single, true)
+    wheel.choose("wheel", "PADRTRIGGER+PADFORWARD")
+    equal(wheel.single, false)
+    joystick.held.PADSOCIAL = true
+    wheel.watch()
+    equal(wheel.mode, nil)
+    joystick.held.PADSOCIAL = nil
+    wheel.choose("wheel", "default")
+    equal(wheel.single, true)
+    wheel.choose("take", "default")
+    equal(wheel.ui.core.settings.joystickKeys, nil)
+end)
+
+test("Opzioni has a row for each of the two, with the joystick and with the mouse", function()
+    local game, wheel, joystick = start()
+    joystick.beat(1)
+    local ui = game.ui
+    ui:navigate("options")
+    wheel.take()
+    local mouse = ui.options
+    local function rowOf(name)
+        for _, row in ipairs(ui:viewOf("options").pad.rows) do
+            if row:IsShown() and row.data and row.data.name == name then
+                return row
+            end
+        end
+    end
+    equal(rowOf("Tasto della ruota").value:GetText(), "Share")
+    local row = rowOf("Tasto della finestra")
+    equal(row.turn, nil)
+    row:SetMenuOpen(true)
+    equal(game.runtime.ChoiceList.owner, row)
+    game.runtime.ChoiceList.close()
+    for _, line in ipairs(mouse.keyRows) do
+        assert(line:IsShown())
+    end
+    -- The entry after the present one is taken, and the row says it by itself.
+    game.runtime.ChoiceList.turn(row, 1)
+    equal(game.core.settings.joystickKeys.take, "PADLTRIGGER+PADFORWARD")
+    equal(rowOf("Tasto della finestra").value:GetText(), wheel.caption("take"))
+    game.core.settings.joystickOff = true
+    joystick.beat(1)
+    mouse:refresh()
+    for _, line in ipairs(mouse.keyRows) do
+        assert(not line:IsShown())
+    end
+    game.core.settings.joystickOff, game.core.settings.joystickKeys = nil, nil
 end)

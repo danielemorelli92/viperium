@@ -29,17 +29,29 @@ local function rowsOf(self)
                 control:Click("LeftButton")
                 self:refresh()
             end
-            rows[#rows + 1] = {
-                key = index,
-                name = line.caption:GetText(),
-                value = toggle and control:GetChecked() == true or not toggle and control:GetText() or false,
-                -- Not by a slip of the cross: without it this page is the mouse's.
-                turn = turns,
-                set = toggle and press or nil,
-                press = not toggle and press or nil,
-                verb = not toggle and control:GetText() or nil,
-                about = line.hint and line.hint:GetText() or nil,
-            }
+            rows[#rows + 1] = line.choices
+                    and {
+                        key = index,
+                        name = line.caption:GetText(),
+                        value = addon.GamepadWheel.caption(line.key),
+                        choices = line.choices,
+                        -- Only from the list: a key changed by a slip would be looked for.
+                        turn = false,
+                        about = line.hint:GetText() .. ".\n" .. L.gamepadWheel.keysReserve,
+                    }
+                or {
+                    key = index,
+                    name = line.caption:GetText(),
+                    value = toggle and control:GetChecked() == true
+                        or not toggle and control:GetText()
+                        or false,
+                    -- Not by a slip of the cross: without it this page is the mouse's.
+                    turn = turns,
+                    set = toggle and press or nil,
+                    press = not toggle and press or nil,
+                    verb = not toggle and control:GetText() or nil,
+                    about = line.hint and line.hint:GetText() or nil,
+                }
         end
     end
     return rows
@@ -59,6 +71,11 @@ function View.new(core, frame, heading, mouse)
     local pane = Parts.pane(frame, heading)
     local self = setmetatable({ core = core, pane = pane, mouse = mouse, signed = true }, View)
     mouse.pane:Hide()
+    mouse.changed = function()
+        if pane:IsVisible() then
+            self:refresh()
+        end
+    end
     self.subject = { file = addon.Art.picture("GuildFire") }
     self.pad = Pad.new(core, pane, frame, heading)
     return self

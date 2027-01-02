@@ -410,7 +410,7 @@ function Boards.tick(ui, listening, keys)
     end
     local sign = Boards.sign or build()
     Boards.sign = sign
-    for index, button in ipairs({ "PADLTRIGGER", "PADBACK" }) do
+    for index, button in ipairs({ addon.GamepadWheel.chord("take") }) do
         sign.icons[index]:SetShown(keys)
         sign.icons[index]:SetAtlas(Keys.atlas(ui.core.platform, button))
     end
