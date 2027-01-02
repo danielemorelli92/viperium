@@ -720,7 +720,7 @@ addon.QuestDetailData = [==[
 1945|S;5885|E;3484|i;7270;Laughing Sister's Hair;;100;4054;24-25;Laughing Sister
 1946|S;3484
 1947|S;5885|E;6546
-1948|S;6546|i;1529;Jade;g;o;;;Tin Vein|i;7272;Bolt Charged Bramble;;o;;;Bolt Charged Bramble
+1948|S;6546|i;1529;Jade;g|i;7272;Bolt Charged Bramble;;o;;;Bolt Charged Bramble
 1949|S;6546|E;6548
 1950|S;6548|m;6626;1;"Plucky" Johnson
 1951|S;6548|E;6546|i;7274;Rituals of Power;;o;;;Rituals of Power|w;3974;34+;Houndmaster Loksey
@@ -733,7 +733,7 @@ addon.QuestDetailData = [==[
 1958|S;6546
 1959|S;5880|E;4568
 1960|S;4568|i;7292;Filled Containment Coffer;;o;;;Filled Containment Coffer|i;7247;Chest of Containment Coffers;;o;;;Chest of Containment Coffers|i;7308;Cantation of Manifestation;;o;;;Cantation of Manifestation
-1961|S;4568|E;4576|i;2589;Linen Cloth;g;o;;;Hidden Strongbox|i;7293;Dalaran Mana Gem;;80;1867;13-14;Dalaran Apprentice;1888,1889,1912,1913,1914,1915,3577,3578,246668,246692
+1961|S;4568|E;4576|i;2589;Linen Cloth;g|i;7293;Dalaran Mana Gem;;80;1867;13-14;Dalaran Apprentice;1888,1889,1912,1913,1914,1915,3577,3578,246668,246692
 1962|S;11049
 1963|S;6446|i;7209;Tazan's Satchel;g;100;6494;13;Tazan
 1978|S;6467|E;2425|u;7294;Andron's Ledger
@@ -801,8 +801,8 @@ addon.QuestDetailData = [==[
 2757|S;7793|E;7794
 2760|S;7794|E;7802
 2761|S;7802|i;3575;Iron Bar;g|i;3860;Mithril Bar;g
-2762|S;7802|i;3860;Mithril Bar;g|i;6037;Truesilver Bar;g;o;;;Solid Chest|w;1060;44+;Mogh the Undying
-2763|S;7802|i;3860;Mithril Bar;g|i;3864;Citrine;g;o;;;Gold Vein
+2762|S;7802|i;3860;Mithril Bar;g|i;6037;Truesilver Bar;g|w;1060;44+;Mogh the Undying
+2763|S;7802|i;3860;Mithril Bar;g|i;3864;Citrine;g
 2764|S;7802|E;7804
 2765|S;7802|m;7802;60;Galvan the Ancient|w;728;40+;Bhag'thera
 2766|E;7807
@@ -821,12 +821,12 @@ addon.QuestDetailData = [==[
 2842|S;3413|E;7853
 2843|S;7853|m;7853;30;Scooty|w;2859;55+;Gyll
 2846|S;6546|i;9234;Tiara of the Deep;;100;7795;46+;Hydromancer Velratha
-2854|S;7854|i;4304;Thick Leather;g;v|w;278863;30+;Infernal
-2855|S;7854|i;8173;Thick Armor Kit;;11;6908;40+;Olaf|i;8153;Wildvine;g;o;;;Purple Lotus
-2856|S;7854|i;8189;Turtle Scale Breastplate;g|i;8187;Turtle Scale Gloves;g|i;8153;Wildvine;g;o;;;Purple Lotus
-2857|S;7854|i;8175;Nightscape Tunic;g|i;8176;Nightscape Headband;g|i;8153;Wildvine;g;o;;;Purple Lotus
-2858|S;7854|i;8193;Nightscape Pants;g|i;8197;Nightscape Boots;g|i;8153;Wildvine;g;o;;;Purple Lotus
-2859|S;7854|i;8191;Turtle Scale Helm;g|i;8198;Turtle Scale Bracers;g|i;8153;Wildvine;g;o;;;Purple Lotus
+2854|S;7854|i;4304;Thick Leather;g|w;278863;30+;Infernal
+2855|S;7854|i;8173;Thick Armor Kit;;11;6908;40+;Olaf|i;8153;Wildvine;g
+2856|S;7854|i;8189;Turtle Scale Breastplate;g|i;8187;Turtle Scale Gloves;g|i;8153;Wildvine;g
+2857|S;7854|i;8175;Nightscape Tunic;g|i;8176;Nightscape Headband;g|i;8153;Wildvine;g
+2858|S;7854|i;8193;Nightscape Pants;g|i;8197;Nightscape Boots;g|i;8153;Wildvine;g
+2859|S;7854|i;8191;Turtle Scale Helm;g|i;8198;Turtle Scale Bracers;g|i;8153;Wildvine;g
 2860|S;7854|E;3007|u;9236;Jangdor's Letter
 2861|S;5885|E;6546
 2862|S;7875|i;9237;Woodpaw Gnoll Mane;;60;5254;42-43;Woodpaw Mystic;5249,5251,5253,5255,5258
@@ -852,7 +852,7 @@ addon.QuestDetailData = [==[
 2938|S;2216|E;2055|u;9436;Faranell's Parcel
 2945|u;9326;Grime-Encrusted Ring
 2949|E;3412
-2950|S;3412|i;2842;Silver Bar;g;o;;;Battered Chest|i;1206;Moss Agate;g;o;;;Tin Vein|u;9362;Brilliant Gold Ring
+2950|S;3412|i;2842;Silver Bar;g|i;1206;Moss Agate;g|u;9362;Brilliant Gold Ring
 2951|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith;6206,6207,6208,6209,6210,6211,6212,6213,6222,6223|w;6210;24-25+;Caverndeep Pillager
 2953|i;9308;Grime-Encrusted Object;;49;6224;29-30;Leprous Machinesmith;6206,6207,6208,6209,6210,6211,6212,6213,6222,6223|w;6210;24-25+;Caverndeep Pillager
 2954|S;7918|m;7918;60;Stone Watcher of Norgannon|w;5469;48-49+;Dune Smasher
@@ -1039,7 +1039,7 @@ addon.QuestDetailData = [==[
 4063|S;2921|i;11268;Head of Argelmach;;100;8983;57+;Golem Lord Argelmach|i;11269;Intact Elemental Core;;80;8905;53-54+;Warbringer Construct;8906,8907,8908,278644
 4081|E;9077|m;8891;50-51+;Anvilrage Guardsman|m;8890;49-50+;Anvilrage Warden|m;8892;51-52+;Anvilrage Footman
 4082|E;9077|m;8894;52-53+;Anvilrage Medic|m;8893;52-53+;Anvilrage Soldier|m;8895;53-54+;Anvilrage Officer
-4083|i;7910;Star Ruby;g;o;;;Small Thorium Vein|i;3577;Gold Bar;g;o;;;Battered Chest|i;6037;Truesilver Bar;g;o;;;Solid Chest|w;8504;48+;Dark Iron Sentry
+4083|i;7910;Star Ruby;g|i;3577;Gold Bar;g|i;6037;Truesilver Bar;g|w;8504;48+;Dark Iron Sentry
 4084|S;9116|i;11172;Silvery Claws;;45;8959;47-48;Felpaw Wolf;8956,8957,8958,8960,8961,14339,14344|i;11173;Irontree Heart;;45;7138;52-53;Irontree Wanderer;7139
 4102|S;9529|i;11503;Blood Amber;;80;7100;52-53;Warpwood Moss Flayer;7101,7104
 4108|S;9529|i;11515;Corrupted Soul Shard;;35;7120;53-54;Jaedenar Warlock;7086,7092,7093,7097,7098,7099,7100,7101,7104,7105
@@ -1104,20 +1104,20 @@ addon.QuestDetailData = [==[
 4446|i;11516;Cenarion Plant Salve
 4447|i;11516;Cenarion Plant Salve
 4448|i;11516;Cenarion Plant Salve
-4449|m;5839;43-44;Dark Iron Geologist|i;4306;Silk Cloth;g;o;;;Alterac Granite
+4449|m;5839;43-44;Dark Iron Geologist|i;4306;Silk Cloth;g
 4450|E;5411|i;11727;Goodsteel Ledger;;o;;;Goodsteel Ledger|i;11725;Solid Crystal Leg Shaft;;80;5856;43-45;Glassweb Spider|i;11724;Overdue Package;;o;;;Damaged Crate|i;11723;Goodsteel's Balanced Flameberge;;100;9916;46;Jarquia|w;4394;39-40+;Bubbling Swamp Ooze
 4451|u;11818;Grimesilt Outhouse Key
 4461|i;11516;Cenarion Plant Salve
 4462|i;11516;Cenarion Plant Salve
-4463|S;9836|i;11754;Black Diamond;g;o;;;Dark Iron Deposit|i;11752;Black Blood of the Tormented;;o;;;Dark Coffer|i;8424;Gizzard Gum|i;11732;Libram of Rumination;g
+4463|S;9836|i;11754;Black Diamond;g|i;11752;Black Blood of the Tormented;;o;;;Dark Coffer|i;8424;Gizzard Gum|i;11732;Libram of Rumination;g
 4464|i;11516;Cenarion Plant Salve
 4465|i;11516;Cenarion Plant Salve
 4466|i;11516;Cenarion Plant Salve
 4467|i;11516;Cenarion Plant Salve
-4481|S;9836|i;11754;Black Diamond;g;o;;;Dark Iron Deposit|i;8411;Lung Juice Cocktail|i;11733;Libram of Constitution;g|i;11952;Night Dragon's Breath
-4482|S;9836|i;11754;Black Diamond;g;o;;;Dark Iron Deposit|i;11734;Libram of Tenacity;g|i;11564;Crystal Ward|i;11753;Eye of Kajal;;o;;;Dark Coffer
-4483|S;9836|i;11754;Black Diamond;g;o;;;Dark Iron Deposit|i;11567;Crystal Spire|i;11751;Burning Essence;;o;;;Dark Coffer|i;11736;Libram of Resilience;g
-4484|S;9836|i;11754;Black Diamond;g;o;;;Dark Iron Deposit|i;11737;Libram of Voracity;g|i;11951;Whipper Root Tuber|i;11563;Crystal Force
+4481|S;9836|i;11754;Black Diamond;g|i;8411;Lung Juice Cocktail|i;11733;Libram of Constitution;g|i;11952;Night Dragon's Breath
+4482|S;9836|i;11754;Black Diamond;g|i;11734;Libram of Tenacity;g|i;11564;Crystal Ward|i;11753;Eye of Kajal;;o;;;Dark Coffer
+4483|S;9836|i;11754;Black Diamond;g|i;11567;Crystal Spire|i;11751;Burning Essence;;o;;;Dark Coffer|i;11736;Libram of Resilience;g
+4484|S;9836|i;11754;Black Diamond;g|i;11737;Libram of Voracity;g|i;11951;Whipper Root Tuber|i;11563;Crystal Force
 4489|S;4563|E;6251
 4490|S;6251
 4491|S;9999|E;9997|e|u;11804;Spraggle's Canteen
@@ -1152,7 +1152,7 @@ addon.QuestDetailData = [==[
 4741|S;10306|m;7453;57-58;Moontouched Owlbeast
 4767|S;10377|i;12356;Highperch Wyvern Egg;;o;;;Highperch Wyvern Egg
 4770|S;10427|E;10428|e
-4781|S;6266|E;2670|i;3577;Gold Bar;g;o;;;Battered Chest
+4781|S;6266|E;2670|i;3577;Gold Bar;g
 4782|S;2670|E;6266
 4783|S;6266|i;6989;Vial of Hatefury Blood;;40;4675;32-33;Hatefury Hellcaller;4670,4671,4672,4673,4674,14225|i;6990;Lesser Infernal Stone;;50;4676;36-37;Lesser Infernal;11937
 4784|S;6266|i;12293;Fine Gold Thread;;;2670;43;Xizk Goodstitch|i;6991;Smoldering Coal;;30;2760;38-39;Burning Exile|i;6265;Soul Shard;g|w;2859;55+;Gyll
@@ -1250,10 +1250,10 @@ addon.QuestDetailData = [==[
 5204|S;11019|E;11020|m;9518;56;Rakaiah
 5210|S;10667|E;11063|u;13202;Extended Annals of Darrowshire
 5211|S;11063|m;11064;57;Darrowshire Spirit|w;12263;58+;Slaughterhouse Protector
-5218|i;13320;Arcane Quickener;;v|i;13357;Osseous Agitator;;9;1852;61+;Araj the Summoner;1783,1784,1785,1787,1788,1789,10816,11076,11077|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest
-5221|i;13320;Arcane Quickener;;v|i;13356;Somatic Intensifier;;28;1850;58;Putridius;1791,1793,1794,1795,1796,1805,1847,1852,4474,4475|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
-5224|i;13320;Arcane Quickener;;v|i;13356;Somatic Intensifier;;28;1850;58;Putridius;1791,1793,1794,1795,1796,1805,1847,1852,4474,4475|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
-5227|i;13320;Arcane Quickener;;v|i;13354;Ectoplasmic Resonator;;28;1804;56-57;Wailing Death;1800,1801,1802,1852,4472,4476,10411,11078,11873|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest|w;10996;58-59+;Fallen Hero
+5218|i;13320;Arcane Quickener;;v|i;13357;Osseous Agitator;;9;1852;61+;Araj the Summoner;1783,1784,1785,1787,1788,1789,10816,11076,11077|i;14047;Runecloth;g
+5221|i;13320;Arcane Quickener;;v|i;13356;Somatic Intensifier;;28;1850;58;Putridius;1791,1793,1794,1795,1796,1805,1847,1852,4474,4475|i;14047;Runecloth;g|w;10996;58-59+;Fallen Hero
+5224|i;13320;Arcane Quickener;;v|i;13356;Somatic Intensifier;;28;1850;58;Putridius;1791,1793,1794,1795,1796,1805,1847,1852,4474,4475|i;14047;Runecloth;g|w;10996;58-59+;Fallen Hero
+5227|i;13320;Arcane Quickener;;v|i;13354;Ectoplasmic Resonator;;28;1804;56-57;Wailing Death;1800,1801,1802,1852,4472,4476,10411,11078,11873|i;14047;Runecloth;g|w;10996;58-59+;Fallen Hero
 5228|S;10837|E;11055
 5229|S;11055|i;13194;Felstone Field Cauldron Key;;100;11075;53;Cauldron Lord Bilemaw|u;13186;Empty Felstone Field Bottle|w;10996;58-59+;Fallen Hero
 5230|E;11055|u;13190;Filled Felstone Field Bottle
@@ -1371,7 +1371,7 @@ addon.QuestDetailData = [==[
 6027|S;11863|i;15803;Book of the Ancients;;100;12369;38;Lord Kragaru
 6029|S;10431|E;10839|u;15788;Everlook Report
 6030|S;10431|E;11039|u;15790;Studies in Spirit Speaking
-6031|S;11557|i;14047;Runecloth;g;o;;;Heavy Fel Iron Chest
+6031|S;11557|i;14047;Runecloth;g
 6032|S;11557|i;14342;Mooncloth;g
 6041|S;11033|m;12247;1;Scourge Structure|u;15736;Smokey's Special Compound|w;12262;58+;Ziggurat Protector
 6042|S;11878|m;8601;54-56;Noxious Plaguebat|m;8602;56-58;Monstrous Plaguebat|w;10996;58-59+;Fallen Hero
@@ -1618,8 +1618,8 @@ addon.QuestDetailData = [==[
 8412|S;6176|i;20610;Bloodshot Spider Eye;g|i;20611;Thick Black Claw;g;20;1809;50-52;Carrion Vulture;1815,1816,1810,1811|w;10996;58-59+;Fallen Hero
 8413|S;6176|i;20606;Amber Voodoo Feather;g;100;5713;51+;Gasher;5716|i;20607;Blue Voodoo Feather;g;100;5715;52+;Hukku;5717|i;20608;Green Voodoo Feather;g;100;5712;51+;Zolo;5714
 8417|S;3354|E;7572
-8419|S;3326|E;14470|i;14256;Felcloth;g;v
-8420|S;14470|i;14256;Felcloth;g;v
+8419|S;3326|E;14470|i;14256;Felcloth;g
+8420|S;14470|i;14256;Felcloth;g
 8421|S;14470|i;20613;Rotting Wood;g;26;7149;55-56;Withered Protector;7138,7139|i;20614;Bloodvenom Essence;g;20;7092;51-52;Tainted Ooze;260975
 8422|S;14470|i;20606;Amber Voodoo Feather;g;100;5713;51+;Gasher;5716|i;20607;Blue Voodoo Feather;g;100;5715;52+;Hukku;5717|i;20608;Green Voodoo Feather;g;100;5712;51+;Zolo;5714
 8423|S;7572|m;5993;52-53;Helboar
@@ -1729,7 +1729,7 @@ addon.QuestDetailData = [==[
 79951|E;211022|i;215820;Mummies: A Guide to the Unsavory Undead;g;o;;;Scrolls
 79952|E;211022|i;215822;RwlRwlRwlRwl!;g;o;;;Waterlogged Book
 79953|E;211022|i;215824;A Luddite's Guide to Caring for Your Demonic Pet;g;o;;;Book
-80001|i;4470;Simple Wood;g;o;;;Dirt-stained Map|i;4471;Flint and Tinder;g;o;;;Dirt-stained Map|w;6148;52-53+;Cliff Walker
+80001|i;4470;Simple Wood;g;v|i;4471;Flint and Tinder;g;v|w;6148;52-53+;Cliff Walker
 80325|E;3412
 80411|S;6707|i;217609;Talisman of Kazdor;;o;;;Spellbound War Chest|w;5648;43-44+;Sandfury Shadowcaster
 80453|S;6707|E;6777|u;217609;Talisman of Kazdor
@@ -2067,7 +2067,7 @@ addon.QuestDetailData = [==[
 94411|S;251902|m;257521;5-6;High Order Apprentice
 94414|S;257554|m;257554;10;Halaan Hawk-Eye
 94427|S;246378|E;257648
-94434|S;257648|i;2589;Linen Cloth;g;o;;;Hidden Strongbox
+94434|S;257648|i;2589;Linen Cloth;g
 94435|S;257648|E;246378
 94436|S;246378|E;257655
 94438|S;257655|E;257663|u;6866;Symbol of Life
@@ -2125,7 +2125,7 @@ addon.QuestDetailData = [==[
 94971|S;246378
 94972|S;256710|i;267104;Tome of Twilight;;;258964;;Nar'gurk
 94973|E;256657
-94974|S;256657|i;4304;Thick Leather;g;v|i;3575;Iron Bar;g|w;278863;30+;Infernal
+94974|S;256657|i;4304;Thick Leather;g|i;3575;Iron Bar;g|w;278863;30+;Infernal
 94975|S;258570|i;267091;Cultist Ear;;;258042;;Twilight Grunt;258100,258102,258104,258972,268423
 94978|S;252389|m;254588;8-9;Windsong Crawler|u;267272;Taming Rod
 94979|S;252389|m;251707;8-9;Ornery Galestrider|u;267298;Taming Rod|w;278863;30+;Infernal
@@ -2227,7 +2227,7 @@ addon.QuestDetailData = [==[
 95748|S;2519|i;2007;The Third Troll Legend;;o;;;Fall of Gurubashi
 95753|S;222856|E;222857|e
 95766|S;248366|E;257753
-95769|S;265788|i;14048;Bolt of Runecloth;g;o;;;Felsteel Chest
+95769|S;265788|i;14048;Bolt of Runecloth;g
 95770|S;2519|e|w;877;35-36+;Saltscale Forager
 95773|S;2464|i;270305;Brinescale Trident;;;262397;36-38;Brinescale Skirmisher|w;877;35-36+;Saltscale Forager
 95774|S;3432|i;277277;Olgra's Adornments;;;268624;16-19;Razormane Raider

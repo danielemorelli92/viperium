@@ -15,11 +15,15 @@ local PAD, LINE, MAP = 12, 20, 158
 -- Below this height a map says nothing.
 local LEAST_MAP = 96
 -- The width and the height the player may give it, and the width from which it has
--- the map, what comes after and where to hand in.
+-- the map, what comes after and where to hand in. Without a height of the player it is
+-- as tall as what it says, up to `tall` and to this share of the screen.
 local SIZE = { default = 348, least = 264, most = 680, low = 120, high = 900, wide = 440 }
+SIZE.tall, SIZE.share = 600, 0.72
 -- In a window lower than what there is to say the parts go in this order, each from
 -- its level on; what to do stays.
 local LEVELS = { later = 1, same = 2, map = 3, how = 4, rows = 5, face = 6, quest = 7, foot = 7, last = 7 }
+-- What the line of the things that wait and the last one of the preparation take.
+local BELOW = 57
 local RIDES = {
     flight = "Interface\\Icons\\Ability_Mount_Wyvern_01",
     ship = "Interface\\Icons\\INV_Misc_Spyglass_02",
@@ -325,10 +329,70 @@ end
 
 local draw = {}
 
--- What is to be had before leaving: the bank, then what can be bought.
+-- What is said of a thing to have before leaving.
+local function preparedNote(row)
+    local words = texts.prepare
+    if row.state == "bank" then
+        return words.inBank
+    elseif row.state == "have" then
+        return row.some and words.some:format(row.have) or words.have
+    elseif row.state == "own" then
+        return words.owned
+    end
+    if row.state == "buy" then
+        return (row.price and "" or words.unpriced .. ". ") .. words.mail
+    end
+    local held = row.have + row.bank
+    local parts = { held > 0 and words.some:format(held) or words.missing, row.how }
+    if not row.price then
+        parts[#parts + 1] = row.how and words.orAuction or words.unpriced
+    end
+    return table.concat(parts, ". ")
+end
+
+-- One thing to have before leaving, in its box; who lacks it says how to have it.
+local function prepared(self, y, row)
+    local words, missing = texts.prepare, row.state == "missing"
+    local settled = row.state == "have" or row.state == "own"
+    local count, name = row.state == "bank" and row.take or row.left, display(row.name or "")
+    local one, some = words.take, words.takeSome
+    if missing then
+        one, some = words.get, words.getSome
+    elseif row.state == "buy" then
+        one, some = words.buy, words.buySome
+    end
+    local function choose(way, text, tip, gold)
+        return {
+            text = text,
+            tip = tip,
+            gold = gold,
+            action = function()
+                self.core.tours:choose(row.item, way)
+                self:tick()
+            end,
+        }
+    end
+    local priced = not settled and row.price
+    return self.sheet:row(self.left, y, self.inner, {
+        subject = { item = row.item },
+        title = settled and name or count and count > 1 and some:format(count, name) or one:format(name),
+        note = preparedNote(row),
+        quest = self.level < LEVELS.quest and row.mission.name or nil,
+        count = priced and self.core.prices:money(row.price) or nil,
+        aside = priced and words.each:format(self.core.prices.when(row.age)) or nil,
+        color = settled and colors.muted or nil,
+        buttons = missing and {
+            choose("buy", words.choose, words.chooseTip, true),
+            choose("own", words.own, words.ownTip),
+        } or nil,
+    })
+end
+
+-- What is to be had before leaving: the bank, then what can be bought. As many things
+-- as the window has room for: the others come as these are taken or answered.
 function draw.prepare(self, state, y)
     local words, sheet, pack = texts.prepare, self.sheet, state.pack
-    local x, width, prices = self.left, self.inner, self.core.prices
+    local x, width = self.left, self.inner
     y = sheet:text(x, y, width, words.lead, "body", colors.successText) + 1
     local first = pack.rows[1].state
     y = sheet:text(
@@ -338,8 +402,8 @@ function draw.prepare(self, state, y)
         words[first == "buy" and "auction" or first == "bank" and "bank" or "shop"],
         "rail"
     )
-    if first ~= "missing" and self.level < LEVELS.how then
-        local place = pack.place
+    local place = pack.place
+    if place and self.level < LEVELS.how then
         y = sheet:text(
             x,
             y + 2,
@@ -350,57 +414,27 @@ function draw.prepare(self, state, y)
         )
     end
     y = y + 9
-    for _, row in ipairs(pack.rows) do
-        local missing = row.state == "missing"
-        if row.state ~= "have" and row.state ~= "own" or self.level < LEVELS.same then
-            local count = row.state == "bank" and row.take or row.left
-            local one, some = words.take, words.takeSome
-            if missing then
-                one, some = words.get, words.getSome
-            elseif row.state == "buy" then
-                one, some = words.buy, words.buySome
+    local waiting = 0
+    for index, row in ipairs(pack.rows) do
+        local settled = row.state == "have" or row.state == "own"
+        if waiting > 0 then
+            waiting = waiting + (settled and 0 or 1)
+        elseif not settled or self.level < LEVELS.same then
+            local bottom = prepared(self, y, row) + 6
+            if index > 1 and bottom + BELOW > self.limit then
+                sheet:back("row")
+                if settled then
+                    break
+                end
+                waiting = 1
+            else
+                y = bottom
             end
-            local name = display(row.name or "")
-            local settled = row.state == "have" or row.state == "own"
-            local note = row.state == "bank" and words.inBank
-                or row.state == "have" and words.have
-                or row.state == "own" and words.owned
-                or missing and words.missing:format(row.how and row.how .. "." or "")
-                or nil
-            if not settled and row.state ~= "bank" and not row.price then
-                note = (note and note .. " " or "") .. words.unpriced
-            end
-            y = sheet:row(x, y, width, {
-                subject = { item = row.item },
-                title = settled and name or count and count > 1 and some:format(count, name) or one:format(
-                    name
-                ),
-                note = note,
-                quest = self.level < LEVELS.quest and row.mission.name or nil,
-                count = not settled and row.price and prices:money(row.price) or nil,
-                aside = not settled and row.price and words.each:format(prices.when(row.age)) or nil,
-                color = settled and colors.muted or nil,
-                buttons = missing and {
-                    {
-                        text = words.choose,
-                        tip = words.chooseTip,
-                        gold = true,
-                        action = function()
-                            self.core.tours:choose(row.item, "buy")
-                            self:tick()
-                        end,
-                    },
-                    {
-                        text = words.own,
-                        tip = words.ownTip,
-                        action = function()
-                            self.core.tours:choose(row.item, "own")
-                            self:tick()
-                        end,
-                    },
-                } or nil,
-            }) + 6
         end
+    end
+    if waiting > 0 then
+        local text = waiting == 1 and words.moreOne or words.moreMany:format(waiting)
+        y = sheet:text(x + 1, y, width, text, "meta", colors.secondary) + 5
     end
     return foot(self, y + 3, texts.reach:format(display(state.round.name)), true)
 end
@@ -714,9 +748,12 @@ end
 
 function Card:show(state)
     local frame = self.frame or build(self)
-    self.state = state
+    -- The joystick begins on the first answer, not on "Salta": once, then it stays where
+    -- the player is.
+    local begins = state.kind == "prepare" and (self.shown ~= "prepare" or frame.begin ~= nil)
+    self.state, self.shown = state, state.kind
     if state.kind ~= "leave" or state.mission.id ~= self.asked then
-        self.asked, frame.begin = nil, nil
+        self.asked, frame.begin = nil, state.kind == "prepare" and frame.begin or nil
     end
     local said = sign(self, state)
     if self.drawn == said and frame:IsShown() then
@@ -725,6 +762,7 @@ function Card:show(state)
     self.drawn = said
     local round, small = state.round, self:small()
     local width, ceiling = self:measures()
+    self.limit = ceiling or math.min(SIZE.tall, (UIParent:GetHeight() or 0) * SIZE.share)
     frame:SetWidth(width)
     if small then
         frame.grip:Hide()
@@ -758,7 +796,8 @@ function Card:show(state)
     -- A low and wide window has the map on the left of the words.
     self.wide = width >= SIZE.wide
     self.beside = self.wide and ceiling ~= nil and Window.beside(width, ceiling) and ceiling < width * 0.7
-    local bottom = fit(ceiling, function(level, height)
+    Theme.hint(frame.skip, texts.skip, { state.kind == "prepare" and texts.prepare.skipTip or texts.skipTip })
+    local bottom = fit(self.limit, function(level, height)
         for _, control in ipairs({ frame.skip, frame.abandon, frame.keep, frame.go, frame.other }) do
             control:Hide()
         end
@@ -789,6 +828,9 @@ function Card:show(state)
         for _, region in pairs(self.lines[index]) do
             region:Hide()
         end
+    end
+    if state.kind == "prepare" then
+        frame.begin = begins and self.sheet:answer() or nil
     end
     frame:SetHeight(bottom)
     frame.place()

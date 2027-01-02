@@ -106,7 +106,8 @@ end
 --- { what the creature of the first one leaves for other quests }, later = { what
 --- the quests of the stop still ask for elsewhere } }.
 function Deeds.at(platform, round, stop)
-    local result, seen, quests = { now = {}, same = {}, later = {} }, {}, {}
+    local result, seen = { now = {}, same = {}, later = {} }, {}
+    local quests, listed = {}, {}
     local function add(list, deed)
         if not seen[key(deed)] then
             seen[key(deed)] = true
@@ -119,8 +120,8 @@ function Deeds.at(platform, round, stop)
             for _, deed in ipairs(deeds[1] and deeds or { plain(task) }) do
                 add(result.now, deed)
             end
-            if not quests[task.quest] then
-                quests[task.quest], quests[#quests + 1] = true, task.mission
+            if not listed[task.quest] then
+                listed[task.quest], quests[#quests + 1] = true, task.mission
             end
         end
     end

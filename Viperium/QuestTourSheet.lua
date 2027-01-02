@@ -30,6 +30,21 @@ function Sheet:take(kind, build)
     return pool[index]
 end
 
+-- Puts back the last one of a kind: there was no room for it.
+function Sheet:back(kind)
+    self.used[kind] = self.used[kind] - 1
+end
+
+--- The first button among the rows, nil when none asks anything.
+function Sheet:answer()
+    for index = 1, self.used.row or 0 do
+        local control = self.pools.row[index].buttons[1]
+        if control and control:IsShown() then
+            return control
+        end
+    end
+end
+
 function Sheet:finish()
     for kind, pool in pairs(self.pools) do
         for index = (self.used[kind] or 0) + 1, #pool do
@@ -115,6 +130,10 @@ local function figure(face, npc)
     face.model:Show()
     if face.npc ~= npc then
         face.npc = npc
+        -- The one before must not stay under the name of this one while it loads.
+        if type(face.model.ClearModel) == "function" then
+            pcall(face.model.ClearModel, face.model)
+        end
         if not pcall(face.model.SetCreature, face.model, npc) then
             face.refused, face.npc = true, nil
             face.model:Hide()

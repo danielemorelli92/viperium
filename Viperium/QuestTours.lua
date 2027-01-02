@@ -450,10 +450,11 @@ function Tours.skippable(stop)
 end
 
 --- Puts the stop under way at the end of the round; the second time, or when
---- nothing else is left, its quests leave the round.
-function Tours:skip()
+--- nothing else is left, its quests leave the round. Before leaving for the zone it
+--- is the preparation that goes away, unless the stop was `listed` on the page.
+function Tours:skip(listed)
     local tour, round = self:under(), self.round
-    if tour and self:packing(tour) then
+    if tour and not listed and self:packing(tour) then
         tour.prepared = true
         touch(self)
         return true
@@ -697,13 +698,15 @@ function Tours:choose(item, way)
     local tour = self:under()
     if tour then
         self.pack:choose(tour, item, way)
+        -- Who wants to buy asks for the arrow, also when another guide has it.
+        self.led = way ~= "buy" and self.led or nil
         touch(self)
     end
 end
 
 --- What the window shows: nil when it stays away, else { kind = "stop", stop,
---- following }, { kind = "prepare", stop, pack } before the first journey to the
---- zone, { kind = "travel", stop, zone, way } out of the zone of the stop,
+--- following }, { kind = "prepare", stop, pack, zone, way } before the first journey
+--- to the zone, { kind = "travel", stop, zone, way } out of the zone of the stop,
 --- { kind = "wait" } while it is not known yet what comes next,
 --- { kind = "leave", mission, index, count, following }, { kind = "next", row } or
 --- { kind = "over" }, with the round.
@@ -715,7 +718,14 @@ function Tours:state()
     local stop = round.stops[1]
     local pack = self:packing(tour)
     if pack then
-        return { kind = "prepare", round = round, stop = stop, pack = pack }
+        return {
+            kind = "prepare",
+            round = round,
+            stop = stop,
+            pack = pack,
+            zone = round.zone,
+            way = self:approach(round),
+        }
     elseif stop and not self:crowded(stop) then
         return self:lead(round, stop, round.stops[2])
     elseif not stop and self.late then
@@ -788,10 +798,10 @@ function Tours:point(state)
     end
     local map, x, y, label, detail =
         stop.zone or state.round.zone, stop.x, stop.y, stop.title, Tours.says(stop)
-    if state.kind == "prepare" then
-        local place = state.pack.place
+    local place = state.pack and state.pack.place
+    if place then
         map, x, y, label, detail = place.map, place.x, place.y, place.npc, place.place
-    elseif state.kind == "travel" then
+    elseif state.way then
         local leg = state.way.legs and state.way.legs[1]
         local name = addon.NameCatalog.zoneName(self.core.platform, map) or ""
         label, detail = addon.L.tours.reach:format(name), nil

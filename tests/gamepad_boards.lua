@@ -529,3 +529,37 @@ test("the window of a round takes the size it is given, and says what matters in
     equal(card.frame:GetWidth(), width)
     equal(card.frame:GetHeight(), height)
 end)
+
+test("many things to prepare stay on the screen: the others come as the first are answered", function()
+    local pad = start()
+    local tours, card = pad.ui.core.tours, pad.ui.tourCard
+    local chapter = { id = 339, name = "Chapter I", xp = 3000, level = 41 }
+    local rows, chosen = {}, {}
+    for page = 1, 15 do
+        rows[page] =
+            { item = 2725 + page, name = "Page " .. page, state = "missing", have = 0, bank = 0, left = 1 }
+        rows[page].mission = chapter
+    end
+    local stop = { number = 1, x = 50, y = 50, title = "Barnil", lines = {}, tags = {}, tasks = {} }
+    local round = { zone = 1434, name = "Stranglethorn Vale", total = 3, done = 0, stops = { stop } }
+    tours.tick = function()
+        local pack = { rows = rows, sign = tostring(#rows) }
+        return { kind = "prepare", round = round, stop = stop, pack = pack }
+    end
+    tours.choose = function(_, item, way)
+        chosen[#chosen + 1] = item .. way
+        table.remove(rows, 1)
+    end
+    card:tick()
+    pad.game.client.settle()
+    assert(card.frame:GetHeight() <= 600, "as tall as the screen allows")
+    local first = card.sheet:answer()
+    -- The joystick begins on an answer, not on "Salta".
+    equal(card.frame.begin, first)
+    local shown = card.sheet.used.row
+    assert(shown >= 2 and shown < 15, "only those with room")
+    first:GetScript("OnClick")(first)
+    equal(chosen[1], "2726buy")
+    equal(card.sheet.used.row, shown)
+    equal(card.sheet.pools.row[1].title:GetText(), "Procurati Page 2")
+end)

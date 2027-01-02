@@ -30,16 +30,23 @@ local function owned(platform, item)
     return bags, addon.isInteger(all, bags, 1000000) and all or bags
 end
 
--- Whether an item can change hands: of the trade, or with a price at the auction.
+-- Whether an item can change hands: of the trade, or with a price at the auction. Nil
+-- while the client has not loaded it: it may bind when picked up.
 local function traded(platform, part, price)
     if not part.goods and not price then
         return false
     end
     local read = platform.api.C_Item and platform.api.C_Item.GetItemInfo or platform.api.GetItemInfo
-    local bind = platform:read(function()
-        return platform:plain((select(14, read(part.item))))
+    if type(read) ~= "function" then
+        return true
+    end
+    local info = platform:read(function()
+        return { read(part.item) }
     end)
-    return bind ~= BOUND
+    if not info or platform:plain(info[1]) == nil then
+        return nil
+    end
+    return platform:plain(info[14]) ~= BOUND
 end
 
 -- The quests of a round, each once.
@@ -64,18 +71,45 @@ end
 
 local ORDER = { bank = 1, missing = 2, buy = 3, own = 4, have = 5 }
 
--- One thing: { item, name, state, need?, have, mission, price?, age?, how? }.
-local function look(self, tour, mission, thing, objective)
-    local platform = self.core.platform
+-- What the quests ask for and what they use, one thing at a time: { mission, thing,
+-- objective? }, and how many of each item in all: two quests may ask for the same one,
+-- and the client counts those in the bags for both.
+local function asks(platform, round)
+    local list, total = {}, {}
+    for _, mission in ipairs(quests(round)) do
+        local objectives = not mission.offered and addon.ActivityReader.objectives(platform, mission.id)
+            or nil
+        local open = not objectives
+        for _, row in ipairs(Details.asked(mission.id, objectives)) do
+            local item, need = row.part.item, row.objective and row.objective.need
+            if item then
+                list[#list + 1] = { mission = mission, thing = row.part, objective = row.objective }
+                total[item] = need and (total[item] or 0) + need or total[item]
+            end
+        end
+        for _, objective in ipairs(objectives or {}) do
+            open = open or not objective.done
+        end
+        -- What is used only serves while there is something left to do.
+        for _, thing in ipairs(not mission.offered and open and Details.read(mission.id).uses or {}) do
+            list[#list + 1] = { mission = mission, thing = thing }
+        end
+    end
+    return list, total
+end
+
+-- One thing: { item, name, state, need?, have, mission, price?, age?, how?, some? }; nil
+-- when there is nothing to say, and then whether the client may still tell.
+local function look(self, tour, ask, need)
+    local platform, thing, objective = self.core.platform, ask.thing, ask.objective
     local item = thing.item
     local bags, all = owned(platform, item)
-    if not bags or objective and objective.done then
+    if not bags or objective and objective.done and (need == objective.need or bags >= need) then
         return nil
     end
-    local need = objective and objective.need or nil
     local row = {
         item = item,
-        mission = mission,
+        mission = ask.mission,
         need = need,
         have = bags,
         bank = all - bags,
@@ -86,16 +120,18 @@ local function look(self, tour, mission, thing, objective)
         row.take = need and math.min(need - bags, all - bags) or nil
         return row
     elseif bags >= (need or 1) then
-        row.state = "have"
+        -- Of a quest still to be taken it is not known how many it asks for.
+        row.state, row.some = "have", thing.kind and not need or nil
         return row
-    elseif not thing.kind then
-        -- Something to use, which only the quest gives.
+    elseif not thing.kind or not (objective or ask.mission.offered) then
+        -- Something to use, which only the quest gives, or a count not loaded yet.
         return nil
     end
     local prices = self.core.prices
     local price = prices and prices:auction(item)
-    if not traded(platform, thing, price) then
-        return nil
+    local trade = traded(platform, thing, price)
+    if not trade then
+        return nil, trade == nil
     end
     local chosen = tour.choice and tour.choice[item]
     row.state = chosen or "missing"
@@ -137,57 +173,56 @@ function Pack:nearest(places)
     return best
 end
 
---- What there is to prepare for a round, nil when nothing: { rows, todo, place?,
---- kind = "bank" | "auction" | nil, sign }.
+--- What there is to prepare for a round, nil when nothing: { rows, sign, kind = "bank" |
+--- "auction" | nil, place? }: where to pass by, none while the player has still to say
+--- whether to buy.
 function Pack:read(tour, round)
     local now = self.core.platform:time() or 0
     local kept = self.kept
     if kept and kept.round == round and kept.choice == self.choices and now - kept.at < Pack.every then
         return kept.pack
     end
-    local rows, seen = {}, {}
-    for _, mission in ipairs(quests(round)) do
-        local objectives = not mission.offered
-                and addon.ActivityReader.objectives(self.core.platform, mission.id)
-            or nil
-        local function add(thing, objective)
-            if thing.item and not seen[thing.item] then
-                local row = look(self, tour, mission, thing, objective)
-                if row then
-                    seen[thing.item] = true
-                    rows[#rows + 1] = row
-                end
+    local rows, seen, later = {}, {}, false
+    local list, total = asks(self.core.platform, round)
+    for _, ask in ipairs(list) do
+        local item = ask.thing.item
+        if item and not seen[item] then
+            local row, loading = look(self, tour, ask, total[item])
+            later = later or loading == true
+            if row then
+                seen[item] = true
+                rows[#rows + 1] = row
             end
-        end
-        for _, row in ipairs(Details.asked(mission.id, objectives)) do
-            add(row.part, row.objective)
-        end
-        for _, thing in ipairs(mission.offered and {} or Details.read(mission.id).uses) do
-            add(thing)
         end
     end
     table.sort(rows, function(a, b)
         if a.state ~= b.state then
             return ORDER[a.state] < ORDER[b.state]
+        elseif (a.price ~= nil) ~= (b.price ~= nil) then
+            return a.price ~= nil
         end
         return a.item < b.item
     end)
     local first = rows[1] and rows[1].state
-    local todo = first == "bank" or first == "missing" or first == "buy"
-    local pack
-    if todo then
+    local data, pack = addon.JourneyData, nil
+    if first == "bank" or first == "missing" or first == "buy" then
+        -- Too far from a bank and from an auction house there is nothing to propose.
+        local near = self:nearest(first == "bank" and data.banks or data.auctions)
         local parts = {}
         for index, row in ipairs(rows) do
-            parts[index] = ("%d%s%d%d"):format(row.item, row.state, row.have, row.bank)
+            parts[index] = ("%d:%s:%d:%d:%d"):format(row.item, row.state, row.have, row.bank, row.price or 0)
         end
-        local kind = first == "bank" and "bank" or "auction"
-        local data = addon.JourneyData
-        pack = { rows = rows, kind = kind, sign = table.concat(parts, ",") }
-        pack.place = self:nearest(kind == "bank" and data.banks or data.auctions)
+        pack = near
+                and {
+                    rows = rows,
+                    sign = table.concat(parts, ","),
+                    kind = first == "bank" and "bank" or first == "buy" and "auction" or nil,
+                    place = first ~= "missing" and near or nil,
+                }
+            or nil
     end
-    -- Too far from a bank and from an auction house there is nothing to propose.
-    pack = pack and pack.place and pack or nil
-    self.kept = { round = round, at = now, choice = self.choices, pack = pack }
+    -- What the client is loading is looked at again at once.
+    self.kept = { round = round, at = later and now - Pack.every or now, choice = self.choices, pack = pack }
     return pack
 end
 

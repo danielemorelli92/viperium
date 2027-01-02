@@ -1833,7 +1833,7 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 1. At a stop where something is to be killed: is there the figure of the creature, turned to you and whole? If only an icon is there, write for which creature.
 2. Kill one: the count, the bar and the words («Uccidine altri 6») follow within a second or two.
 3. Far from a bank, with something of a quest in it: start a round in another zone. «Passa dalla banca» names it and the arrow leads to a banker. Take it: the row goes away.
-4. With a tradeable item of a quest that you do not have: its price and its age, or the line that it can be looked for at the auction. **Lo compro** moves the arrow to the auctioneer, **Me lo procuro** goes on to the zone. Reach the zone: none of this comes back.
+4. With a tradeable item of a quest that you do not have: its price and its age, or the line that it can be looked for at the auction. Until you choose, the arrow stays on the way to the zone; **Lo compro** moves it to the auctioneer of a city of the Horde, **Me lo procuro** goes on to the zone. Reach the zone: none of this comes back. With the pages of Stranglethorn: three or four at a time, and the window stays on the screen.
 5. Drag the corner: wide, narrow, low. Nothing goes out of the frame, and the top left corner stays still. `/reload`: the same size. A double click puts it back.
 6. Close it to the header during a hunt: what to do and the count are still there.
 7. A quest with steps (Morrowgrain Research): are they right? Write the wrong ones with the name of the quest.

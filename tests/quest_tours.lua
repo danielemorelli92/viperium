@@ -593,9 +593,13 @@ test("before leaving for a zone the round says what to take from the bank and wh
         bags[11022], bank[11022] = 20, 0
         state = game.settle()
         equal(listed(), "22435missing 11020have 11022have")
+        -- Until they have, the arrow stays on the way to the zone.
+        equal(state.pack.place, nil)
+        equal(pins[#pins][2], "Tal")
         tours:choose(22435, "buy")
         state = game.settle()
         equal(state.pack.rows[1].state, "buy")
+        equal(pins[#pins][2], "Auctioneer Stampi")
         tours:choose(22435, "own")
         state = game.settle()
         equal(state.kind, "travel")
@@ -608,12 +612,72 @@ test("before leaving for a zone the round says what to take from the bank and wh
         -- Another time it can be skipped.
         tours:stop()
         tours:start(1449)
-        equal(game.settle().kind, "prepare")
+        state = game.settle()
+        equal(state.kind, "prepare")
+        -- "Salta" on the page is for the stop shown there, not for what to prepare.
+        local first = state.round.stops[1].title
+        equal(tours:skip(true), true)
+        state = game.settle()
+        equal(state.kind, "prepare")
+        assert(state.round.stops[1].title ~= first)
         equal(tours:skip(), true)
         equal(game.settle().kind, "travel")
     end)
     addon.WorldMap.lead = lead
     assert(ok, problem)
+end)
+
+test("the preparation counts an item for all the quests that ask for it, and waits for the client", function()
+    local function asks(text, have, need)
+        return { type = "item", text = text, numFulfilled = have, numRequired = need }
+    end
+    local game = crater({
+        { id = 3761, title = "Un'Goro Soil", objectives = { asks("Un'Goro Soil: 5/20", 5, 20) } },
+        {
+            id = 4496,
+            title = "Bungle in the Jungle",
+            objectives = { asks("Gorishi Scent Gland: 0/1", 0, 1), asks("Un'Goro Soil: 5/20", 5, 20) },
+        },
+        {
+            id = 9052,
+            title = "Bloodpetal Poison",
+            objectives = { asks("Gorishi Sting: 0/8", 0, 8), asks("Bloodcap: 0/8", 0, 8) },
+        },
+    })
+    travels(game)
+    game.only({ 3761, 4496, 9052 })
+    game.zone, game.x, game.y = 1456, 0.5, 0.5
+    local bags, loaded = { [11018] = 5 }, {}
+    game.api.GetItemCount = function(item)
+        return bags[item] or 0
+    end
+    -- What binds when it is picked up is not bought; until it is loaded it is not named.
+    game.api.GetItemInfo = function(item)
+        if loaded[item] then
+            return "Item " .. item, nil, 1, 1, 1, "", "", 20, "", 1, 0, 7, 0, loaded[item]
+        end
+    end
+    local lead = addon.WorldMap.lead
+    addon.WorldMap.lead = function() end
+    local ok, problem = pcall(function()
+        game.settle()
+        game.core.tours:start(1449)
+        equal(game.settle().kind, "travel")
+        loaded[11018], loaded[22435] = 0, 1
+        local pack = game.settle().pack
+        -- The client counts the same five for both, and only one can have them.
+        equal(#pack.rows, 1)
+        equal(pack.rows[1].item, 11018)
+        equal(pack.rows[1].left, 35)
+        bags[11018] = 40
+        equal(game.settle().kind, "travel")
+    end)
+    addon.WorldMap.lead = lead
+    assert(ok, problem)
+    -- The prices are those of the faction: no neutral auction house.
+    for _, place in ipairs(addon.JourneyData.auctions) do
+        assert(place.map ~= 1434 and place.map ~= 1446 and place.map ~= 1452, place.place)
+    end
 end)
 
 test("on the way to the zone another guide keeps the arrow it took", function()

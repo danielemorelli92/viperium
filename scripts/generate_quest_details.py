@@ -32,6 +32,12 @@ STRONG = {1, 3}
 SEASON = range(200000, 242000)
 # Something that can be traded is not looked for where it is this rare.
 RARE = 10
+# An object is where to look for something that can be traded when no more than this many
+# hold it: any chest may have some cloth or a gem. Veins and herbs are for a profession.
+OWN = 2
+GATHERED = re.compile(r"(Vein|Deposit|Lotus)$")
+# Merchants that make it something sold, and something sold everywhere.
+SHOPS, EVERYWHERE = 3, 20
 # Who else leaves an item, at most.
 OTHERS = 10
 # An elite creature this near, in hundredths of the map, is worth a warning.
@@ -65,6 +71,25 @@ def dropper(reference, chances, item, place):
     return best and best[1]
 
 
+def merchants(reference, item):
+    """Who sells an item, without the Season of Discovery."""
+    return [one for one in items(reference.record("Item", item).get("14")) if one not in SEASON]
+
+
+def holder(reference, item, place):
+    """The object of its own where something that can be traded is found: it has its
+    name, or stands in the zone of the quest."""
+    lying = items(reference.record("Item", item).get("3"))
+    if len(lying) > OWN or len(merchants(reference, item)) >= EVERYWHERE:
+        return None
+    for one in lying:
+        name = reference.name("Object", one)
+        here = place and reference.entity("Object", one).get(place[0])
+        if name == reference.name("Item", item) or here and not GATHERED.search(name):
+            return one
+    return None
+
+
 def asked(reference, chances, kind, entities, place):
     """One objective as a list of fields."""
     if kind == "event" or not entities:
@@ -89,9 +114,10 @@ def asked(reference, chances, kind, entities, place):
         chance = chances.get(entity, {}).get(npc, 0)
         others = [str(one) for one in items(record.get("2")) if one != npc and one not in SEASON][:OTHERS]
         return [*row, str(round(chance)) if chance >= 1 else "", *creature(reference, npc), ",".join(others)]
-    if lying:
-        return [*row, "o", "", "", clean(reference.name("Object", lying[0]))]
-    if items(record.get("14")):
+    lies = holder(reference, entity, place) if goods else lying and lying[0]
+    if lies:
+        return [*row, "o", "", "", clean(reference.name("Object", lies))]
+    if len(merchants(reference, entity)) >= (SHOPS if goods else 1):
         return [*row, "v"]
     return row
 
