@@ -181,6 +181,46 @@ page("the pages of the orders and of the recipes write the time of Rome", functi
     env.date, core.platform.api.date = computer, computer
 end)
 
+page("an old cancelled order is only in the register, with the own direct ones", function(core, ui)
+    local L = addon.L
+    local at, others = core.platform:serverTime(), {}
+    for guid in pairs(core.roster.members) do
+        others[#others + 1] = guid ~= core.character and guid or nil
+    end
+    local function direct(owner, target, days)
+        return order(core, {
+            owner = owner,
+            target = target,
+            status = "cancelled",
+            created = at - 9 * Date.day,
+            changed = at - days * Date.day,
+        })
+    end
+    local old, recent = direct(core.character, others[1], 4), direct(core.character, others[1], 1)
+    local asked, private = direct(others[1], core.character, 4), direct(others[1], others[2], 4)
+    ui:navigate("crafting")
+    local view = ui.crafting
+    local lists, held = view.board:orders(), {}
+    equal(#lists.mine, 1)
+    equal(lists.mine[1], recent)
+    equal(#lists.forMe, 0)
+    equal(#lists.all, 1)
+    for _, row in ipairs(lists.audit) do
+        held[row] = true
+    end
+    assert(held[old] and held[recent] and held[asked] and not held[private])
+    view.filter = "audit"
+    view:show("board")
+    equal(view.board.register.rows[1].cells.artisan:GetText() ~= L.craftNobody, true)
+    -- Who may not open the register has no list of it.
+    local allowed = view.canViewAudit
+    view.canViewAudit = function()
+        return false
+    end
+    equal(#view.board:orders().audit, 0)
+    view.canViewAudit = allowed
+end)
+
 page("the catalogue answers every key at once, without reading the guild again", function(_, ui)
     ui:navigate("crafting")
     local view = ui.crafting

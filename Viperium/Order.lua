@@ -186,11 +186,30 @@ function Order.materialBalance(order)
     return pending
 end
 
-function Order.canArchive(order, at)
-    return integer(order.changed, 1, at - 30 * 86400)
-        and not Order.open(order, at)
-        and (order.sent <= order.received or Order.state(order, at) == "completed")
+-- Nothing of the order is still in the hands, or in the mail, of somebody else.
+local function settled(order, at)
+    return (order.sent <= order.received or Order.state(order, at) == "completed")
         and Order.materialBalance(order) == 0
+end
+
+function Order.canArchive(order, at)
+    return integer(order.changed, 1, at - 30 * 86400) and not Order.open(order, at) and settled(order, at)
+end
+
+--- A cancelled order leaves the lists after three days, unless something is still
+--- to be given back. It stays in the data, and in the register.
+function Order.faded(order, now)
+    return order.status == "cancelled" and now - order.changed >= 3 * 86400 and settled(order, now)
+end
+
+--- Who may find an order in the register, for whom has the register: the public
+--- ones all, a direct one only who asked for it and its artisan.
+function Order.recorded(order, viewer)
+    return not order.target
+        or viewer == order.owner
+        or viewer == order.target
+        or viewer == order.assignee
+        or viewer == order.materialHolder
 end
 
 function Order.offerMatches(group, recipe, item, service, profession)
