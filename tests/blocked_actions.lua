@@ -361,8 +361,9 @@ test("with the gamepad interface Escape and the chat have nothing of Viperium", 
     addon.Widgets.printLine = function(text)
         lines[#lines + 1] = text
     end
+    -- The event tells the new interface while the client still gives the old.
+    Windows.sync(platform, 1)
     gamepad(api, true)
-    Windows.sync(platform)
     Windows.sync(platform)
     addon.Widgets.printLine = line
     equal(#Windows.listed(platform), 0)

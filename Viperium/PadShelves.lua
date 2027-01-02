@@ -26,12 +26,18 @@ local function buildHero(self)
     local pane = self.pane
     self.art = addon.Art.banner(pane, self.core.platform, Theme.hex("#141B18"), true)
     -- Under the bar, which has no ground of its own on the whole screen.
-    self.art:SetFrameLevel(self.frame:GetFrameLevel())
+    self.art:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 1)
     local fade = self.art.canvas:CreateTexture(nil, "OVERLAY", nil, 2)
     fade:SetPoint("BOTTOMLEFT")
     fade:SetPoint("BOTTOMRIGHT")
     fade:SetHeight(artHeight * 0.4)
     Theme.gradient(fade, Theme.hex("#141B18"), Theme.hex("#141B18", 0))
+    -- The names of the chapters stand over the brightest part of the picture.
+    local top = self.art.canvas:CreateTexture(nil, "OVERLAY", nil, 2)
+    top:SetPoint("TOPLEFT")
+    top:SetPoint("TOPRIGHT")
+    top:SetHeight(84)
+    Theme.gradient(top, Theme.hex("#141B18", 0), Theme.hex("#141B18", 0.9))
     self.label = line(pane, "padBody", colors.successText)
     self.label:SetPoint("TOPLEFT")
     self.headline = line(pane, "padHero", colors.goldBright)
@@ -233,7 +239,11 @@ local function drawShelf(self, index, shelf, top)
         write(control, entry, width)
         control:Show()
     end
-    return top + math.ceil(#shelf.entries / columns) * (height + gap) + shelfGap
+    for _ = 1, math.ceil(#shelf.entries / columns) do
+        self.rows[#self.rows + 1] = { top, top + height }
+        top = top + height + gap
+    end
+    return top + shelfGap
 end
 
 --- Names over the shelves, turned by LT and RT, when the cards are too many for
@@ -254,6 +264,16 @@ function Shelves:fresh()
     end
 end
 
+--- Whether the end of the screen cuts a row of cards.
+function Shelves:follows()
+    local seen = (self.scroll:GetVerticalScroll() or 0) + (self.scroll:GetHeight() or 0)
+    local cut = false
+    for _, row in ipairs(self.rows or {}) do
+        cut = cut or row[1] < seen and row[2] > seen + 1
+    end
+    self.fade:SetShown(cut)
+end
+
 --- Draws the shelves; those without entries are left out. `message` when there
 --- are none.
 function Shelves:set(shelves, message)
@@ -265,6 +285,7 @@ function Shelves:set(shelves, message)
     for _, pool in pairs(self.pools) do
         pool.used = 0
     end
+    self.rows = {}
     local top, lastTop, count, first, focused = 4, 4, 0, nil, nil
     for _, shelf in ipairs(shelves) do
         if shelf.entries[1] then
@@ -286,6 +307,7 @@ function Shelves:set(shelves, message)
     end
     -- Also the last shelf can stand right under the large part, as the others.
     self.content:SetSize(self.width, math.max(top, lastTop - 4 + self.scroll:GetHeight()))
+    self:follows()
     tell(self, focused or first)
     Theme.setText(self.message, message or "")
     addon.GamepadPage.settling = true
@@ -319,6 +341,18 @@ function Shelves.new(core, frame, title)
     local content = CreateFrame("Frame", nil, holder)
     content:SetPoint("TOPLEFT", 6, 0)
     self.scroll, self.holder, self.content = scroll, holder, content
+    -- A shelf cut by the end of the screen fades: others follow.
+    local over = CreateFrame("Frame", nil, pane)
+    over:SetPoint("BOTTOMLEFT", scroll)
+    over:SetPoint("BOTTOMRIGHT", scroll)
+    over:SetHeight(tileHeight)
+    over:SetFrameLevel((pane:GetFrameLevel() or 1) + 12)
+    self.fade = over:CreateTexture(nil, "OVERLAY")
+    self.fade:SetAllPoints()
+    Theme.gradient(self.fade, Theme.hex("#141B18"), Theme.hex("#141B18", 0))
+    scroll:HookScript("OnVerticalScroll", function()
+        self:follows()
+    end)
     self.message = line(pane, "padHead", colors.secondary)
     self.message:SetPoint("TOPLEFT", scroll, 6, -12)
     content:SetScript("OnSizeChanged", function(_, width, height)

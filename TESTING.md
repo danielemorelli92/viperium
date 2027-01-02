@@ -1506,10 +1506,11 @@ There are new files: close and open the game again. Automated: `tests/blocked_ac
 After 3.155.0 (the popup came back for a member with the gamepad; cause not seen in the game, taken from other addons). With the gamepad interface, after `/reload`:
 
 1. Open Viperium, close it, then open and close the menu of the game and the bags with the gamepad ten times, changing target in between: no popup. Do the same with the quick window of **Cerca gruppo** open.
-2. In the chat write **/vm** and **/vm ubrs**: the client says it does not know the command, and Viperium opens all the same. Change target: no popup.
-3. Escape on the keyboard no longer closes Viperium; B, the wheel, the minimap button and the cross do. The quest details, the dressing room, the mailbox and a link of the chat have no button of Viperium.
-4. Turn the interface off without `/reload`: Escape and **/vm** work as always. Turn it on again: a line in the chat asks for `/reload`.
-5. **Prova a tappeto** has the new line **Tasto Esc e comandi in chat**, and it says **OK**. If a popup still comes, its line in **Blocchi** ends with «da» and a file of the client: send it.
+2. In the chat write **/vm** and **/vm ubrs**: the client says it does not know the command, and Viperium opens all the same. Change target: no popup. Inside a macro **/vm** does nothing with this interface: it is known.
+3. Die with the window of Viperium open, release the spirit and change target: no popup. Then **Indossa** on a piece that binds, and an invitation to the party: no popup.
+4. Escape on the keyboard no longer closes Viperium; B, the wheel, the minimap button and the cross do. The quest details, the dressing room, the mailbox and a link of the chat have no button of Viperium.
+5. Turn the interface off without `/reload`: Escape and **/vm** work as always. Turn it on again: a line in the chat asks for `/reload`.
+6. **Prova a tappeto** has the new line **Tasto Esc e comandi in chat**, and it says **OK**. If a popup still comes, its line in **Blocchi** ends with «da» and a file of the client: send it.
 
 Not faults: the first time in a session, the window of a profession opened from Viperium may show its first recipe instead of the one asked for, because the game listens for the answer only after it has loaded that window. In combat some refusals are only a line in the chat, without an event: **Blocchi** cannot record them, so note that line by hand if it comes.
 
@@ -1665,6 +1666,7 @@ Pages made for the joystick
 54. **Professioni** and **Scoperte**: a profession opened with X on «Guidami» leaves the screen to the game with the small window of the guide; back on the page «Altro» has «Smetti di guidarmi». On a bag or an object X leads there and the piece shows its card when the choice is on it.
 55. **Amministrazione** (administrator only): left and right on a rank or a permission change nothing; A opens the list, which begins on the present choice, and the new one reaches another player; A twice changes nothing. «Alza alla tua versione» and «Ripristina i gradi del roster» ask first, and the red button is held down. **Dati di chi è offline**: X on any row asks, and the line under «Cerca altre copie» says how it went. **Quadro** › «Altro» › Reclutamento: A on a campaign opens its numbers, B goes back to it.
 56. **Opzioni › Suoni**: left and right on a row change the sound and it is heard at once; X plays it again, A opens the list and B closes it without a change. «Altro» has «Ripristina i suoni iniziali» only after a change. **Avvisi**: X shows a notice at the foot of the page, and after closing the window the notices come where and as large as chosen. **Scoperte › Feste del gioco**: LB and RB turn the chapters, LT and RT lead to the special items. **A quest of a dungeon** (A on it in the chapter Missioni): X is the next step, LT and RT the other quests, B the list.
+57. **After the first real game with the joystick.** Professioni, a step: the cross goes down into «Dove farmare» and the other buttons, and they are in «Altro». Missioni › In gruppo: icons and «esp.» whole. Classe, Professioni: the picture is seen behind the title. Equipaggiamento on the stronger ring: the choices for the other one, and no row cut at the bottom. The wheel opened from a page closes it; B then leaves the game, and the key of the window (LT + View) brings back the same page.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 
@@ -1882,3 +1884,11 @@ Automated tests (`tests/group_offers.lua`, `tests/group_calls.lua`, `tests/rehea
 8. Two searches together: "1 di 2", then "2 di 2" after the answer. A third one that starts while a card is on the screen is heard too.
 9. A leaves the game without stopping the search: within two minutes the card and the number of B go, and the quick panel offers that Dungeon as **Cerca gruppo**.
 10. With the joystick: the wheel, Triangolo (Y), then Quadrato (X) starts the search. On the card X (A) answers, Cerchio (B) is "Non ora", R1 (RB) is the silence. No "Viperium has been blocked".
+
+## The cancelled orders and the register of Artigianato (owner, 2027-01-02)
+
+Automated: `tests/crafting.lua` and `tests/crafting_pages.lua`. **NOT RUN** on Forever:
+
+1. **Artigianato › Ordini** with an order cancelled more than three days ago: it is not in **Richiesti da me** nor in **Tutti**, and is not counted. One cancelled yesterday is still there.
+2. As an officer, **Registro**: both are there with the artisan they were for, and so are the direct orders asked of you. A direct order between two others is not.
+3. The same with the joystick. A member who is not an officer does not see **Registro**.

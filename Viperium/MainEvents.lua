@@ -141,8 +141,8 @@ local handlers = {
         addon.GameWindows.refused(event, platform:plain(owner), platform:plain(method))
     end,
     -- From mouse and keyboard to the gamepad interface, or back.
-    INPUT_DEVICE_INTERFACE_TRANSITION = function()
-        addon.GameWindows.sync(platform)
+    INPUT_DEVICE_INTERFACE_TRANSITION = function(_, style)
+        addon.GameWindows.sync(platform, platform:plain(style))
     end,
     PLAYER_ENTERING_WORLD = function(_, login, reload)
         addon.GameWindows.sync(platform)

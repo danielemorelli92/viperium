@@ -601,9 +601,14 @@ function Wheel.open(sample)
         addon.Widgets.printLine(L.gamepadWheel.combat)
         return
     end
-    -- Opened over a page or a board, B goes back to it.
+    -- Opened over a board, B goes back to it. The window closes instead (owner): it is
+    -- kept as it was for who takes it again.
     local back = not sample and Wheel.mode == "page" and Page.ui or nil
     Wheel.release()
+    if back and not back.board then
+        back.frame:Hide()
+        back = nil
+    end
     if sample then
         Wheel.real, Wheel.ui = Wheel.ui, sample
     end

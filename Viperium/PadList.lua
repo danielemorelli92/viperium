@@ -32,17 +32,17 @@ local function buildRow(self, row)
     front:SetAllPoints()
     front:SetFrameLevel((card:GetFrameLevel() or 1) + 2)
     row.avatar = Theme.roundAvatar(front, 40)
-    row.avatar:SetPoint("LEFT", 12)
+    row.avatar:SetPoint("LEFT", 12, 0)
     row.picture = front:CreateTexture(nil, "ARTWORK")
     row.picture:SetSize(38, 38)
-    row.picture:SetPoint("LEFT", 13)
+    row.picture:SetPoint("LEFT", 13, 0)
     row.around = Theme.pictureEdge(front, row.picture, colors.frame, 38)
     row.icon = Theme.icon(front, "members", 30, colors.goldTitle)
-    row.icon:SetPoint("CENTER", front, "LEFT", 32)
+    row.icon:SetPoint("CENTER", front, "LEFT", 32, 0)
     row.name = line(front, "padHead", colors.text)
     row.text = line(front, "padNote", colors.secondary)
     row.value = line(front, "padHead", colors.text)
-    row.value:SetPoint("RIGHT", -16)
+    row.value:SetPoint("RIGHT", -16, 0)
     row.value:SetJustifyH("RIGHT")
     row.hover:SetAlpha(0)
     row.rule:SetAlpha(0)
@@ -117,6 +117,7 @@ local function writeFoot(self)
     local scroll = self.table.scroll
     local below = self.table.total - (scroll:GetVerticalScroll() or 0) - (scroll:GetHeight() or 0)
     self.fade:SetShown(below > rowGap + 1)
+    self.above:SetShown((scroll:GetVerticalScroll() or 0) > 1)
 end
 
 -- The sheet --------------------------------------------------------------------
@@ -174,7 +175,6 @@ local function writeSheet(self, entry)
     local front, width = sheet.front, self.right - 2 * padding
     writePicture(front, entry)
     sheet.art:SetShown(data.subject ~= nil)
-    sheet.art:SetWidth(math.floor(self.right * 0.66))
     if data.subject and sheet.subject ~= data.subject then
         sheet.subject = data.subject
         sheet.art:set(data.subject)
@@ -182,6 +182,10 @@ local function writeSheet(self, entry)
     sheet.title:SetTextColor(unpack(data.color or colors.goldBright))
     addon.PadFacts.fit(sheet.title, data.title, width - portrait - 20)
     addon.PadFacts.fit(sheet.text, data.text, width - portrait - 20)
+    -- The picture begins near the end of what is written: under it, only its shade.
+    local written = math.max(Theme.textWidth(sheet.title), Theme.textWidth(sheet.text))
+    local free = self.right - padding - portrait - 20 - math.min(written, width - portrait - 20)
+    sheet.art:SetWidth(math.floor(self.right * math.max(0.34, math.min(0.66, free / self.right + 0.12))))
     local floor = (sheet:GetHeight() or 0) - Parts.button - 2 * 18
     sheet.facts:write(data, padding, 136, width, floor)
     Parts.writeAnswers(self, entry, padding, -(floor + 18))
@@ -220,6 +224,14 @@ local function pointed(self)
     end
 end
 
+local function place(entries, key)
+    for index, entry in ipairs(entries) do
+        if entry.key == key then
+            return index
+        end
+    end
+end
+
 --- Draws the list `key` of `names` with its entries; `message` when there are
 --- none.
 function List:set(names, key, entries, message)
@@ -239,8 +251,14 @@ function List:set(names, key, entries, message)
         self.focus = nil
     end
     self.bar:set(names, self.at, self.left)
+    local was, at = place(self.entries, self.focus), place(entries, self.focus)
     self.entries = entries
     self.table:set(entries)
+    if was and at and at ~= was then
+        -- Somebody came or went above the chosen row: out of sight it would have no
+        -- row, and the choice would pass to another one.
+        self.table:reveal(at)
+    end
     local ui, row = addon.GamepadPage.ui, pointed(self)
     if (row or other) and entries[1] and ui and ui.frame then
         -- Another list begins from its first row, also where the two have one in common.
@@ -292,6 +310,12 @@ function List.new(core, parent, onList)
     self.fade = over:CreateTexture(nil, "OVERLAY")
     self.fade:SetAllPoints()
     Theme.gradient(self.fade, Theme.hex("#141B18"), Theme.hex("#141B18", 0))
+    -- And a row cut by the top of the list fades the same way.
+    self.above = over:CreateTexture(nil, "OVERLAY")
+    self.above:SetPoint("TOPLEFT", self.table.frame)
+    self.above:SetPoint("TOPRIGHT", self.table.frame)
+    self.above:SetHeight(rowHeight * 0.6)
+    Theme.gradient(self.above, Theme.hex("#141B18", 0), Theme.hex("#141B18"))
     self.count = line(pane, "padNote", colors.secondary)
     self.count:SetPoint("TOPRIGHT", self.table.frame, "BOTTOMRIGHT", 0, -4)
     self.count:SetJustifyH("RIGHT")

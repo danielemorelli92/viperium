@@ -34,6 +34,39 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.157.0",
+        {
+            "addon",
+            "fixed",
+            "Pulsanti con il joystick",
+            "Quelli dentro i riquadri si raggiungono con la croce, e stanno anche in «Altro».",
+        },
+        {
+            "addon",
+            "fixed",
+            "Elenchi con il joystick",
+            "Icone e valori non sono più tagliati, e l'immagine non sta più sotto i titoli.",
+        },
+        {
+            "addon",
+            "better",
+            "Ruota del joystick",
+            "Riaprirla chiude la finestra.",
+        },
+        {
+            "upgrades",
+            "fixed",
+            "Anelli con il joystick",
+            "Le proposte ci sono anche sul più forte dei due.",
+        },
+        {
+            "crafting",
+            "better",
+            "Ordini annullati",
+            "Spariscono dagli elenchi dopo tre giorni, se non c'è nulla da restituire. Nel Registro ci sono anche i tuoi ordini diretti.",
+        },
+    },
+    {
         version = "3.156.0",
         {
             "groups",

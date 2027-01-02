@@ -99,19 +99,65 @@ function Stops.read(root, without)
     return found
 end
 
---- On a board over the game there is no «Altro»: what stands on a row, as the X
---- of its title, is a stop beside it.
-function Stops.nested(stops)
-    for index = 1, #stops do
-        for _, control in ipairs(stops[index].inner) do
-            local place = Stops.place(control)
+-- A button with its name in sight, but the golden one, which X presses.
+local function named(control)
+    return control.kind ~= "primary" and control.label ~= nil and (control:GetText() or "") ~= ""
+end
+
+-- A page may draw a button over a card without putting it inside: it stands there all
+-- the same, and the cross, which goes to what is beside, would never find it.
+local function laid(stops)
+    for _, stop in ipairs(stops) do
+        local at, owner, least = stop.place, nil, nil
+        local own = (at[3] - at[1]) * (at[4] - at[2])
+        for _, other in ipairs(stops) do
+            local around = other.place
+            local size = (around[3] - around[1]) * (around[4] - around[2])
+            if
+                size > own * 1.2
+                and (not least or size < least)
+                and other.scroll == stop.scroll
+                and around[1] <= at[1] + 2
+                and around[2] <= at[2] + 2
+                and around[3] >= at[3] - 2
+                and around[4] >= at[4] - 2
+            then
+                owner, least = other, size
+            end
+        end
+        if owner then
+            stop.on, stop.onEntry = owner.control, owner.entry
+            stop.within = not clickable(owner.control)
+            owner.read = owner.read or stop.within
+            owner.inner[#owner.inner + 1] = stop.control
+        end
+    end
+end
+
+--- What stands on a row is a stop beside it: on a page the buttons with a name, the
+--- rest being in «Altro»; on a board over the game, which has no «Altro», also the X
+--- of its title. `within`: on something that is only read, so down leads in.
+function Stops.nested(stops, board)
+    local inside = {}
+    for index, stop in ipairs(stops) do
+        inside[index] = { unpack(stop.inner) }
+    end
+    laid(stops)
+    for index = 1, #inside do
+        local owner = stops[index]
+        for _, control in ipairs(inside[index]) do
+            local place = (board or named(control)) and Stops.place(control)
             if place then
+                local within = not board and not clickable(owner.control)
+                owner.read = owner.read or within
                 stops[#stops + 1] = {
                     control = control,
-                    scroll = stops[index].scroll,
+                    scroll = owner.scroll,
                     place = place,
                     inner = {},
-                    on = stops[index].control,
+                    on = owner.control,
+                    onEntry = owner.entry,
+                    within = within,
                 }
             end
         end
@@ -172,6 +218,12 @@ function Stops.next(stops, from, x, y, inside)
                 ahead, aside = along / 2, 0
                 along = (x ~= 0) == (wide >= high) and along or 0
             end
+            if y < 0 and stop.within and stop.on == from.control then
+                -- Into what is read, from its first button; up leads out again.
+                along, ahead, aside = 1, 0, 0
+            elseif y > 0 and from.within and from.on == stop.control then
+                along, ahead, aside = 1, 0, 0
+            end
             -- Boxes may overlap by their lines.
             if along > 0 and ahead > -6 then
                 local cost = math.max(0, ahead)
@@ -215,6 +267,11 @@ function Stops.first(found)
         elseif stop.control.kind == "red" then
             -- Never on what cannot be undone.
             value = 0.5
+        elseif stop.read then
+            value = 2.5
+        elseif stop.within then
+            -- What there is to do with what is read beside it.
+            value = 3.5
         elseif stop.scroll and sizes[stop.scroll] * 4 >= largest and kind ~= "EditBox" then
             value = stop.control.selected == true and 4 or 3
         elseif kind ~= "EditBox" and not stop.control.viperiumChoices then

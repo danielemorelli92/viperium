@@ -331,6 +331,8 @@ L.blockedActions = {
     whisper = "Sussurro",
     wheel = "Ruota",
     dressing = "Camerino",
+    wear = "Indossa",
+    invite = "Invito nel gruppo",
     lists = "Tasto Esc e comandi in chat",
 }
 L.blockedReload =

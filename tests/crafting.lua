@@ -1048,6 +1048,37 @@ test("a delayed shipment can be reconciled after its reservation deadline", func
     equal(Order.boardVisible(order, order.owner, cutoff + 20 + 86400), false)
 end)
 
+test("a cancelled order leaves the lists after three days, unless something is to be given back", function()
+    local day = 86400
+    local order = {
+        created = 100000,
+        expires = 100000 + 21 * day,
+        changed = 200000,
+        owner = "Player-1-A",
+        target = "Player-1-B",
+        status = "cancelled",
+        quantity = 1,
+        sent = 0,
+        received = 0,
+        materials = { { item = 1, needed = 3, promised = 3, received = 0, returned = 0 } },
+    }
+    equal(Order.faded(order, 200000 + 3 * day - 1), false)
+    equal(Order.faded(order, 200000 + 3 * day), true)
+    order.materials[1].received = 2
+    equal(Order.faded(order, 200000 + 9 * day), false)
+    order.materials[1].returned = 2
+    equal(Order.faded(order, 200000 + 9 * day), true)
+    order.sent = 1
+    equal(Order.faded(order, 200000 + 9 * day), false)
+    order.sent, order.status = 0, "open"
+    equal(Order.faded(order, 200000 + 9 * day), false)
+    equal(Order.recorded(order, "Player-1-A"), true)
+    equal(Order.recorded(order, "Player-1-B"), true)
+    equal(Order.recorded(order, "Player-1-C"), false)
+    order.target = nil
+    equal(Order.recorded(order, "Player-1-C"), true)
+end)
+
 test("offline public claims are visible as provisional and confirmed automatically on return", function()
     local world, cores, players = setup()
     local owner, artisan, peer = cores[1], cores[2], cores[4]

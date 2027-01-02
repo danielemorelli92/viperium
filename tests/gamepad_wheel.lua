@@ -480,8 +480,11 @@ test("a page with the joystick: chapters and the way out", function()
     wheel.take()
     joystick.press("PADFORWARD")
     assert(wheel.frame:IsShown() and not game.runtime.GamepadPage.strip:IsShown())
+    assert(not game.ui.frame:IsShown(), "opened again, the wheel closes the window")
     joystick.press("PAD2")
-    assert(not wheel.frame:IsShown() and game.runtime.GamepadPage.strip:IsShown(), "B goes back to the page")
+    assert(not wheel.frame:IsShown(), "and B closes the wheel")
+    wheel.take()
+    equal(game.ui.page, first, "the window is where it was")
     joystick.press("PAD2")
     assert(not game.ui.frame:IsShown() and not wheel.ear:IsShown())
     wheel.take()
@@ -572,6 +575,8 @@ test("Percorso BIS is there from level 56, and nowhere before", function()
             return level
         end
         core.roster.members[core.character].level = level
+        -- The wheel closed the window.
+        ui:show()
         ui:navigate("overview")
         equal(ui.tabs.bisRoad.available, open)
         equal(ui.railItems.bis:IsShown(), open)

@@ -323,6 +323,18 @@ test(
                 equal(board.slot, control.slot)
             end
         end
+        -- The stronger of two rings has the choices of the other, not an empty panel.
+        local places, open = board.model.bySlot, board.slot
+        local one, two = places.Finger0Slot, places.Finger1Slot
+        local kept = { one.choices, one.better, two.choices }
+        one.choices, one.better = {}, "Finger1Slot"
+        two.choices = #two.choices > 0 and two.choices or places[open].choices
+        board:select("Finger0Slot")
+        equal(board.chosen, two.choices[1])
+        equal(board.kicker:GetText(), "Da mettere in Ring 2")
+        assert(not board.notice:IsShown())
+        one.choices, one.better, two.choices = unpack(kept, 1, 3)
+        board:select(open)
         -- Another page and back: on the slot left there.
         local left = board.slot
         pad.ui:openTab("dungeonLoot")
@@ -459,6 +471,35 @@ test("the cross held down goes on by itself", function()
     equal(select(2, pad.seen()).entry, last.entry)
 end)
 
+test("the choice stays on its row, in sight, when others come above it", function()
+    local pad = start("members")
+    local view = pad.ui.activeView
+    local list, more = view.list, 0
+    for _ = 1, 7 do
+        pad.press("PADDDOWN")
+        pad.wait(0.3)
+    end
+    local chosen, set = pad.page.chosen.entry, list.set
+    function list.set(own, names, key, entries, message)
+        local rows = {}
+        for index = 1, more do
+            rows[index] = { key = "new" .. index, name = "Nuovo " .. index }
+        end
+        for _, entry in ipairs(entries) do
+            rows[#rows + 1] = entry
+        end
+        return set(own, names, key, rows, message)
+    end
+    for count = 1, 3 do
+        more = count
+        view:refresh()
+        pad.wait(0.5)
+        local stop = pad.page.chosen
+        equal(stop.entry, chosen)
+        assert(stop.control:GetBottom() >= stop.scroll:GetBottom() - 1, "the row is out of sight")
+    end
+end)
+
 test("A and X do nothing when the page has moved under them, and a list opens again", function()
     local pad = start("upgrades")
     local list, menu = pad.run.ChoiceList, nil
@@ -519,9 +560,8 @@ test("with the joystick the window takes the whole screen, and is as before with
         for _, name in ipairs({ "rail", "closeButton", "searchButton", "settingsButton", "resizeHandle" }) do
             assert(not pad.ui[name]:IsShown(), name)
         end
-        pad.press("PADFORWARD", "PAD2")
-        assert(pad.ui.stage and pad.page.strip:IsShown(), "the wheel opens over it")
-        pad.press("PADBACK")
+        pad.press("PADFORWARD")
+        assert(pad.wheel.frame:IsShown(), "the wheel opens in its place")
         assert(not frame:IsShown() and not pad.page.strip:IsShown() and not pad.ui.stage)
     end
     game.client.screenWidth, game.client.screenHeight = 1600, 1000
@@ -1993,4 +2033,84 @@ test("Specializzazione with the joystick: the choice, then its guide, and X star
     look()
     equal(page.key, taken)
     equal(pad.ui.page, "rewardRecipeMaterials")
+end)
+
+test("the buttons drawn over a card are reached by the cross, and are in «Altro» too", function()
+    local pad = start("rewardRecipeMaterials")
+    local game, view, mouse = pad.game, pad.ui.rewardRecipeMaterialsPad, pad.ui.rewardRecipeMaterials
+    local Stops = pad.run.GamepadStops
+    game.core.profiles:localProfile(game.core.character).professions = {
+        values = {
+            { slot = 1, id = 202, name = "Engineering", rank = 75, maximum = 150 },
+            { slot = 2, id = 186, name = "Mining", rank = 60, maximum = 75 },
+        },
+    }
+    mouse:refresh(true)
+    mouse:showSkill(202)
+    game.client.settle()
+    -- The step is about an item: its card is there to be read, and the two buttons
+    -- lie on it without being inside it.
+    local card, first, second = mouse.board.action, mouse.gather, mouse.readProfession
+    mouse.refresh = function() end
+    pad.run.Widgets.setItem(card, 4361)
+    for _, button in ipairs(mouse.board.buttons) do
+        button:SetShown(button == first or button == second)
+    end
+    pad.run.Theme.setText(second.label, "Apri Ingegneria")
+    mouse:layout()
+    view:settle()
+    pad.page.chosen, pad.page.kept = nil, {}
+    pad.page.read()
+    assert(card.itemLink and first:IsVisible() and second:IsVisible())
+    equal(first:GetParent() == card, false)
+    equal(pad.seen(), first)
+    pad.press("PADDRIGHT")
+    equal(pad.seen(), second)
+    pad.press("PADDUP")
+    equal(pad.seen(), card)
+    local offered = {}
+    for _, control in ipairs(pad.page.chosen.inner) do
+        offered[pad.page.caption(control)] = true
+    end
+    assert(offered["Apri Ingegneria"] and offered[pad.run.L.gatherMapOpen])
+    pad.press("PADDDOWN")
+    equal(pad.seen(), first)
+    for _, from in ipairs({ card, first }) do
+        if from == card then
+            pad.press("PADDUP")
+        end
+        equal(pad.seen(), from)
+        pad.press("PAD4")
+        local rows = {}
+        for _, row in ipairs(pad.run.GamepadSheet.card.rows) do
+            rows[row:IsShown() and row.label:GetText() or ""] = true
+        end
+        assert(rows["Apri Ingegneria"] and rows[pad.run.L.gatherMapOpen])
+        pad.press("PAD2")
+        pad.press("PADDDOWN")
+        pad.press("PADDLEFT")
+    end
+    pad.press("PADDUP", "PADDDOWN")
+    equal(pad.seen(), first)
+    local opened = 0
+    first:SetScript("OnClick", function()
+        opened = opened + 1
+    end)
+    pad.press("PAD1")
+    equal(opened, 1)
+    -- Nothing of the page is out of the way of the cross.
+    local got, queue = { [pad.page.chosen] = true }, { pad.page.chosen }
+    while queue[1] do
+        local stop = table.remove(queue)
+        for _, way in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local next = Stops.next(pad.page.found.stops, stop, way[1], way[2])
+            if next and not got[next] then
+                got[next] = true
+                queue[#queue + 1] = next
+            end
+        end
+    end
+    for _, stop in ipairs(pad.page.found.stops) do
+        assert(got[stop], pad.page.caption(stop.control) or stop.control:GetObjectType())
+    end
 end)

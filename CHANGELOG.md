@@ -2,9 +2,19 @@
 
 ## Unreleased
 
-- **The popup «Viperium has been blocked» with the joystick**: two more ways that can cause it are closed. With the joystick interface the windows of Viperium are no longer in the game's list for Escape, and **/vm** and **/viperium** are no longer commands of the chat's own list: they still work, after a line in which the game says it does not know them. Other addons found both causes; not seen in the game with Viperium yet. Nothing changes with mouse and keyboard.
+- **The popup «Viperium has been blocked» with the joystick**: two more ways that can cause it are closed. With the joystick interface the windows of Viperium are no longer in the game's list for Escape, and **/vm** and **/viperium** are no longer commands of the chat's own list: they still work when written in the chat, after a line in which the game says it does not know them, but not inside a macro. Other addons found both causes; not seen in the game with Viperium yet. Nothing changes with mouse and keyboard.
 - With the joystick there is no button of Viperium inside the game's quest details, dressing room, mailbox and chat links. Turning the joystick interface on while playing asks for one `/reload`.
 - **Blocchi** now notes by itself when a value of the game gets the mark of Viperium, whatever was done, and which file of the game was running. `/viperiumlog` is gone: **/vm log** does the same.
+
+## 3.157.0
+
+- **Artigianato, the cancelled orders go away**: three days after it was cancelled an order leaves **Da fare**, **Richiesti da me** and **Tutti**, and their numbers, unless something is still to be given back. Nothing is deleted.
+- **Artigianato › Registro has your direct orders too**, those you asked of one artisan and those asked of you. It was of the public ones only. The direct orders between two others stay private, and who may open the register is as before. The same with the joystick. Not tried in the game.
+- **With the joystick, what the first real game showed.** The buttons drawn inside a card («Dove farmare», «Apri Ingegneria») are reached by the cross and are in «Altro». In every list the pictures at the left and the values at the right are no longer cut. The card of an item moves to a corner when it would cover something to choose.
+- **The wheel opened with the window of Viperium open closes the window**: B closes the wheel, and the key of the window brings it back where it was.
+- **Equipaggiamento with the joystick**: on the stronger of two rings or trinkets there are the choices of the other place, «Da mettere in Anello 2», instead of an empty panel, and the row of the dungeons is no longer cut by the end of the screen.
+- In the lists with the joystick the choice stays on the same person when somebody else comes online above.
+- The picture beside a title no longer lies under the words; a row cut by the edge of a list or a shelf fades. Not tried in the game.
 
 ## 3.156.0
 

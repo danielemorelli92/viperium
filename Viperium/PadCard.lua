@@ -224,7 +224,7 @@ function Card.new(core, parent, frame, heading, onChapter)
     self.sheet, self.pane = sheet, sheet.pane
     sheet.pane:SetPoint("BOTTOMRIGHT")
     -- The picture begins at the top of the screen, behind the whole page.
-    sheet.art:SetFrameLevel(frame:GetFrameLevel() or 1)
+    sheet.art:SetFrameLevel((frame:GetFrameLevel() or 1) + 1)
     sheet.art:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, addon.GamepadStage.top)
     -- What is written here is as large as the rest of the page.
     sheet.zoom = 1

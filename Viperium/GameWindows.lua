@@ -34,6 +34,9 @@ local watched = {
     { "GamepadMode.FrameControlsManager", "topSuspendedFrame" },
     { "GamepadMode.FrameControlsManager", "shownFrames" },
     { "GamepadMode.FrameControlsManager", "fallThroughCatcherActive" },
+    -- A popup of the client born inside our code shows here first.
+    { "GamepadMode.PopupHandler", "visiblePopups" },
+    { "GamepadMode.PopupHandler", "activePopup" },
     { "GamepadSharedUtility.InputBindingManager", "bindingSetStack" },
     { "GamepadSharedUtility.InputBindingManager", "currentCoreBindingActive" },
     { "GamepadSharedUtility.InputBindingManager", "assumeCoreBindingsUsable" },
@@ -45,9 +48,9 @@ local watched = {
 -- Lists whose single entries carry a mark as well, and so does the empty place
 -- after the last one: a loop over the list reads it, and an entry taken away
 -- leaves its mark there.
-local lists = { shownFrames = true, bindingSetStack = true }
+local lists = { shownFrames = true, bindingSetStack = true, visiblePopups = true }
 -- What the client reads in each entry of a list.
-local fields = { bindingSetStack = "treatBindsAsCore" }
+local fields = { bindingSetStack = "treatBindsAsCore", visiblePopups = "skipGamepadAutoFocus" }
 
 local function marked(api, holder, key)
     local ok, secure, owner = pcall(api.issecurevariable, holder, key)
@@ -111,7 +114,8 @@ end
 
 -- Both reach the client through a list that it reads in its own code, and with
 -- the gamepad interface both leave a mark there: the client closes the windows
--- of UISpecialFrames each time it leaves one of its menus, and its chat closes
+-- of UISpecialFrames with Escape, at the death of the player, at a loading
+-- screen and when it opens a large window of its own, and its chat closes
 -- after it has run a command of ours. So with that interface neither list has
 -- anything of Viperium. B, the wheel and the cross close its windows, and a
 -- command is heard as one the client does not know.
@@ -196,9 +200,15 @@ function Windows.commands(platform, run)
     end)
 end
 
---- Once at the login and each time the player changes interface.
-function Windows.sync(platform)
-    local keyboard = not Windows.gamepad(platform)
+--- Once at the login and each time the player changes interface. `style` is the
+--- new one as the event tells it: the client may still answer with the old.
+function Windows.sync(platform, style)
+    local styles = style ~= nil and platform.api.Enum and platform.api.Enum.InputDeviceInterfaceType
+    local pad = Windows.gamepad(platform)
+    if styles and styles.Gamepad ~= nil then
+        pad = style == styles.Gamepad
+    end
+    local keyboard = not pad
     if not Windows.core or addon.releaseBlocked or keyboard == Windows.keyboard then
         return
     end
