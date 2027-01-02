@@ -285,6 +285,39 @@ function Form.field(parent, options, changed)
     return field
 end
 
+--- The words of a new form that was left before it was sent come back when it is
+--- opened again, for who wrote them one letter at a time. Called before `owner`
+--- empties its `fields`; `fresh` is false for something that is being changed, and
+--- `subject` is what the words are about, where it can be another. Returns them by
+--- the name of the field, none when there is nothing to bring back.
+function Form.unsent(owner, fields, fresh, subject)
+    local open = owner.unsent
+    if open then
+        owner.words = { subject = open.subject }
+        for name, field in pairs(fields) do
+            local text = addon.trim(field:GetText() or "")
+            owner.words[name] = text ~= "" and text or nil
+        end
+    end
+    owner.unsent = fresh and { subject = subject } or nil
+    local words = fresh and owner.words
+    return words and words.subject == subject and words or {}
+end
+
+--- What was written has been sent, or is not wanted any more.
+function Form.sent(owner)
+    owner.unsent, owner.words = nil, nil
+end
+
+--- Puts back the words that Form.unsent returned.
+function Form.bringBack(fields, words)
+    for name, field in pairs(fields) do
+        if words[name] then
+            field:SetText(words[name])
+        end
+    end
+end
+
 --- The list of a few captions: { { value, caption } }, or { title = caption }.
 function Form.list(values, chosen, pick)
     return function(_, menu)

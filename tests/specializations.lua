@@ -429,6 +429,19 @@ test("specializations: a material the character gathers opens where to farm", fu
     equal(bars.gather.skill, 186)
     equal(bars.actions[1][1], "gather")
     assert(bars.gather.map)
+    -- With its quest in the journal the window of Guidami says the zone first.
+    state.done[2761], state.taken[2762] = true, true
+    Spec.follow(core, "armorsmith")
+    core.platform.api.C_Map = {
+        GetMapInfo = function(map)
+            return { name = "Zone " .. map }
+        end,
+    }
+    local view = setmetatable({ core = core }, { __index = addon.RewardRecipeMaterialsView })
+    local window = view:specializationState({ id = 164, name = "Forgiatura", rank = 245, maximum = 300 })
+    equal(window.action, "gather")
+    equal(window.facts[1][1], L.guidamiFacts.zone)
+    equal(window.facts[1][2], "Zone " .. bars.gather.map)
     -- Without Mining it is bought.
     core, state = character(1, 46, { smith })
     state.done = quests

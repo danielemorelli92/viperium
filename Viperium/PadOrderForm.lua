@@ -90,9 +90,22 @@ function View:setStatus(key)
 end
 
 function View:openForm(row, personal)
+    local fields = { notes = self.inputs and self.inputs.notes }
+    local kept = row and Pad.unsent(self, fields, true, row.item or row.recipe) or {}
     Mouse.openForm(self, row, personal)
     if row and self.screen == "create" then
+        if kept.notes then
+            self.inputs.notes:SetText(kept.notes)
+            self:refreshCreate()
+        end
         self.orderPad:begin("quantity")
+    end
+end
+
+function View:submit()
+    Mouse.submit(self)
+    if self.screen ~= "create" then
+        Pad.sent(self)
     end
 end
 

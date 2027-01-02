@@ -1943,3 +1943,12 @@ Automated: `tests/quest_lead.lua`, `tests/equipment_choices.lua`, `tests/quest_t
 5. Blackmaw Hold, straight to Varrox: on the road to the jump the window says **Clawbert e Blackmaw Behemoth**, and the start of that fight closes the jump.
 6. Onyxia's Lair: the Warders are on the road to her, and her pull closes it.
 7. **Avanti** on a road shows the next map, **Indietro** comes back.
+
+## Words of a form left with B, and smaller corrections (2027-01-02)
+
+Simulated only, **NOT RUN** on Forever. `/reload` is enough.
+
+1. With the joystick, in Eventi: new event, write a description, B, new event again: the description is there. Publish it, new event: empty. The same with an announcement, a race and the notes of an order for the same item.
+2. With the joystick, in Raid di gilda: **Metti in calendario** on an evening opens the form on that evening.
+3. Equipaggiamento, a piece of a Dungeon that no boss leaves: its step says **Sconfiggi i nemici comuni**; one from a chest says **Cerca**.
+4. Guidami on a specialization, with a material to gather: the window has the row **Zona**.

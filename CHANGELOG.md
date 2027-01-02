@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **With the joystick, B on a form no longer loses what was written.** Closing a new event, announcement, race, tournament or order and opening it again brings the words back; once it is sent, or when something else is being changed, the form starts empty. Nothing changes with the mouse.
+- **Raid di gilda, «Metti in calendario» with the joystick** opens the form on the evening that was chosen: before, the day was lost.
+- **Pieces that no boss leaves** (316 of them) no longer say «Sconfiggi Bottino generico»: now **Sconfiggi i nemici comuni**, or **Cerca** and the chest.
+- **Guidami on a specialization** says the zone where to gather a material. Not tried in the game.
+
 ## 3.161.0
 
 - **Guidami in the dungeons, a stretch of road no longer waits for «Fatto»**, in all eleven places where a step was only walking (Dire Maul, Blackmaw Hold, Krol'dok Stronghold, Onyxia's Lair). It now belongs to the boss it leads to: the window has his name and his strategy, where to go now and, under it, where to go after. It closes by itself when his fight starts, **Avanti** shows the next map before, and the map of his floor can be opened while on the road.
@@ -23,7 +28,6 @@
 - **Cosa portare says where each thing comes from**, under its name and for every class: before it was only in the words that appear with the pointer on the picture. The same with the joystick and in the app for PC. Not tried in the game.
 - **The popup «Viperium has been blocked» with the joystick**: two more ways that can cause it are closed. With the joystick interface the windows of Viperium are no longer in the game's list for Escape, and **/vm** and **/viperium** are no longer commands of the chat's own list: they still work when written in the chat, after a line in which the game says it does not know them, but not inside a macro. Other addons found both causes; not seen in the game with Viperium yet. Nothing changes with mouse and keyboard.
 - With the joystick there is no button of Viperium inside the game's quest details, dressing room, mailbox and chat links. Turning the joystick interface on while playing asks for one `/reload`.
-- **Blocchi** now notes by itself when a value of the game gets the mark of Viperium, whatever was done, and which file of the game was running. `/viperiumlog` is gone: **/vm log** does the same.
 - **Blocchi** now notes by itself when a value of the game gets the mark of Viperium, whatever was done, which file of the game was running and what had just happened: loot, a loss of control, a death, a fight. `/viperiumlog` is gone: **/vm log** does the same.
 
 ## 3.158.0

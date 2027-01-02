@@ -2796,3 +2796,9 @@ The owner asked whether Missioni says what to abandon, and said yes to having it
 - **The start of the fight** closes the roads to that boss and the things to do in his `proves`, never another boss. They are noted as guessed, and «Indietro» opens them again. An item closes them only when it is found during the run.
 - **A pylon left behind** is passed over, not done: the steps show it, and the advice at Immol'thar says to look there when he cannot be hit.
 - **Still by hand**: what is really to be done where no boss follows or a quest asks for it (Annora, the prisoners of Blackrock Depths, the eggs of the Rookery, the chest of the tribute).
+
+## Words of a form left with B (joystick, 2027-01-02)
+
+- B goes one step back and must not ask, so a form left with B forgets nothing: `Form.unsent` keeps the words of a **new** form until `Form.sent`, for the session only and never saved.
+- Only what was typed comes back (title, description, prize, notes). Days and numbers start from now, because an old hour would be wrong. An order gets its notes back only for the same item.
+- A form opened from a button that already says what it is for (a dungeon, a guild raid) keeps its own title. What is being changed has the words of its record.

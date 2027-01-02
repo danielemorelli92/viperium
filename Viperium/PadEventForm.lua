@@ -46,7 +46,28 @@ end
 function Form:open(record, at, day)
     local current = record and record.current
     self.before = current and math.max(0, current.start - current.cutoff) or 0
+    local fields = self.fields
+    local texts = { title = fields.title, location = fields.location, description = fields.description }
+    local kind = self.unsent and self.kindChoice or self.kindBefore
+    local words = Pad.unsent(self, texts, not record)
+    self.kindBefore = kind
     Mouse.open(self, record, at, day)
+    if words.description then
+        fields.description:SetText(words.description)
+    end
+    -- The name comes from the place, but for an event that has none.
+    if words.title and not self.view.planned and not Plan.hasPlace(kind) then
+        self:chooseKind(kind)
+        Pad.bringBack(texts, words)
+    end
+    self:refresh()
+end
+
+function Form:save()
+    Mouse.save(self)
+    if self.view.screen ~= "form" then
+        Pad.sent(self)
+    end
 end
 
 -- The answers close as long before the start as was chosen, also when it moves.
@@ -415,15 +436,17 @@ function View:buildForm()
     self.form = Form.new(self)
 end
 
-function View:openForm(record)
-    addon.CalendarView.openForm(self, record)
+function View:openForm(record, day)
+    addon.CalendarView.openForm(self, record, day)
     if self.screen == "form" then
         self.form:begin()
     end
 end
 
-function View:plan(key, back)
-    addon.CalendarView.plan(self, key, back)
+function View:plan(key, back, day)
+    self.planned = true
+    addon.CalendarView.plan(self, key, back, day)
+    self.planned = nil
     if self.screen == "form" then
         self.form:begin()
     end
