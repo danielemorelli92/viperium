@@ -5,8 +5,8 @@ local colors = Theme.colors
 -- it, a button in the dressing room and one under an item opened from the chat.
 -- The tooltip of an item says the key, unless the player hides that row, and who
 -- in the guild looks for it. While the list is hidden (Wishes.enabled) only what the
--- item is worth (GainTooltip) and the reserves of a raid are written on a tooltip,
--- and the key given before is free again.
+-- item is worth (GainTooltip), who makes it (MakersTooltip) and the reserves of a raid
+-- are written on a tooltip, and the key given before is free again.
 local Capture = {}
 Capture.__index = Capture
 addon.WishCapture = Capture
@@ -20,6 +20,7 @@ function Capture.new(ui)
         core = ui.core,
         gains = addon.GainTooltip.new(ui.core),
         reserves = addon.RaidReservesTooltip.new(ui.core),
+        makers = addon.MakersTooltip.new(ui.core),
     }, Capture)
 end
 
@@ -170,6 +171,7 @@ function Capture:hookTooltip()
                 addon.guard(self.describe, self, tooltip, id)
             end
             addon.guard(self.gains.describe, self.gains, tooltip, drawnLink(self, tooltip, data), id)
+            addon.guard(self.makers.describe, self.makers, tooltip, id)
             addon.guard(self.reserves.describe, self.reserves, tooltip, id)
             if listed and tooltip == _G.ItemRefTooltip then
                 addon.guard(self.showLink, self, id)
@@ -291,11 +293,12 @@ function Capture:attach()
     end
 end
 
---- The key waits for the end of a fight.
+--- The key waits for the end of a fight; who makes what is read a slice at a time.
 function Capture:tick()
     if self.attached and not self.bound and self.core:ready() then
         self.bound = self:bind()
     end
+    addon.guard(self.makers.step, self.makers)
 end
 
 function Capture:hide()

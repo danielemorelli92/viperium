@@ -91,6 +91,10 @@ end
 -- What the page of a link does with its target, once it is on screen.
 local arrive = {}
 
+function arrive.members(view, target)
+    view:openMember(target)
+end
+
 function arrive.activities(view, target)
     view:showRecommendation(target)
 end

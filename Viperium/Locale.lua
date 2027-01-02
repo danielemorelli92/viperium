@@ -808,6 +808,7 @@ L.padBoard = {
         help = "Come aiutare",
         roles = "Ruoli",
         crafts = "Professioni",
+        moves = "Entrate e uscite",
     },
     title = "Quadro",
     last = "Ultimi %d giorni",

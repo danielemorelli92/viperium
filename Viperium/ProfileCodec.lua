@@ -117,10 +117,12 @@ local bagsLine = rolesLine - 200
 -- And for the equipment (GearShare): the whole, then one line for each place.
 local gearLine = rolesLine - 300
 -- And for the accesses and the raids already begun (EntryShare): one line that says
--- this version tells them, then one for each. The lines from rolesLine - 500 to - 599
--- belong to the waiting times of the professions.
+-- this version tells them, then one for each, down to `rolesLine - 499`.
 local entryLine = rolesLine - 400
 local entryLast = entryLine - 99
+-- And for the crafts with a wait (CraftWaits), one line for each, down to
+-- `rolesLine - 599`.
+local waitsLine = rolesLine - 500
 
 -- `write` puts one row together from its fields.
 local function writeCombat(write, combat)
@@ -150,6 +152,9 @@ local function writeCombat(write, combat)
     end
     for _, row in ipairs(addon.EntryShare.pack(combat.entry)) do
         write("W", entryLine - row[1], row[2], row[3], combat.observedAt, field(row[4]))
+    end
+    for index, row in ipairs(addon.CraftWaits.pack(combat.waits)) do
+        write("W", waitsLine - index + 1, 0, 0, combat.observedAt, field(row[1] .. ":" .. row[2]))
     end
     if combat.primary then
         write("S", combat.primary)
@@ -313,7 +318,7 @@ local function readCombat(result, fields, state)
     return true
 end
 
-local function readWeapon(result, fields)
+local function readWeapon(result, fields, state)
     local combat = result.combat
     local id, rank, maximum =
         number(fields[2], 1, 4294967295), number(fields[3], 0, 65535), number(fields[4], 0, 65535)
@@ -352,6 +357,10 @@ local function readWeapon(result, fields)
     end
     if combat and id and id < entryLine and id >= entryLast then
         addon.EntryShare.add(combat.entry, rank, maximum, name, combat.observedAt)
+        return true
+    end
+    if combat and id and id <= waitsLine and id > waitsLine - addon.CraftWaits.limit then
+        addon.CraftWaits.add(combat, name, state.now)
         return true
     end
     if combat and id and not Profile.weaponSkills[id] then

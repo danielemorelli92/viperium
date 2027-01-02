@@ -1964,3 +1964,26 @@ Simulated only, **NOT RUN** on Forever. `/reload` is enough.
 2. With the joystick, in Raid di gilda: **Metti in calendario** on an evening opens the form on that evening.
 3. Equipaggiamento, a piece of a Dungeon that no boss leaves: its step says **Sconfiggi i nemici comuni**; one from a chest says **Cerca**.
 4. Guidami on a specialization, with a material to gather: the window has the row **Zona**.
+
+## Who can make an item (owner, 2027-01-02, NOT RUN on Forever)
+
+1. Hold the pointer on something a member of the guild can make, in the bags, in a link of the chat and at the auction house: «Lo fanno» with the names, in green who is online. The first time it may come a moment later.
+2. On something nobody makes there is no line.
+3. Opzioni › «Chi può farlo nel riquadro degli oggetti» turns it off.
+
+## Milestones of the guild, and who comes and goes (owner, 2027-01-02, NOT RUN on Forever)
+
+1. At the first login nothing appears: the first reading is the starting point. Play until a member reaches 60, or a profession 300: within a minute or two Panoramica › In gilda has the row under the announcement, with **Complimenti**.
+2. Press it: one line in the guild chat, and the button becomes the date. After /reload it does not come back. Your own 60 has no button.
+3. With the joystick, in the row **In gilda**: X congratulates, A opens the profile.
+4. Gilda › Quadro (leader, deputies, administrator), last block: «Entrate e uscite» says from when it counts. After somebody joins: the name with the day. After somebody leaves: the name two or three minutes later, not at once.
+5. Log in several times with a slow connection: nobody must ever appear as gone who is still there. This is the one to report.
+
+## Crafts that wait for days (owner, 2027-01-02, NOT RUN on Forever)
+
+The first thing to learn is whether `C_TradeSkillUI.GetRecipeCooldown` answers on Forever: step 1 tells it.
+
+1. With an alchemist or a tailor registered in Artigianato, make a transmute or a Mooncloth, leave the profession window open for two seconds and look at Artigianato › Cosa si può ordinare: under your name, «tra 2 giorni» or the hours. If nothing is there, send the diagnostics with the profession window open: the line `C_TradeSkillUI.GetRecipeCooldown`.
+2. Another member sees the same beside you, and «pronto» when it is over.
+3. When the wait ends: one notice, «Attesa finita», once, also if you were out of the game then.
+4. Opzioni › Avvisi, «Ricette e attese» turns it off. Diagnostica › Prove has «Creazione di nuovo pronta» and «Traguardi della gilda».

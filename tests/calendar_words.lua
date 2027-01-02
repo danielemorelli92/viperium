@@ -135,3 +135,12 @@ test("the answer of the player says the role only where it matters", function()
     equal(Words.answer(party, "C", "D"), "Ci sei")
     equal(Event.asksRole(event({ kind = "social" })), true)
 end)
+
+test("a day known only to lie between two is said as such", function()
+    local day = 86400
+    local at = addon.CalendarDate.fromRome(addon.CalendarDate.timestamp(2027, 1, 2, 12, 0))
+    equal(Words.between(at, at + 3600, at), "il 2 gen")
+    equal(Words.between(at, at + 2 * day, at), "tra il 2 e il 4 gen")
+    equal(Words.between(at - day, at + 6 * day, at), "tra l’1 e l’8 gen")
+    equal(Words.between(at - 3 * day, at, at), "tra il 30 dic 2026 e il 2 gen")
+end)

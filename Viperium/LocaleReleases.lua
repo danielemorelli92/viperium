@@ -34,6 +34,33 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.163.0",
+        {
+            "overview",
+            "new",
+            "Traguardi della gilda",
+            "Un gildano al 60, una professione a 300, il primo Raid concluso. Complimenti lo scrive in chat di gilda.",
+        },
+        {
+            "addon",
+            "new",
+            "Chi può farlo",
+            "Il riquadro di un oggetto dice chi in gilda lo può fare.",
+        },
+        {
+            "crafting",
+            "new",
+            "Creazioni con attesa",
+            "Trasmutazioni e simili: un avviso quando si possono rifare, e accanto all'artigiano pronto o tra quanti giorni.",
+        },
+        {
+            "guildBoard",
+            "new",
+            "Entrate e uscite",
+            "Chi è entrato e chi è uscito negli ultimi 7 o 30 giorni. Per capogilda e vice.",
+        },
+    },
+    {
         version = "3.162.0",
         {
             "addon",

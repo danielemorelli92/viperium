@@ -71,6 +71,24 @@ function Words.dayMonth(at, now)
     return text
 end
 
+-- "il 4", "l’8".
+local function theDay(day)
+    return (L.calendarElided[day] and L.calendarThe[2] or L.calendarThe[1]) .. day
+end
+
+--- When something happened that is known only to lie between two moments: "il 4
+--- gen", "tra il 2 e il 4 gen", "tra il 30 dic e il 2 gen".
+function Words.between(from, to, now)
+    local first, last = Words.dayMonth(from, now), Words.dayMonth(to, now)
+    local day, rest = last:match("^(%d+)(.*)$")
+    local finish = theDay(tonumber(day)) .. rest
+    if first == last then
+        return finish
+    end
+    local start, other = first:match("^(%d+)(.*)$")
+    return L.calendarBetween:format(theDay(tonumber(start)) .. (other ~= rest and other or ""), finish)
+end
+
 --- "21:02".
 function Words.hour(at)
     local _, _, _, hour, minute = Date.parts(Date.toRome(at))

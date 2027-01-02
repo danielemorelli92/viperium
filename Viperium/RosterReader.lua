@@ -31,6 +31,7 @@ function RosterReader.same(left, right)
         or left.size ~= right.size
         or left.rankCount ~= right.rankCount
         or left.leader ~= right.leader
+        or left.complete ~= right.complete
     then
         return false
     end
@@ -301,6 +302,9 @@ function RosterReader.read(platform, identity)
             end
         end
     end
+    -- Whether every member of the list could be read: GuildDiary.lua tells from it
+    -- who left.
+    roster.complete = roster.size == #list
     sortNamed(roster)
     if not roster.members[identity.guid] then
         return nil

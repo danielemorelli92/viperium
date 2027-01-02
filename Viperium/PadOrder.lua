@@ -272,7 +272,7 @@ function View:refreshRecipe()
     local output = row.output or {}
     local facts = {
         { words.result, outputOf(self, row) },
-        { L.craftColumnMakers, row.makers and self.catalog:makerNames(row) or display(row.member) },
+        { L.craftColumnMakers, row.makers and self.catalog:makerLine(row) or display(row.member) },
         { words.profession, display(Names.profession(row.professionName)) },
     }
     if row.observedAt then

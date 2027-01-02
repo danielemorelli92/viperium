@@ -64,6 +64,8 @@ L.calendarKinds = {
 L.calendarRoles = { T = "Tank", H = "Healer", D = "DPS" }
 
 -- An event in words, on every page (CalendarWords).
+L.calendarThe, L.calendarElided = { "il ", "l’" }, { [1] = true, [8] = true, [11] = true }
+L.calendarBetween = "tra %s e %s"
 L.calendarAnd = " e "
 L.calendarDate = "%s %d %s"
 L.calendarMoment = "%s, %s"

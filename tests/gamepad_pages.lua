@@ -1634,6 +1634,40 @@ test("Scaglie with the joystick: three lists, and who may gives them from «Altr
     equal(view.pane:GetScale(), 1)
 end)
 
+test("Panoramica with the joystick: X congratulates once for what a guildmate reached", function()
+    local pad = start()
+    local core, said = pad.game.core, {}
+    local guid
+    for each in pairs(core.roster.members) do
+        guid = each ~= core.character and each or guid
+    end
+    local at = core.platform:serverTime()
+    core.guild.diary = {
+        milestones = { { kind = "level", guid = guid, name = core.roster.members[guid].target, at = at } },
+    }
+    core.platform.api.C_ChatInfo = setmetatable({
+        SendChatMessage = function(text, kind)
+            said[#said + 1] = { text, kind }
+        end,
+    }, { __index = core.platform.api.C_ChatInfo })
+    pad.ui:show()
+    pad.ui:navigate("overview")
+    local home = pad.ui.dashboardPad
+    home:refresh(true)
+    local function tile()
+        for _, row in ipairs(home.model:guildRows(home.model:gather(at), at)) do
+            if row.title:find("è al 60", 1, true) then
+                return row
+            end
+        end
+    end
+    equal(tile().button, "Complimenti")
+    tile().run()
+    equal(#said, 1)
+    equal(said[1][2], "GUILD")
+    equal(tile().button, nil)
+end)
+
 test("Quadro with the joystick: a column at a time, the days and the campaigns in «Altro»", function()
     local pad = start()
     local policy = pad.game.core.policy
@@ -1647,7 +1681,7 @@ test("Quadro with the joystick: a column at a time, the days and the campaigns i
     pad.page.read()
     local view = pad.ui.guildBoardPad
     equal(pad.ui.activeView, view)
-    for _ = 1, 7 do
+    for _ = 1, 8 do
         pad.trigger("PADRTRIGGER")
         assert(view.list.shown == nil or view.list.shown.sheet())
     end

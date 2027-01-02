@@ -18,6 +18,7 @@ L.noticeRecipeWanted = "Un gildano cerca una ricetta di cui hai una copia."
 L.noticeRecipeFound =
     "Hai trovato una ricetta. Apri Scambio ricette per vedere se qualcuno può essere interessato."
 L.noticeRecipeAvailable = "Un membro ha reso disponibile una ricetta che cerchi."
+L.noticeCraftReady = "Attesa finita"
 L.noticeCraftOpportunity =
     "Hai creato un oggetto. Apri Equipaggiamento › Dagli artigiani per vedere a chi può servire."
 L.noticeRecipeUpgrade =
@@ -86,7 +87,7 @@ L.noticeDeleteRead = "Cancella lette (%d)"
 L.noticeNoUnread = "Hai letto tutte le notifiche."
 L.noticeCategories = {
     orders = "Ordini",
-    recipes = "Ricette",
+    recipes = "Ricette e attese",
     calendar = "Calendario",
     raidCheck = "Cosa manca prima di un Raid",
     upgrades = "Oggetti migliori per te",

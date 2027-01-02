@@ -111,6 +111,7 @@ end
 
 local function tradeSkillsChanged()
     core.profiles:recipeDataChanged()
+    addon.CraftWaits.of(core):changed()
     core.recipes:itemChanged()
 end
 
@@ -463,9 +464,11 @@ local handlers = {
     end,
     TRADE_SKILL_SHOW = function()
         core.profiles:setRecipePane(true)
+        addon.CraftWaits.of(core):changed(true)
     end,
     TRADE_SKILL_CLOSE = function()
         core.profiles:setRecipePane(false)
+        addon.CraftWaits.of(core):closed()
         core.recipes:settleOpening(nil, true)
     end,
     SKILL_LINES_CHANGED = function()
@@ -484,6 +487,7 @@ local handlers = {
     TRADE_SKILL_ITEM_CRAFTED_RESULT = function(_, data)
         data = platform:plain(data)
         core.upgrades:recordCraft(data)
+        addon.CraftWaits.of(core):changed()
         if
             type(data) == "table"
             and platform:plain(data.isEnchant) == false
@@ -496,7 +500,11 @@ local handlers = {
             end
         end
     end,
-    TRADE_SKILL_DATA_SOURCE_CHANGED = tradeSkillsChanged,
+    TRADE_SKILL_DATA_SOURCE_CHANGED = function()
+        tradeSkillsChanged()
+        -- Another profession in the same window.
+        addon.CraftWaits.of(core):changed(true)
+    end,
     NEW_RECIPE_LEARNED = function(_, recipeID, _, baseRecipeID)
         local learned = addon.Profile.id(platform:plain(recipeID))
         core.recipes:recordLearning(learned)

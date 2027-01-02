@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 3.163.0
+
+- **On every item, who in the guild can make it**: «Lo fanno» and up to three names, in green who is online, then how many others. It comes from the recipes members already share; nothing new is sent. Nothing is written when nobody can. Opzioni turns it off. Not tried in the game.
+- **What the guild reaches, in Panoramica**: a member at 60, a profession at 300, the first time a Raid is finished. At most two rows for seven days, with **Complimenti**, which writes one line in the guild chat, once. Each client finds them by itself by comparing two readings: nothing new is sent, and who was offline sees them at the login.
+- **Quadro, «Entrate e uscite»**: who came and who left in the last 7 or 30 days, with level and days in the guild, and how many newcomers stayed after a month. Counted from this version on. New file: close and open the game again. Not tried in the game.
+- **Crafts that wait for days** (transmutes, Mooncloth and any other with a wait of hours): a notice when one can be made again, also at the login, and in Artigianato, under who makes it, «pronto» or «tra 2 giorni», who is ready first. Read with the window of one's own profession open; only registered artisans share it. Nothing is shown if the game does not give the wait. Not tried in the game.
+
 ## 3.162.0
 
 - **«Indietro» at the top left of every inner page**, always in the same place: it goes back to the page one came from, and otherwise out of what is open inside the page. Before, the way back was the names of the path in the bar, which did not look like something to press, or a small link whose place changed from page to page. In a narrow window only its arrow is there. The joystick keeps B.

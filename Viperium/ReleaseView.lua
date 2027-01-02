@@ -173,6 +173,7 @@ local function addPlayRows(self, onGuidamiPreference)
     addPreference(self, "dungeonWalk", L.dungeonWalk.preference, L.dungeonWalk.preferenceHint)
     addPreference(self, "dungeonShare", L.dungeonShare.preference, L.dungeonShare.preferenceHint)
     addPreference(self, "gainRows", L.gainRows.preference, L.gainRows.preferenceHint)
+    addPreference(self, "makersRow", L.makersRow.preference, L.makersRow.preferenceHint)
     if addon.Wishes.enabled then
         addPreference(self, "wishRow", L.wish.row, L.wish.rowHint)
         addPreference(self, "wishesShared", L.wish.share, L.wish.shareHint, function(shown)

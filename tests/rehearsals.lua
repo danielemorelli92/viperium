@@ -94,6 +94,7 @@ local expected = {
     battleground = "toast",
     dungeon = "toast",
     recipeWanted = "toast",
+    craftReady = "toast",
     raceNew = "toast",
     scaglie = "toast",
     order = "popup",

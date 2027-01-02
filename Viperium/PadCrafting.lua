@@ -311,7 +311,7 @@ function Recipes:sheetOf(row, color)
     if worth then
         facts[1] = { L.craftColumnWorth, addon.ComparisonPresentation.brief(worth) }
     end
-    facts[#facts + 1] = { L.craftColumnMakers, self:makerNames(row) }
+    facts[#facts + 1] = { L.craftColumnMakers, self:makerLine(row) }
     facts[#facts + 1] = { L.padCrafting.profession, display(Names.profession(row.professionName)) }
     for _, ingredient in ipairs(row.output and row.output.materials or {}) do
         local option = ingredient.options[1]
@@ -344,7 +344,7 @@ function Recipes:entryOf(row)
     return {
         name = display(Names.recipe(row.name)),
         color = color,
-        text = Catalogue.kindLine(view.core, row) .. " · " .. self:makerNames(row),
+        text = Catalogue.kindLine(view.core, row) .. " · " .. self:makerLine(row),
         value = worth and addon.ComparisonPresentation.brief(worth) or nil,
         item = row.item,
         icon = not row.item and "crafting" or nil,

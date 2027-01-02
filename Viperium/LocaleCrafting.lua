@@ -25,6 +25,15 @@ L.craftMailDraftAttachments =
     "Bozza e quantità richieste pronte. Controlla destinatario e allegati prima di inviare."
 L.craftMailDraftReview = "Bozza pronta. Controlla gli allegati e l’oggetto sul cursore prima di inviare."
 L.craftMailBody = "Ordine Viperium %s\nQuantità ancora da spedire: %d\nOggetto: %d"
+-- Le creazioni che si possono rifare solo dopo ore o giorni (CraftWaits.lua).
+L.craftWaits = {
+    again = "Puoi rifare %s",
+    ready = "pronto",
+    some = { "%d pronto", "%d pronti" },
+    days = "tra %d giorni",
+    hours = "tra %d ore",
+    hour = "tra un’ora",
+}
 L.craftCreateCooldown = "Aspetta almeno dieci secondi prima di creare un altro ordine."
 L.craftRetry = "Riprova tra un momento."
 L.craftEmpty = "Non ci sono ordini in questa vista."

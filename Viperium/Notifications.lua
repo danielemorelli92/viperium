@@ -31,6 +31,8 @@ local registry = {
     noticeRecipeAvailable = { "recipes", "high" },
     noticeRecipeWanted = { "recipes", "medium" },
     noticeRecipeFound = { "recipes", "low" },
+    -- A craft with a wait of days can be made again.
+    noticeCraftReady = { "recipes", "medium" },
     -- Event reminders and changes for enrolled players.
     noticeCalendarDay = { "calendar", "high" },
     noticeCalendar60 = { "calendar", "high" },

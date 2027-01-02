@@ -39,6 +39,11 @@ add("notices", "recipeWanted", function(stage)
     stage.core:notify("noticeRecipeWanted", false, subject, "prova", "recipeExchange")
 end)
 
+add("notices", "craftReady", function(stage)
+    local subject = L.craftWaits.again:format("Arcanite Bar")
+    stage.core:notify("noticeCraftReady", false, subject, "prova", "crafting")
+end)
+
 add("notices", "order", function(stage)
     stage.core:notify("noticeOrder", false, nil, "prova", "crafting")
 end)
@@ -153,6 +158,48 @@ add("scenes", "emptyGuild", function(stage)
     stage:openPage("competitions")
 end)
 
+-- What the guild reached, in Panoramica: two to congratulate, in a guild that has
+-- something else to show. Nothing is written in the chat from here.
+add("scenes", "milestones", function(stage)
+    local core, at = stage.core, clock(stage)
+    local rows = {}
+    for index, kind in ipairs({ "level", "craft" }) do
+        local guid = stage.guests[index]
+        rows[index] = {
+            kind = kind,
+            guid = guid,
+            name = guestName(stage, index),
+            subject = kind == "craft" and 171 or nil,
+            at = at - index * 7200,
+        }
+    end
+    core.guild.diary = { milestones = rows }
+    stage:openPage("overview")
+end, 4)
+
+-- Who came and who left, for the page of the officers.
+local function movement(stage, at)
+    local function row(index, from, to)
+        return {
+            guid = stage.guests[index] or "Player-1-" .. index,
+            name = guestName(stage, index),
+            class = ({ 1, 3, 5, 7, 8, 9 })[index % 6 + 1],
+            level = 20 + index * 3,
+            from = at - from * 86400,
+            to = at - to * 86400,
+        }
+    end
+    local gone = row(3, 4, 2)
+    gone.guid, gone.name, gone.came =
+        "Player-1-0000BEEF", texts.goneMember, { at - 20 * 86400, at - 19 * 86400 }
+    return {
+        since = at - 60 * 86400,
+        members = {},
+        came = { row(1, 1, 1), row(2, 5, 3), row(4, 40, 40), row(5, 45, 44), row(6, 50, 50) },
+        left = { gone },
+    }
+end
+
 -- What an invented member shares of its equipment: at the last level the first
 -- places of the list of its class, one of them empty and one from the bank.
 local function boardGear(index, member)
@@ -241,6 +288,7 @@ add("scenes", "guildBoard", function(stage)
         }
     end
     stage:setOrders(shared)
+    core.guild.diary = movement(stage, at)
     function core.policy.displayModerates()
         return true
     end

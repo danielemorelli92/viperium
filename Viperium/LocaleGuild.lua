@@ -117,6 +117,39 @@ L.profileWaiting = "Si riempie quando il personaggio entra in gioco con Viperium
 L.profileObserved = "Aggiornato %s"
 L.profileReceivedEquipment = "Equipaggiamento ricevuto"
 
+-- Traguardi della gilda, in Panoramica (GuildDiary.lua).
+L.diary = {
+    titles = {
+        level = "{nome} è al 60",
+        craft = "{nome}: {cosa} a 300",
+        raid = "{cosa}: la prima volta della gilda",
+    },
+    greet = "Complimenti",
+    -- Una a caso, in chat di gilda.
+    greetings = {
+        level = {
+            "Complimenti per il 60, {nome}!",
+            "{nome} al 60! Complimenti!",
+            "60 raggiunto: gran lavoro, {nome}!",
+            "Grande {nome}, ora si fa sul serio: complimenti per il 60!",
+        },
+        craft = {
+            "Complimenti {nome}, {cosa} a 300!",
+            "{cosa} a 300: gran lavoro, {nome}!",
+            "Grande {nome}, {cosa} al massimo!",
+            "{nome} ha portato {cosa} a 300. Complimenti!",
+        },
+        raid = {
+            "Complimenti a tutti per {cosa}!",
+            "{cosa} concluso per la prima volta: grande gilda!",
+            "Gran lavoro a chi ha concluso {cosa}!",
+            "Il primo {cosa} della gilda. Complimenti a tutti!",
+        },
+    },
+    sent = "Complimenti mandati in chat di gilda.",
+    notSent = "Complimenti non mandati: la chat di gilda non risponde.",
+}
+
 -- Quadro della gilda.
 L.guildBoard = "Quadro della gilda"
 L.boardTitle = "Quadro della gilda"
@@ -173,6 +206,21 @@ L.boardCraftOne = "uno solo a %d"
 L.boardCraftMany = "%d a %d"
 L.boardCraftBest = "%s, a %d"
 L.boardCraftNone = "nessuno"
+L.boardMoves = {
+    title = "Entrate e uscite",
+    came = "Entrati: %d",
+    left = "Usciti: %d",
+    joined = "ingresso %s",
+    gone = "uscita %s",
+    since = { "in gilda da un giorno", "in gilda da %d giorni" },
+    today = "in gilda da oggi",
+    stay = { "un giorno in gilda", "%d giorni in gilda" },
+    brief = "meno di un giorno in gilda",
+    away = "non c’è più",
+    none = "Nessuno è entrato e nessuno è uscito.",
+    from = "Il conto parte %s: di prima non si sa.",
+    stayed = "Dei nuovi, quanti sono rimasti: %d su %d (entrati da almeno 30 giorni).",
+}
 L.boardWatch = "Da tenere d’occhio"
 L.boardQuiet = "Niente da segnalare."
 L.boardSquad = "Squadra per %s"

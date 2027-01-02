@@ -130,9 +130,12 @@ function View:suppliers()
         for guid in pairs(data and data.artisans or {}) do
             local member = core.roster.members[guid]
             if guid ~= core.character and member and service:eligible(guid, wanted) then
+                local place, wait = addon.CraftWaits.place(core, guid, self.formRecipe)
                 rows[#rows + 1] = {
                     id = guid,
                     name = member.target or L.none,
+                    place = place,
+                    detail = wait,
                     online = member.presence == "memberStatusOnline",
                 }
             end

@@ -97,6 +97,15 @@ L.gainRows = {
     preference = "Migliorie nel riquadro degli oggetti",
     preferenceHint = "Dice se un pezzo è meglio del tuo e, dal livello 56, se è nel tuo Percorso BIS",
 }
+-- Who in the guild makes an item of the game.
+L.makersRow = {
+    one = "Lo fa",
+    many = "Lo fanno",
+    you = "tu",
+    more = { "%s e un altro", "%s e altri %d" },
+    preference = "Chi può farlo nel riquadro degli oggetti",
+    preferenceHint = "Dice chi in gilda sa fare un oggetto, in verde chi è online",
+}
 L.bisHint = {
     pre = "Il pezzo migliore di questo posto prima dei raid, per la tua build e secondo le guide pubblicate.",
     raid = "Il pezzo migliore di questo posto con i raid aperti (Onyxia's Lair, Hyjal Summit e The Barrow Deeps), per la tua build e secondo le guide pubblicate.",

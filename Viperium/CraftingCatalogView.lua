@@ -65,7 +65,7 @@ function List.new(view, pane)
                 from = 700,
                 color = colors.secondary,
             },
-            { key = "makers", caption = L.craftColumnMakers, share = 26 },
+            { key = "makers", caption = L.craftColumnMakers, share = 26, meta = true },
         },
         build = function(row)
             row.item = Theme.itemSlot(row, 36)
@@ -383,18 +383,33 @@ function List.kindLine(core, row)
 end
 
 function List:makerNames(row)
-    local own, names = self.owner.core.character, {}
-    for _, maker in ipairs(row.makers or {}) do
-        if maker.guid == own then
-            names[#names + 1] = L.craftYou
-        else
-            table.insert(names, 1, display(maker.name))
+    local core, makers, names = self.owner.core, {}, {}
+    local own = core.character
+    for index, maker in ipairs(row.makers or {}) do
+        local place = addon.CraftWaits.place(core, maker.guid, row.recipe)
+        makers[index] = { maker = maker, own = maker.guid == own, place = place, index = index }
+    end
+    table.sort(makers, function(a, b)
+        if a.place ~= b.place then
+            return a.place < b.place
+        elseif a.own ~= b.own then
+            return b.own
         end
+        return a.index > b.index
+    end)
+    for index, each in ipairs(makers) do
+        names[index] = each.own and L.craftYou or display(each.maker.name)
     end
     if #names > 2 then
         return L.craftArtisanCount:format(#names)
     end
     return table.concat(names, L.craftAnd)
+end
+
+--- The same with when they can make it, where there is one line for all.
+function List:makerLine(row)
+    local wait = addon.CraftWaits.line(self.owner.core, row.makers, row.recipe)
+    return self:makerNames(row) .. (wait and " · " .. wait or "")
 end
 
 function List:materialLine(row)
@@ -421,7 +436,12 @@ function List:drawRecipe(row, entry)
     )
     row:put("worth", worth and addon.ComparisonPresentation.brief(worth) or "")
     row:put("materials", self:materialLine(entry))
-    row:put("makers", self:makerNames(entry))
+    row:put(
+        "makers",
+        self:makerNames(entry),
+        nil,
+        addon.CraftWaits.line(view.core, entry.makers, entry.recipe)
+    )
     row.order:SetShown(view.service:hasSupplier(entry))
 end
 
