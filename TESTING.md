@@ -1955,3 +1955,12 @@ Close and open the game again: there is a new file.
 5. Eventi › Nuovo evento, Gare › Nuova gara, Compagni › Crea un gruppo: **Indietro** leaves the form, and nothing else says «Indietro» in the page.
 6. Make the window as small as it goes: the button is an arrow, and the words «Indietro» come with the pointer.
 7. With the joystick interface: no button, B as before, also after the mouse was used.
+
+## Words of a form left with B, and smaller corrections (2027-01-02)
+
+Simulated only, **NOT RUN** on Forever. `/reload` is enough.
+
+1. With the joystick, in Eventi: new event, write a description, B, new event again: the description is there. Publish it, new event: empty. The same with an announcement, a race and the notes of an order for the same item.
+2. With the joystick, in Raid di gilda: **Metti in calendario** on an evening opens the form on that evening.
+3. Equipaggiamento, a piece of a Dungeon that no boss leaves: its step says **Sconfiggi i nemici comuni**; one from a chest says **Cerca**.
+4. Guidami on a specialization, with a material to gather: the window has the row **Zona**.

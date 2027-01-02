@@ -2806,3 +2806,9 @@ Owner, from the page of a map: "Comunque da qui come vado indietro?". The pictur
 - **What is no step**: the menu and the tabs are a new beginning. Going up the path or to a page already walked goes back to it and forgets what came after, so Guida and Bottino never make the way longer. A page holds one thing at a time: what it had before is not there to go back to.
 - **The path**: gold is what leads to a page. The name and its list are two buttons, so the entry "Vai a" of the list is gone.
 - **The tab of the open page** works while something is open inside: who came from Panoramica straight to an event would otherwise have no way to the calendar.
+
+## Words of a form left with B (joystick, 2027-01-02)
+
+- B goes one step back and must not ask, so a form left with B forgets nothing: `Form.unsent` keeps the words of a **new** form until `Form.sent`, for the session only and never saved.
+- Only what was typed comes back (title, description, prize, notes). Days and numbers start from now, because an old hour would be wrong. An order gets its notes back only for the same item.
+- A form opened from a button that already says what it is for (a dungeon, a guild raid) keeps its own title. What is being changed has the words of its record.

@@ -5,6 +5,10 @@
 - **«Indietro» at the top left of every inner page**, always in the same place: it goes back to the page one came from, and otherwise out of what is open inside the page. Before, the way back was the names of the path in the bar, which did not look like something to press, or a small link whose place changed from page to page. In a narrow window only its arrow is there. The joystick keeps B.
 - **The path in the bar**: the names in gold lead to their page, the open one is white, and the list of the other places opens only from the small arrow beside a name. Before, the name of a dungeon opened the list instead of the dungeon.
 - The tab of a page leads out of what is open inside it, such as an event of the calendar. New file: close and open the game again. Not tried in the game.
+- **With the joystick, B on a form no longer loses what was written.** Closing a new event, announcement, race, tournament or order and opening it again brings the words back; once it is sent, or when something else is being changed, the form starts empty. Nothing changes with the mouse.
+- **Raid di gilda, «Metti in calendario» with the joystick** opens the form on the evening that was chosen: before, the day was lost.
+- **Pieces that no boss leaves** (316 of them) no longer say «Sconfiggi Bottino generico»: now **Sconfiggi i nemici comuni**, or **Cerca** and the chest.
+- **Guidami on a specialization** says the zone where to gather a material. Not tried in the game.
 
 ## 3.161.0
 
