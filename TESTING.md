@@ -1874,3 +1874,11 @@ Automated tests (`tests/group_offers.lua`, `tests/group_calls.lua`, `tests/rehea
 8. Two searches together: "1 di 2", then "2 di 2" after the answer. A third one that starts while a card is on the screen is heard too.
 9. A leaves the game without stopping the search: within two minutes the card and the number of B go, and the quick panel offers that Dungeon as **Cerca gruppo**.
 10. With the joystick: the wheel, Triangolo (Y), then Quadrato (X) starts the search. On the card X (A) answers, Cerchio (B) is "Non ora", R1 (RB) is the silence. No "Viperium has been blocked".
+
+## The cancelled orders and the register of Artigianato (owner, 2027-01-02)
+
+Automated: `tests/crafting.lua` and `tests/crafting_pages.lua`. **NOT RUN** on Forever:
+
+1. **Artigianato › Ordini** with an order cancelled more than three days ago: it is not in **Richiesti da me** nor in **Tutti**, and is not counted. One cancelled yesterday is still there.
+2. As an officer, **Registro**: both are there with the artisan they were for, and so are the direct orders asked of you. A direct order between two others is not.
+3. The same with the joystick. A member who is not an officer does not see **Registro**.

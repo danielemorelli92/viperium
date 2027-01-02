@@ -223,10 +223,10 @@ function Board:orders()
     self.matching = {}
     local open = 0
     for _, row in ipairs(service:list()) do
-        if audits and not row.target then
+        if audits and Order.recorded(row, own) then
             lists.audit[#lists.audit + 1] = row
         end
-        if Order.boardVisible(row, own, now) then
+        if Order.boardVisible(row, own, now) and not Order.faded(row, now) then
             local matching = profile
                 and row.owner ~= own
                 and Order.state(row, now) == "open"
@@ -418,7 +418,8 @@ end
 function Board:drawRecord(row, order)
     local view = self.owner
     self:drawTitle(row, order)
-    row:put("artisan", order.assignee and display(view:name(order.assignee)) or L.craftNobody)
+    local artisan = order.assignee or order.target
+    row:put("artisan", artisan and display(view:name(artisan)) or L.craftNobody)
     row:put("owner", display(view:name(order.owner)))
     local style, caption = Board.stateChip(view, order, self.now)
     row:put("state", caption, stateColors[style])

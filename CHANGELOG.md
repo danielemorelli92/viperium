@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Artigianato, the cancelled orders go away**: three days after it was cancelled an order leaves **Da fare**, **Richiesti da me** and **Tutti**, and their numbers, unless something is still to be given back. Nothing is deleted.
+- **Artigianato › Registro has your direct orders too**, those you asked of one artisan and those asked of you. It was of the public ones only. The direct orders between two others stay private, and who may open the register is as before. The same with the joystick. Not tried in the game.
+
 ## 3.156.0
 
 - **Professioni › Specializzazione asks first which one you want**: the specializations stand side by side, with whom each is for, what only it makes and what is left to do, the Dungeon of the masteries too. Once one is chosen the page becomes its guide, step by step; **Cambia scelta** goes back to the comparison at any time, also after it is learned. The choice is only about the guide: in the game it counts with the last quest. Each of the ten has its own painting.
