@@ -397,7 +397,7 @@ function Form.new(core, parent, frame, heading, onChapter)
     end)
     self.sheet, self.pane = sheet, sheet.pane
     sheet.pane:SetPoint("BOTTOMRIGHT")
-    sheet.art:SetFrameLevel(frame:GetFrameLevel() or 1)
+    sheet.art:SetFrameLevel((frame:GetFrameLevel() or 1) + 1)
     sheet.art:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, addon.GamepadStage.top)
     sheet.zoom = 1
     sheet.content:SetScale(1)

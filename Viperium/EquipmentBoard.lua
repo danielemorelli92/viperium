@@ -393,6 +393,12 @@ end
 --- The choices of the open slot under the filter, and the chosen one.
 function Board:listed()
     local row = self.model.bySlot[self.slot]
+    self.beside = self.staged and #row.choices == 0 and (row.better or row.keeps) or nil
+    if self.beside then
+        -- The stronger of two rings: with the joystick the choices of the other are
+        -- shown here, instead of a panel that only names the other place.
+        row = self.model.bySlot[self.beside]
+    end
     if self.filter ~= "all" then
         local rows = {}
         for _, choice in ipairs(row.all) do
@@ -594,6 +600,7 @@ function Board:renderChosen()
     Theme.setText(
         self.kicker,
         not current and L.equipmentUpdating
+            or self.beside and L.padEquipment.beside:format(slotName(self.core, self.beside))
             or choice == row.choices[1] and L.equipmentBest
             or L.equipmentChoice
     )
@@ -877,6 +884,9 @@ function Board:arrangeOptions(left, top, width)
     end
     return y
 end
+
+-- What the page of the joystick has to keep whole on the screen.
+Board.cardHeight = cardHeight
 
 function Board:arrange()
     local width = self.scroll:GetWidth()

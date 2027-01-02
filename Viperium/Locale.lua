@@ -823,7 +823,7 @@ L.padBoard = {
     people = "Livello %s",
     open = "Apri il profilo",
 }
-L.padEquipment = { place = "Scelta %d di %d" }
+L.padEquipment = { place = "Scelta %d di %d", beside = "Da mettere in %s" }
 L.padGuide = {
     marked = "È il punto in evidenza sulla mappa.",
     chapters = {
