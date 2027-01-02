@@ -1507,7 +1507,7 @@ After 3.155.0 (the popup came back for a member with the gamepad; cause not seen
 
 1. Open Viperium, close it, then open and close the menu of the game and the bags with the gamepad ten times, changing target in between: no popup. Do the same with the quick window of **Cerca gruppo** open.
 2. In the chat write **/vm** and **/vm ubrs**: the client says it does not know the command, and Viperium opens all the same. Change target: no popup. Inside a macro **/vm** does nothing with this interface: it is known.
-3. Die with the window of Viperium open, release the spirit and change target: no popup. Then **Indossa** on a piece that binds, and an invitation to the party: no popup.
+3. In a fight be feared or stunned, then loot and change target: no popup. Die with the window of Viperium open, release the spirit and change target: no popup. Then **Indossa** on a piece that binds, and an invitation to the party: no popup.
 4. Escape on the keyboard no longer closes Viperium; B, the wheel, the minimap button and the cross do. The quest details, the dressing room, the mailbox and a link of the chat have no button of Viperium.
 5. Turn the interface off without `/reload`: Escape and **/vm** work as always. Turn it on again: a line in the chat asks for `/reload`.
 6. **Prova a tappeto** has the new line **Tasto Esc e comandi in chat**, and it says **OK**. If a popup still comes, its line in **Blocchi** ends with «da» and a file of the client: send it.
