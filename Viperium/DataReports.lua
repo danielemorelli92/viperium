@@ -275,6 +275,9 @@ function Reports:blocked(row)
     if row.marks ~= "" then
         text = text .. " " .. row.marks
     end
+    if row.from and row.from ~= "" then
+        text = text .. " " .. row.from
+    end
     return self:file({
         kind = "blocked",
         subject = "build:" .. (build or 1),

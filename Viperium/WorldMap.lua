@@ -33,6 +33,9 @@ local function announce(platform, map, x, y, label)
     local frame = api.WorldMapFrame
     if type(api.WorldOfToolsAPI) ~= "table" or type(frame) ~= "table" then
         return
+    elseif addon.GameWindows.gamepad(platform) then
+        -- Nothing of ours inside a window of the client (docs/ADDON-RULES.md).
+        return
     end
     local canvas = type(frame.GetCanvas) == "function" and platform:read(frame.GetCanvas, frame)
     if type(canvas) ~= "table" then

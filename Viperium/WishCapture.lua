@@ -206,6 +206,9 @@ end
 --- Under an item opened from a link of the chat.
 function Capture:showLink(id)
     local tip = _G.ItemRefTooltip
+    if addon.GameWindows.gamepad(self.core.platform) then
+        return
+    end
     if not self.link then
         self.link = wantButton(self, tip, 120)
         self.link:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", 4, -2)
@@ -222,6 +225,9 @@ end
 function Capture:tried(id)
     local frame = _G.DressUpFrame
     if type(frame) ~= "table" or not frame.IsShown or not frame:IsShown() then
+        return
+    elseif addon.GameWindows.gamepad(self.core.platform) then
+        -- Nothing of ours inside a window of the client (docs/ADDON-RULES.md).
         return
     end
     if not self.dress then

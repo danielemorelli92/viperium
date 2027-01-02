@@ -87,6 +87,12 @@
   ],
   "why": "Wants a click of the player: only buttons call it, never in combat. Left out of the sweep for that."
  },
+ "ChatFrameUtil.DisplayHelpTextSimple": {
+  "files": [
+   "GameWindows.lua"
+  ],
+  "why": "Never called: hooksecurefunc listens after it, and the command runs a moment later, out of the chat's call"
+ },
  "ChatFrameUtil.GetActiveWindow": {
   "files": [
    "GameWindows.lua"

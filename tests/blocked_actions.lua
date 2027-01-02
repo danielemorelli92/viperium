@@ -307,3 +307,90 @@ test("a field of ours never takes the keyboard from the chat with the gamepad in
     addon.Theme.focus(field)
     equal(taken, 3)
 end)
+
+test("with the gamepad interface Escape and the chat have nothing of Viperium", function()
+    local _, cores = guild()
+    local platform, ran = cores[2].platform, {}
+    local api = platform.api
+    local _, later = gamepad(api, true)
+    local told = api.ChatFrameUtil
+    api.UISpecialFrames, api.SlashCmdList, api.hash_SlashCmdList = { "ClientFrame" }, {}, {}
+    api.ChatFrameUtil = { DisplayHelpTextSimple = function() end }
+    local hook = api.hooksecurefunc
+    api.hooksecurefunc = function(holder, key, run)
+        local before = holder[key]
+        holder[key] = function(...)
+            before(...)
+            run(...)
+        end
+    end
+    Windows.start(cores[2], window)
+    Windows.closeOnEscape("ViperiumTestFrame")
+    Windows.commands(platform, function(input)
+        ran[#ran + 1] = input
+    end)
+    Windows.sync(platform)
+    equal(#Windows.listed(platform), 0)
+    equal(table.concat(api.UISpecialFrames, ","), "ClientFrame")
+    equal(api.SLASH_VIPERIUM1, nil)
+    -- The command still works, out of the call of the chat.
+    local function typed(text)
+        api.ChatFrameUtil.DisplayHelpTextSimple({
+            editBox = {
+                GetText = function()
+                    return text
+                end,
+            },
+        })
+    end
+    typed("/VM  ubrs ")
+    equal(#ran, 0)
+    later()
+    typed("/viperium")
+    later()
+    typed("/vmx ubrs")
+    equal(later(), false)
+    equal(table.concat(ran, ","), "ubrs,")
+    -- With mouse and keyboard both are there, and they go at the change.
+    gamepad(api, false)
+    Windows.sync(platform)
+    local found = Windows.listed(platform)
+    equal(addon.contains(found, "ViperiumTestFrame") and addon.contains(found, "/viperium"), true)
+    api.hash_SlashCmdList["/VM"] = api.SlashCmdList.VIPERIUM
+    local line, lines = addon.Widgets.printLine, {}
+    addon.Widgets.printLine = function(text)
+        lines[#lines + 1] = text
+    end
+    -- The event tells the new interface while the client still gives the old.
+    Windows.sync(platform, 1)
+    gamepad(api, true)
+    Windows.sync(platform)
+    addon.Widgets.printLine = line
+    equal(#Windows.listed(platform), 0)
+    equal(api.hash_SlashCmdList["/VM"], nil)
+    equal(#lines, 1)
+    equal(lines[1], addon.L.blockedReload)
+    api.ChatFrameUtil, api.hooksecurefunc = told, hook
+    api.UISpecialFrames, api.SlashCmdList, api.hash_SlashCmdList = nil, nil, nil
+end)
+
+test("a mark that comes by itself is found by the beat, and a refusal says from where", function()
+    local _, cores = guild()
+    local api = cores[2].platform.api
+    local marks = gamepad(api, true)
+    Windows.start(cores[2], window)
+    Windows.sync(cores[2].platform)
+    marks.fallThroughCatcherActive = "Viperium"
+    for _ = 1, 3 * Windows.every do
+        Windows.tick()
+    end
+    equal(#Windows.list(), 1)
+    equal(Windows.list()[1].event .. " " .. Windows.list()[1].method, "marked fallThroughCatcherActive")
+    api.debugstack = function()
+        return "[Interface/AddOns/Viperium/Main.lua]:9: in function <x>\n[C]: in function 'SetPreferredGamepadInteractTarget'\n"
+            .. "[Interface/AddOns/Blizzard_GamepadActionBars/MainActionBarFrame.lua]:373: in function 'UpdateInteractIcons'\n"
+    end
+    Windows.refused("ADDON_ACTION_FORBIDDEN", "Viperium", "SetPreferredGamepadInteractTarget()")
+    equal(Windows.list()[1].from, "MainActionBarFrame.lua:373")
+    api.debugstack = nil
+end)

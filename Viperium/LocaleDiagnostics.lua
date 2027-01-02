@@ -88,7 +88,7 @@ L.debugSetCommand = "set"
 L.debugSetHead = "testa"
 L.debugSetNeck = "collo"
 L.debugSetShoulder = "spalle"
-L.debugSetHelp = "Usa /viperiumlog set [testa|collo|spalle]."
+L.debugSetHelp = "Usa /vm log set [testa|collo|spalle]."
 L.debugSetResult = "Build %s · cache %s · setID #16: %s"
 L.debugSetReady = "pronta"
 L.debugSetNotReady = "non pronta"
@@ -318,6 +318,7 @@ L.blockedDetail = {
     refused = "Dopo: %s · %s · pagina %s · %s",
     marked = "Dopo: %s · valore toccato: %s · pagina %s · %s",
 }
+L.blockedFrom = "%s · da %s"
 L.blockedActions = {
     none = "nessuna azione",
     map = "Mappa",
@@ -330,9 +331,12 @@ L.blockedActions = {
     whisper = "Sussurro",
     wheel = "Ruota",
     dressing = "Camerino",
+    wear = "Indossa",
+    invite = "Invito nel gruppo",
+    lists = "Tasto Esc e comandi in chat",
 }
-L.blockedCommand =
-    "Col joystick apri Viperium dal pulsante sulla minimappa: dalla chat il gioco può bloccare l'addon. Se succede, scrivi /reload."
+L.blockedReload =
+    "Ora usi l'interfaccia per il joystick: scrivi /reload una volta, altrimenti il gioco può bloccare Viperium."
 
 -- The line to write to a player, with the joystick.
 L.whisperTo = "Messaggio per %s"

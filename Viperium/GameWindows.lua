@@ -10,7 +10,7 @@ local _, addon = ...
 -- on?", asked by whoever opens a window of the client, and a light record of
 -- what was refused, with what the addon had done just before. See
 -- docs/ADDON-RULES.md.
-local Windows = { limit = 20, recent = 600, delay = 1, refusals = 0 }
+local Windows = { limit = 20, recent = 600, delay = 1, every = 10, refusals = 0 }
 addon.GameWindows = Windows
 
 local owners = { Viperium = true, ViperiumDB = true, Viperium_Dati = true }
@@ -33,6 +33,10 @@ local watched = {
     { "GamepadMode.FrameControlsManager", "isUIFocused" },
     { "GamepadMode.FrameControlsManager", "topSuspendedFrame" },
     { "GamepadMode.FrameControlsManager", "shownFrames" },
+    { "GamepadMode.FrameControlsManager", "fallThroughCatcherActive" },
+    -- A popup of the client born inside our code shows here first.
+    { "GamepadMode.PopupHandler", "visiblePopups" },
+    { "GamepadMode.PopupHandler", "activePopup" },
     { "GamepadSharedUtility.InputBindingManager", "bindingSetStack" },
     { "GamepadSharedUtility.InputBindingManager", "currentCoreBindingActive" },
     { "GamepadSharedUtility.InputBindingManager", "assumeCoreBindingsUsable" },
@@ -44,7 +48,9 @@ local watched = {
 -- Lists whose single entries carry a mark as well, and so does the empty place
 -- after the last one: a loop over the list reads it, and an entry taken away
 -- leaves its mark there.
-local lists = { shownFrames = true, bindingSetStack = true }
+local lists = { shownFrames = true, bindingSetStack = true, visiblePopups = true }
+-- What the client reads in each entry of a list.
+local fields = { bindingSetStack = "treatBindsAsCore", visiblePopups = "skipGamepadAutoFocus" }
 
 local function marked(api, holder, key)
     local ok, secure, owner = pcall(api.issecurevariable, holder, key)
@@ -65,7 +71,10 @@ function Windows.marks(platform)
             local found = marked(api, holder, key)
             if not found and lists[key] and type(holder[key]) == "table" then
                 for index = 1, #holder[key] + 1 do
-                    found = found or marked(api, holder[key], index)
+                    local entry = holder[key][index]
+                    found = found
+                        or marked(api, holder[key], index)
+                        or fields[key] and type(entry) == "table" and marked(api, entry, fields[key])
                 end
             end
             if found then
@@ -98,6 +107,156 @@ end
 function Windows.start(core, ui)
     Windows.core, Windows.ui, Windows.known = core, ui, {}
     Windows.last, Windows.pending, Windows.checking = nil, nil, nil
+    Windows.seen, Windows.beats, Windows.keyboard = {}, 0, nil
+end
+
+-- Escape and the commands ------------------------------------------------------
+
+-- Both reach the client through a list that it reads in its own code, and with
+-- the gamepad interface both leave a mark there: the client closes the windows
+-- of UISpecialFrames with Escape, at the death of the player, at a loading
+-- screen and when it opens a large window of its own, and its chat closes
+-- after it has run a command of ours. So with that interface neither list has
+-- anything of Viperium. B, the wheel and the cross close its windows, and a
+-- command is heard as one the client does not know.
+local escapes = {}
+local aliases = { "/viperium", "/vm" }
+
+local function listEscape(api, name, on)
+    local special = api.UISpecialFrames
+    if type(special) ~= "table" then
+        return
+    end
+    for index, entry in pairs(special) do
+        if entry == name then
+            if not on then
+                special[index] = nil
+            end
+            return
+        end
+    end
+    if on then
+        special[#special + 1] = name
+    end
+end
+
+--- Escape closes the window with this name, with mouse and keyboard.
+function Windows.closeOnEscape(name)
+    escapes[name] = true
+    if Windows.keyboard then
+        listEscape(Windows.core.platform.api, name, true)
+    end
+end
+
+local function registerCommands(api)
+    if Windows.run and type(api.SlashCmdList) == "table" then
+        api.SLASH_VIPERIUM1, api.SLASH_VIPERIUM2 = aliases[1], aliases[2]
+        api.SlashCmdList.VIPERIUM = Windows.run
+    end
+end
+
+--- Takes the commands away. What was never there is not written: a name set to
+--- nothing keeps the mark of who did it.
+function Windows.dropCommands()
+    local api = Windows.core and Windows.core.platform.api
+    if not api or not api.SLASH_VIPERIUM1 then
+        return
+    end
+    api.SLASH_VIPERIUM1, api.SLASH_VIPERIUM2, api.SlashCmdList.VIPERIUM = nil, nil, nil
+    local known = api.hash_SlashCmdList
+    for _, alias in ipairs(aliases) do
+        if type(known) == "table" and known[alias:upper()] then
+            known[alias:upper()] = nil
+        end
+    end
+end
+
+--- "/vm" and "/viperium" run `run(input)`. Without them in the client's list, its
+--- chat answers that it does not know the command while the line still has the
+--- words: they are read there and run a moment later, out of the chat's call.
+function Windows.commands(platform, run)
+    Windows.run = run
+    local api = platform.api
+    local chat, timer = api.ChatFrameUtil, api.C_Timer
+    if
+        type(api.hooksecurefunc) ~= "function"
+        or type(chat) ~= "table"
+        or type(chat.DisplayHelpTextSimple) ~= "function"
+        or type(timer) ~= "table"
+        or type(timer.After) ~= "function"
+    then
+        return
+    end
+    platform:read(api.hooksecurefunc, chat, "DisplayHelpTextSimple", function(frame)
+        local field = type(frame) == "table" and frame.editBox
+        local text = type(field) == "table" and platform:plain(platform:read(field.GetText, field))
+        local command, input = (type(text) == "string" and text or ""):match("^(/%S+)%s*(.-)%s*$")
+        command = command and addon.asciiLower(command)
+        if Windows.run and (command == aliases[1] or command == aliases[2]) then
+            timer.After(0, function()
+                Windows.run(input)
+            end)
+        end
+    end)
+end
+
+--- Once at the login and each time the player changes interface. `style` is the
+--- new one as the event tells it: the client may still answer with the old.
+function Windows.sync(platform, style)
+    local styles = style ~= nil and platform.api.Enum and platform.api.Enum.InputDeviceInterfaceType
+    local pad = Windows.gamepad(platform)
+    if styles and styles.Gamepad ~= nil then
+        pad = style == styles.Gamepad
+    end
+    local keyboard = not pad
+    if not Windows.core or addon.releaseBlocked or keyboard == Windows.keyboard then
+        return
+    end
+    local before = Windows.keyboard
+    Windows.keyboard = keyboard
+    for name in pairs(escapes) do
+        listEscape(platform.api, name, keyboard)
+    end
+    if keyboard then
+        registerCommands(platform.api)
+    else
+        Windows.dropCommands()
+        -- What the client has already read can keep the mark.
+        if before then
+            addon.Widgets.printLine(addon.L.blockedReload)
+        end
+    end
+end
+
+--- What of Viperium the client would read with the gamepad interface: nothing.
+function Windows.listed(platform)
+    local api, result = platform.api, {}
+    for _, name in pairs(type(api.UISpecialFrames) == "table" and api.UISpecialFrames or {}) do
+        if escapes[name] then
+            result[#result + 1] = name
+        end
+    end
+    if type(api.SlashCmdList) == "table" and api.SlashCmdList.VIPERIUM then
+        result[#result + 1] = aliases[1]
+    end
+    return result
+end
+
+-- The record -------------------------------------------------------------------
+
+-- Who was running, the nearest first: "File.lua:12". Only the names of files.
+local function callers(api)
+    if type(api.debugstack) ~= "function" then
+        return ""
+    end
+    local ok, stack = pcall(api.debugstack, 3, 20, 0)
+    local found = {}
+    for file, line in (ok and type(stack) == "string" and stack or ""):gmatch("([%w_]+%.lua)%W-:(%d+)") do
+        if #found < 4 and file ~= "GameWindows.lua" and file ~= "MainEvents.lua" and file ~= "Main.lua" then
+            found[#found + 1] = file .. ":" .. line
+        end
+    end
+    return table.concat(found, ",")
 end
 
 -- One line for each thing that went wrong, however often it repeats: the client
@@ -126,6 +285,7 @@ local function record(event, method)
     end
     row.at, row.version, row.count = platform:serverTime(), addon.version, 1
     row.marks = table.concat(Windows.marks(platform), ",")
+    row.from = event ~= "marked" and callers(platform.api) or ""
     Windows.known[key] = row
     if type(settings) == "table" then
         local saved = type(settings.blockedActions) == "table" and settings.blockedActions or {}
@@ -150,6 +310,16 @@ function Windows.refused(event, owner, method)
     end
 end
 
+-- A mark is told once, with what was on the screen when it appeared.
+local function look(platform)
+    for _, name in ipairs(Windows.marks(platform)) do
+        if not Windows.seen[name] then
+            Windows.seen[name] = true
+            record("marked", name)
+        end
+    end
+end
+
 --- The addon just used a window or a menu of the client. With the gamepad
 --- interface its values are read a moment later: a mark is found at the action
 --- that left it, before the client refuses anything.
@@ -168,9 +338,7 @@ function Windows.did(platform, action)
     timer.After(Windows.delay, function()
         Windows.checking = nil
         if not addon.releaseBlocked then
-            for _, name in ipairs(Windows.marks(platform)) do
-                record("marked", name)
-            end
+            look(platform)
         end
     end)
 end
@@ -194,20 +362,18 @@ function Windows.whisper(platform, name, text, about)
     end
 end
 
---- A command of the chat runs inside the client's own chat window, and nothing
---- an addon does can avoid its mark there: once a session, the player learns
---- the way that leaves none.
-function Windows.command(platform)
-    Windows.did(platform, "command")
-    if not Windows.advised and Windows.gamepad(platform) then
-        Windows.advised = true
-        addon.Widgets.printLine(addon.L.blockedCommand)
-    end
-end
-
---- Every beat: the new lines leave with the differences of the data.
+--- Every beat: the new lines leave with the differences of the data. With the
+--- gamepad interface the values are read every few seconds too, because a mark
+--- can come from what no button of ours does.
 function Windows.tick()
-    local core, pending = Windows.core, Windows.pending
+    local core = Windows.core
+    if core and Windows.keyboard == false then
+        Windows.beats = (Windows.beats + 1) % Windows.every
+        if Windows.beats == 0 then
+            look(core.platform)
+        end
+    end
+    local pending = Windows.pending
     if not pending or not core or not core:ready() or core.platform:inCombat() then
         return
     end

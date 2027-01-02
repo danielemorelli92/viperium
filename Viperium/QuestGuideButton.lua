@@ -94,6 +94,10 @@ function Button.attach(ui)
     local platform = ui.core.platform
     local api = platform.api
     local self = setmetatable({ ui = ui, api = api }, { __index = Button })
+    -- The client's gamepad navigation reads every button inside its windows.
+    if addon.GameWindows.gamepad(platform) then
+        return self
+    end
     if type(api.hooksecurefunc) == "function" and type(api.QuestMapFrame_ShowQuestDetails) == "function" then
         platform:read(api.hooksecurefunc, "QuestMapFrame_ShowQuestDetails", function(id)
             if not addon.releaseBlocked then
