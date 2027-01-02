@@ -403,6 +403,22 @@ test("with the joystick a search takes the wheel, Y and X", function()
     -- The cross starts from what is already chosen, not from the roles.
     equal(run.GamepadPage.current(), game.ui.groupQuick:chosenRow())
     equal(game.ui.groupQuick:chosenRow().entry, game.ui.groupQuick.chosen)
+    -- A search for the first row moves the others: the cross stays on its dungeon.
+    press("PADDDOWN")
+    local quick, entry = game.ui.groupQuick, run.GamepadPage.current().entry
+    local wanted = { kind = "dungeon", activity = quick.list[1].activity.id, roles = 4, xp = true }
+    local came = game.search(1, wanted)
+    game.tick(20)
+    press("PADDDOWN")
+    press("PADDUP")
+    equal(quick.card.now:IsShown(), true)
+    equal(run.GamepadPage.current().entry, entry)
+    -- A and X are heard also right after the window was drawn again.
+    game.tick(0.5)
+    press("PAD1")
+    equal(quick.chosen, entry)
+    game.peers[1].groups:withdraw(came)
+    game.tick(20)
     press("PAD3")
     equal(#own(), 1)
     equal(game.ui.groupQuick:shown(), false)

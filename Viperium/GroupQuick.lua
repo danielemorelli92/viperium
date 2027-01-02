@@ -226,7 +226,7 @@ function Quick:open()
         return false
     end
     local card = self.card or build(self)
-    self.chosen, self.message, self.apart = nil, nil, nil
+    self.chosen, self.message, self.apart, self.known = nil, nil, nil, {}
     self.core.groups:touch()
     self:refresh()
     beside(self)
@@ -261,6 +261,20 @@ function Quick:openPage()
     end
 end
 
+-- What is still offered stays in the table of before, which is how the joystick
+-- finds again the row it stands on, also when that one has moved.
+local function keep(self, rows)
+    for index, row in ipairs(rows) do
+        local known = self.known[row.id]
+        if known then
+            known.key, known.row, known.own, known.activity = row.key, row.row, row.own, row.activity
+            rows[index] = known
+        else
+            self.known[row.id] = row
+        end
+    end
+end
+
 -- The rows now, with the chosen one still among them: nothing may change under
 -- the pointer, so the searches that come find their place once it is away.
 local function read(self, at)
@@ -269,6 +283,8 @@ local function read(self, at)
         self.apart = nil
     end
     self.calling, self.list = self.core.groups:quickRows(at, self.everything, self.apart)
+    keep(self, self.calling)
+    keep(self, self.list)
     if not self.apart then
         self.apart, self.places = {}, #self.calling
         for _, row in ipairs(self.calling) do
