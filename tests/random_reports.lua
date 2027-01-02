@@ -1,6 +1,8 @@
 -- The raid evenings played at random on several clients: who comes late, leaves before the
 -- others, reloads, leaves the game or finds itself in a fight where the client hides who
--- is there, while two raids may go on together. In the end every client tells the same.
+-- is there, while two raids may go on together. Somebody never goes, and is away when the
+-- evening ends. The day after they come back one at a time: in the end every client tells
+-- the same.
 local addon, World, equal, test = ...
 local Random = assert(loadfile("tests/random_world.lua"))(addon, World)
 local calendar = assert(loadfile("tests/calendar_world.lua"))(addon, Random, equal)
@@ -74,7 +76,7 @@ local actions = {
         25,
         function(world)
             local player = one(world.players)
-            if player.core and not player.silenced then
+            if player.core and not player.silenced and not player.stays then
                 local group = number(3) > 1 and one(world.groups) or nil
                 if not (group and group.fight) then
                     enter(world, player, group)
@@ -108,6 +110,28 @@ local actions = {
     },
 }
 
+local function leave(world, player)
+    if player.core then
+        world:close(player)
+        world:setPresence(player, 3)
+    end
+end
+
+-- Whoever logs in may find nobody of the raid in the game.
+local function dayAfter(world)
+    local order = {}
+    for index, player in ipairs(world.players) do
+        leave(world, player)
+        table.insert(order, number(index), player)
+    end
+    for _, player in ipairs(order) do
+        back(world, player)
+        world:tell(player.name, "comes back the day after")
+        world:step(30 + number(200))
+    end
+    world:step(300)
+end
+
 test("raid evenings played at random: every client ends with the same story", function()
     Random.play(6, function(wrong)
         local world = Random.new()
@@ -137,28 +161,30 @@ test("raid evenings played at random: every client ends with the same story", fu
         for _, player in ipairs(world.players) do
             world.groups[1]:attach(player)
         end
+        for index, player in ipairs(world.players) do
+            player.stays = index > 2 and number(2) == 1 or nil
+        end
         world:step(90)
         world.lag = number(5)
         for _ = 1, 90 do
             Random.act(actions, world)
             world:step(number(20))
         end
-        -- Everybody goes home, and who was away comes back.
+        -- Everybody goes home.
         for _, group in ipairs(world.groups) do
             silence(group, false)
             group.fight, group.hides = nil, nil
         end
         for _, player in ipairs(world.players) do
             enter(world, player, nil)
-            if not player.core then
+            if player.stays then
+                leave(world, player)
+            elseif not player.core then
                 back(world, player)
             end
         end
         world:step(200)
-        for _, player in ipairs(world.players) do
-            player.core.raidReport:again(world.now + player.index * 12345)
-        end
-        world:step(200)
+        dayAfter(world)
         local Report = addon.RaidReport
         for _, group in ipairs(world.groups) do
             local first = world.players[1].core.raidReport:of(group.key)

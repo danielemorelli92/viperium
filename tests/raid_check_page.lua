@@ -131,9 +131,9 @@ test("before a raid: who organizes sees what each one lacks, the others the coun
     local found, text = lacks(), view.lineupText:GetText()
     assert(text:find("1 su 3 ha tutto, di uno non si sa", 1, true), text)
     equal(found[people[1]], "")
-    equal(found[people[2]], "riparazioni 18%, nessun cibo")
+    equal(found[people[2]], "un pezzo al 18%, nessun cibo")
     equal(found[people[3]], "")
-    equal(found[me], "riparazioni 34%, nessuna pozione")
+    equal(found[me], "un pezzo al 34%, nessuna pozione")
     core.policy.displayModerates = function()
         return false
     end
@@ -141,7 +141,7 @@ test("before a raid: who organizes sees what each one lacks, the others the coun
     found = lacks()
     assert(view.lineupText:GetText():find("1 su 3 ha tutto", 1, true))
     equal(found[people[2]], "")
-    equal(found[me], "riparazioni 34%, nessuna pozione")
+    equal(found[me], "un pezzo al 34%, nessuna pozione")
     -- Too early, and once the raid has begun, it is the list of always.
     local event = core.calendar:get(key).current
     event.start = event.start + 7200
@@ -201,7 +201,7 @@ test("before a raid: with the joystick the same rows, the list and the way to th
         entry = row.guid == me and view:lineupEntry(record, row, true, lacks(me)) or entry
     end
     equal(lacks(people[1]), nil)
-    assert(entry.text:find("riparazioni 34%, nessuna pozione", 1, true), entry.text)
+    assert(entry.text:find("un pezzo al 34%, nessuna pozione", 1, true), entry.text)
     assert(supplies, "no way to the list")()
     game.client.settle()
     equal(ui.page, "classGuide")

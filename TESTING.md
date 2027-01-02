@@ -1997,6 +1997,7 @@ Close and open the game again: there are new files. Alone: Diagnostica › Prove
 5. **Strategia** opens the guide of the first boss that is still standing.
 6. Who had said «Ci sono» and was not there: only who organizes reads the name.
 7. /reload in the middle of the evening: the tries before it are still there.
+8. The day after, a member who was away logs in when nobody of that Raid is in the game: no **Resoconto**. Within two minutes of the login of one of them it is there.
 
 ## Before a Raid, bags and repairs (owner, 2027-01-02, NOT RUN on Forever)
 

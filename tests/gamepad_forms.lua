@@ -420,6 +420,16 @@ test("Avvisi with the joystick: when, where and how long, and a notice to try", 
     local view, run, core = pad.ui.notificationSettingsPad, pad.run, pad.game.core
     local Notice = run.Notifications
     equal(pad.ui.activeView, view)
+    -- Every kind of notice has its line, here and in the page of the mouse.
+    local listed = {}
+    for _, group in ipairs(run.InboxView.groups) do
+        for index = 2, #group do
+            listed[group[index]] = true
+        end
+    end
+    for _, category in ipairs(Notice.categories) do
+        assert(listed[category], category .. " is not in the options")
+    end
     onto(pad, view.pad, "orders")
     pad.press("PADDRIGHT")
     equal(Notice.explicitMode(core.settings, "orders"), "popup")

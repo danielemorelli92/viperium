@@ -101,6 +101,28 @@ test("raid report: the wire says only what the rules allow", function()
     equal(Codec.unpack(body(key, full), at + 99999), nil)
 end)
 
+test("raid report: the question says what is known, and what its author can tell", function()
+    local text = Codec.list({ { "00000a", "00000b", there = true }, { "00000c", "00000d" } })
+    equal(text, "K|00000a00000b+,00000c00000d")
+    local lead, known = Codec.decodeAction(text)
+    equal(lead, "K")
+    equal(known["00000a"].contents, "00000b")
+    equal(known["00000a"].there, true)
+    equal(known["00000c"].there, false)
+    equal(next(select(2, Codec.decodeAction("K|"))), nil)
+    for _, wrong in ipairs({ "00000a00000", "00000a00000b++", "+", "00000a00000b-", "00000A00000b" }) do
+        equal(Codec.decodeAction("K|" .. wrong), nil)
+    end
+    local rows = {}
+    for index = 1, Report.kept + 1 do
+        rows[index] = { ("%06x"):format(index), "00000b", there = true }
+    end
+    equal(Codec.decodeAction(Codec.list(rows)), nil, "more than those kept")
+    rows[#rows] = nil
+    equal(#Codec.list(rows) <= 224, true)
+    equal(Codec.decodeAction(Codec.list(rows)), "K")
+end)
+
 test("raid report: two stories become one, in whatever order they come", function()
     local at = 1700000000
     local function other()
@@ -191,6 +213,94 @@ test("raid report: who logs in later asks, and hears only what it does not know"
     players[3].core.raidReport:again(world.now)
     world:step(60)
     equal(world:count(before, story), 0)
+end)
+
+test("raid report: who asked in vain hears it from the first of that raid who logs in", function()
+    local world, players, key, group = guild({ "Muzio", "Beta", "Gamma", "Delta", "Epsilon" }, 600)
+    local kept = {}
+    local function leaves(index)
+        kept[index] = players[index].core.db
+        world:logout(players[index])
+    end
+    local function comes(index)
+        world:connect(players[index], kept[index])
+        group:attach(players[index])
+        world:setPresence(players[index], 1)
+    end
+    -- Three are away that evening.
+    for index = 3, 5 do
+        leaves(index)
+    end
+    group.inside[players[1]], group.inside[players[2]] = true, true
+    world:step(20)
+    group:pull(3483)
+    world:step(30)
+    group:finish(3483, nil, true)
+    group.inside = {}
+    world:step(120)
+    local told = body(key, players[1].core.raidReport:of(key))
+    leaves(1)
+    leaves(2)
+    for index = 3, 5 do
+        comes(index)
+    end
+    world:step(200)
+    equal(players[3].core.raidReport:of(key), nil)
+    local before = world.now
+    comes(1)
+    world:step(200)
+    for index = 3, 5 do
+        equal(body(key, players[index].core.raidReport:of(key)), told)
+    end
+    -- One has asked for the three of them, and one has answered.
+    equal(world:count(before, story), 1)
+    equal(
+        world:count(before, function(packet)
+            return packet.prefix == Report.prefix and packet.from ~= players[1]
+        end),
+        1
+    )
+    -- Nobody asks again for what it knows.
+    before = world.now
+    players[1].core.raidReport:again(world.now)
+    world:step(200)
+    equal(
+        world:count(before, function(packet)
+            return packet.prefix == Report.prefix
+        end),
+        1
+    )
+end)
+
+test("raid report: what was to be told before going back in is not told by all at the exit", function()
+    local world, players, key, group =
+        guild({ "Muzio", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta" }, 600)
+    for _, player in ipairs(players) do
+        group.inside[player] = true
+    end
+    world:step(20)
+    group:pull(3483)
+    world:step(30)
+    group:finish(3483, nil, false)
+    group.inside = {}
+    world:step(120)
+    -- A second try, and out of the door for a moment: each was about to tell it.
+    for _, player in ipairs(players) do
+        group.inside[player] = true
+    end
+    world:step(20)
+    group:pull(3483)
+    world:step(30)
+    group:finish(3483, nil, true)
+    for _, player in ipairs(players) do
+        player.core.raidReport.telling[key] = world.now + 30
+    end
+    world:step(120)
+    group.inside = {}
+    local before = world.now
+    world:step(120)
+    equal(world:count(before, story), 1)
+    equal(players[8].core.raidReport:of(key).bosses[well].tries, 2)
 end)
 
 test("raid report: only an evening of the guild, for an event of the same raid", function()

@@ -148,7 +148,12 @@ end
 test("at the door of a raid with others: said once, with the evening and the answer", function()
     local game, look, now = atTheDoor()
     local elsewhere, L = game.ui.raidElsewhere, game.runtime.L
+    local play, sounds = game.runtime.Sounds.play, 0
+    game.runtime.Sounds.play = function(_, name)
+        sounds = sounds + (name == "calendar" and 1 or 0)
+    end
     equal(look(), true)
+    equal(sounds, 1)
     local card = elsewhere.card
     equal(card.raid:GetText(), "Onyxia's Lair")
     equal(card.title:GetText():find("c’è con la gilda", 1, true) ~= nil, true)
@@ -162,6 +167,8 @@ test("at the door of a raid with others: said once, with the evening and the ans
     game.core.platform.inCombat = combat
     now.place.away = 150
     equal(look(), true)
+    equal(sounds, 1, "heard already")
+    game.runtime.Sounds.play = play
     card.done:Click()
     equal(elsewhere:shown(), false)
     equal(look(), false)

@@ -185,7 +185,10 @@ function Entry:box(index)
         box.number = line(box, "banner", colors.text)
         box.number:SetPoint("LEFT", inset, 0)
         box.name = line(box, "bar", colors.text)
-        box.info = line(box, "meta", colors.secondary)
+        box.info = Theme.text(box, "meta", colors.secondary)
+        box.info:SetJustifyH("LEFT")
+        box.info:SetWordWrap(true)
+        box.info:SetMaxLines(2)
         self.boxes[index] = box
     end
     return box
@@ -207,18 +210,30 @@ function Entry:draw(found)
         if data then
             Theme.setText(box.number, tostring(data[1]))
             box.number:SetTextColor(unpack(data[1] > 0 and data[4] or colors.muted))
-            Theme.setText(box.name, data[2])
             Theme.setText(box.info, data[3])
         end
     end
 end
 
 --- Lays the boxes out in `width`, side by side when there is room; the height they take.
+--- In a narrow window the name is written smaller and the rest goes on a second line.
 function Entry:arrange(width)
     local many = #self.found.boxes
     local abreast = width >= 560
     local each = abreast and math.floor((width - (many - 1) * gap) / many) or width
-    local height = abreast and boxHeight or rowHeight
+    local height, second, style = abreast and boxHeight or rowHeight, 0, "bar"
+    for index = 1, many do
+        local box = self.boxes[index]
+        local left = math.max(52, math.ceil(Theme.textWidth(box.number, 14)) + inset + 14)
+        box.room = each - left - inset
+        box.name:SetPoint("TOPLEFT", left, abreast and -11 or -6)
+        box.name:SetWidth(box.room)
+        style = Theme.fitText(box.name, self.found.boxes[index][2], style, box.room)
+        box.info:SetPoint("TOPLEFT", left, abreast and -33 or -26)
+        box.info:SetWidth(box.room)
+        second = math.max(second, math.ceil(box.info:GetStringHeight() or 0) - 14)
+    end
+    height = height + second
     -- The count beside the title, or under it where there is no room.
     local title = math.ceil(Theme.textWidth(self.title, 8)) + 16
     local words = math.ceil(Theme.textWidth(self.count, 6)) + 2
@@ -230,6 +245,8 @@ function Entry:arrange(width)
     local top = headHeight + (beside and 0 or math.ceil(self.count:GetStringHeight() or 14) + 6)
     for index = 1, many do
         local box = self.boxes[index]
+        -- All of them in the size of the longest.
+        Theme.fitText(box.name, self.found.boxes[index][2], style, box.room)
         box:SetSize(each, height)
         box:ClearAllPoints()
         box:SetPoint(
@@ -237,11 +254,6 @@ function Entry:arrange(width)
             abreast and (index - 1) * (each + gap) or 0,
             -top - (abreast and 0 or (index - 1) * (height + 8))
         )
-        local left = math.max(52, math.ceil(Theme.textWidth(box.number, 14)) + inset + 14)
-        box.name:SetPoint("TOPLEFT", left, abreast and -11 or -6)
-        box.name:SetWidth(each - left - inset)
-        box.info:SetPoint("TOPLEFT", left, abreast and -33 or -26)
-        box.info:SetWidth(each - left - inset)
     end
     local total = top + (abreast and height or many * (height + 8) - 8)
     self.frame:SetSize(width, total)

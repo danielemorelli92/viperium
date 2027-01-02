@@ -209,6 +209,7 @@ end
 --- Shows the card of an event. In a rehearsal (`sample`) it stays until it is answered.
 function Elsewhere:show(entry, at, sample)
     local card, core = self.card or build(self), self.core
+    local again = self.entry ~= nil and self.entry.key == entry.key
     self.entry, self.sample = entry, sample
     Theme.setText(card.raid, Widgets.display(addon.DungeonCatalogue.name(core.platform, entry.raid)))
     Theme.setText(
@@ -226,8 +227,11 @@ function Elsewhere:show(entry, at, sample)
     if not card:IsShown() then
         card.place()
         card:Show()
-        addon.Sounds.play(core, "calendar")
-        addon.GamepadKeys.shake(core)
+        -- After a fight it comes back in silence.
+        if not again then
+            addon.Sounds.play(core, "calendar")
+            addon.GamepadKeys.shake(core)
+        end
     end
 end
 

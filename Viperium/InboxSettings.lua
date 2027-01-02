@@ -8,7 +8,7 @@ local View = addon.InboxView
 
 -- The categories in the order of the page, under what they are about.
 local groups = {
-    { "guild", "announcements", "calendar", "events", "groups", "quests" },
+    { "guild", "announcements", "calendar", "raidCheck", "events", "groups", "quests" },
     { "crafting", "orders", "recipes", "upgrades" },
     { "races", "competitions", "competitionPoints", "results", "scaglie" },
 }
