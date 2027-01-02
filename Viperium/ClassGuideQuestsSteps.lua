@@ -99,7 +99,7 @@ local function newStep(self)
         card.name:SetPoint("TOPLEFT", 52, -14)
         card.name:SetWordWrap(false)
         card.go = Theme.actionButton(card, "primary", L.planMap, 76, function()
-            self:openQuestMap(card.quest)
+            self:openQuestMap(card.quest, card.step)
         end, 24)
         card.go:SetPoint("TOPRIGHT", -38, -10)
         card.words = newWords(self, card)
@@ -267,7 +267,10 @@ local function drawWords(self, card, step, reading, width)
     if state ~= "active" and state ~= "ready" then
         tell(L.classQuestFrom, self:questGivers(step, card))
     end
-    tell(L.classQuestTo, self:questWhere(addon.QuestPlaces.finish(reading.quest), card))
+    tell(
+        L.classQuestTo,
+        reading.quest and self:questWhere(addon.QuestPlaces.finish(reading.quest), card) or nil
+    )
     local dungeon = step.dungeon and addon.DungeonCatalogue.name(self.core.platform, step.dungeon)
     tell(
         L.classQuestWho,
@@ -300,7 +303,7 @@ end
 function View:questStep(row, index)
     local blocks, step, reading = self.blocks, row.steps[index], row.reading.states[index]
     local card, width = blocks:block("questStep", newStep(self)), blocks.width
-    card.quest, card.index, card.top = reading.quest, index, blocks.y
+    card.quest, card.step, card.index, card.top = reading.quest, step, index, blocks.y
     card.open = index == (self.questOpen or row.reading.current)
     drawLine(self, card, row, index, width)
     local height, facts, lines = 44, 0, 0

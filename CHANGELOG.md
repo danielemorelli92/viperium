@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Classe › Missioni di classe says where the book of Dire Maul is found**: the quests that begin from a book (the seal of every class, Quel'Serrar) have a first step, **Procurati il libro**, with who leaves it, the red books on the floor, the auction house and the three entrances on the map. It is done by itself when the book is in the bags or in the bank, or when the quest has begun.
+- **Cosa portare says where each thing comes from**, under its name and for every class: before it was only in the words that appear with the pointer on the picture. The same with the joystick and in the app for PC. Not tried in the game.
+
 ## 3.158.0
 
 - **With the joystick the text is a little smaller and the pages breathe**, on every page: more fits on the screen and the rows stay as high as before. In Classe › Rotazione the whole rotation is seen without scrolling, and the cross begins from «Avanti».

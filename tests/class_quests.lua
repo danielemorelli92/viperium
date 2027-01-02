@@ -21,6 +21,9 @@ local function checkStep(classID, steps, index, where)
     for _, id in ipairs(Quests.ids(step)) do
         assert(known(id), where .. " quest without a place " .. id)
     end
+    -- A step without a quest is an item to get, with where.
+    equal(#Quests.ids(step) == 0, step.get ~= nil)
+    assert(not step.get or steps[index + 1] and #step.pins > 0, where .. " nothing to get it for")
     text(step[2], 80, where .. " name")
     text(step[3], 320, where)
     for _, line in ipairs({ step.warn or false, step.lost or false }) do
@@ -109,7 +112,7 @@ local function eachStep(run)
         for _, chain in ipairs(Quests.get(classID).chains) do
             for _, path in ipairs(chain.paths or { chain }) do
                 for _, step in ipairs(path.steps) do
-                    run(step, chain.id .. " " .. Quests.ids(step)[1])
+                    run(step, chain.id .. " " .. (Quests.ids(step)[1] or step[2]))
                 end
             end
         end
@@ -167,7 +170,7 @@ test("The names of a sentence lead to their place", function()
     end
     local found = {}
     eachStep(function(step)
-        found[Quests.ids(step)[1]] = step
+        found[Quests.ids(step)[1] or 0] = step
     end)
     local step = found[81924]
     equal(read(step, Quests.parts(step)[1][1]), "Shrine of the Warden 1444, Gordunni Warlock 1444")
@@ -262,6 +265,55 @@ test("The progress of a class quest follows the journal", function()
     equal(text1, "done done done done")
     equal(finished, 4)
     equal(current, nil)
+end)
+
+test("The book of Dire Maul is a step of its own in every class, done when one has it", function()
+    local held, active, asked = 0, {}, nil
+    local platform = {
+        api = {
+            C_QuestLog = {
+                IsOnQuest = function(id)
+                    return active[id] ~= nil
+                end,
+            },
+            C_Item = {
+                GetItemCount = function(id, bank)
+                    asked = bank and id
+                    return held
+                end,
+            },
+        },
+        read = function(_, call, ...)
+            return call and call(...)
+        end,
+    }
+    local books = { [1] = 7499, [2] = 7501, [3] = 7503, [4] = 7498, [5] = 7504, [7] = 7505, [8] = 7500 }
+    books[9], books[11] = 7502, 7506
+    for classID, quest in pairs(books) do
+        local row, way, index = Quests.find(classID, nil, quest)
+        equal(index, 2)
+        local steps = row.paths[way].steps
+        equal(steps[1].get, steps[2].items[1][1])
+        equal(row.chain.bring[1].item, 18249)
+        local function states()
+            local rows, done, current = Quests.progress(platform, row.chain, steps, 60)
+            return rows[1].state .. " " .. rows[2].state, done, current
+        end
+        equal((states()), "offer waiting")
+        equal(asked, steps[1].get)
+        held = 1
+        local text1, done, current = states()
+        equal(text1, "done offer")
+        equal(done, 1)
+        equal(current, 2)
+        -- The book is gone once the quest has it: the journal proves the step.
+        held, active = 0, { [quest] = true }
+        equal((states()), "done active")
+        active = {}
+    end
+    for _, classID in ipairs({ 1, 2 }) do
+        equal(select(3, Quests.find(classID, nil, 7507)), 2)
+    end
 end)
 
 test("Quel'Serrar is for Warriors and Paladins, in the dungeons and in the walks", function()

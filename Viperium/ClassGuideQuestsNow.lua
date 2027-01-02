@@ -4,13 +4,17 @@ local colors, Quests, Map = Theme.colors, addon.ClassGuideQuests, addon.ClassGui
 local View, display = addon.ClassGuideView, Widgets.display
 
 -- The parts around the steps of a class quest: its title with how far it is and
--- what it gives, the small pictures, and the map of the open step
+-- what it gives, what to bring and from where, and the map of the open step
 -- (ClassGuideQuestsMap.lua draws it).
 
---- Opens the game's map where the quest leads now.
-function View:openQuestMap(quest)
+--- Opens the game's map where the quest leads now; a step without a quest, at
+--- the first of its places.
+function View:openQuestMap(quest, step)
     local platform = self.core.platform
-    if not platform:inCombat() then
+    if not quest then
+        local place = Quests.places(step)[1]
+        Map.open(platform, place, self:questPlaceName(step, place))
+    elseif not platform:inCombat() then
         local start = addon.QuestPlaces.start(quest)
         local npc = start and start.npc
         addon.Navigation.openQuestPlace(
@@ -64,8 +68,8 @@ function View:setQuestIcon(tile, row)
 end
 
 -- Groups of pictures in a line, { caption, rows }, on more lines where `width`
--- ends; `named` writes the names too. Returns the width and the height.
-function View:questStrip(pane, groups, width, named)
+-- ends. Returns the width and the height.
+function View:questStrip(pane, groups, width)
     local x, y, widest, used = 0, 0, 0, 0
     local function place(region, room, height)
         if x > 0 and x + room > width then
@@ -87,15 +91,9 @@ function View:questStrip(pane, groups, width, named)
             used = used + 1
             local tile = pane.icons[used] or View.newQuestIcon(pane)
             pane.icons[used] = tile
-            local name = self:setQuestIcon(tile, row)
-            if named then
-                name = row.count and row.count > 1 and L.classQuestCount:format(row.count, name) or name
-            end
-            Theme.setText(tile.name, named and name or "")
-            local room = named and math.min(width, 52 + math.ceil(Theme.textWidth(tile.name, 6))) or 36
-            tile.name:SetWidth(math.max(1, room - 40))
-            tile:SetWidth(named and room - 6 or 30)
-            place(tile, room, 30)
+            self:setQuestIcon(tile, row)
+            tile:SetWidth(30)
+            place(tile, 36, 30)
         end
     end
     for index = #groups + 1, #pane.captions do
@@ -173,10 +171,44 @@ function View:questHead(row)
 end
 
 -- A strip of its own in the column.
-function View:questLine(groups, named)
+function View:questLine(groups)
     local blocks = self.blocks
-    local _, height = self:questStrip(blocks:block("questStrip", newStrip), groups, blocks.width, named)
+    local _, height = self:questStrip(blocks:block("questStrip", newStrip), groups, blocks.width)
     blocks.y = blocks.y + height + 10
+end
+
+local function newThing(parent)
+    local tile = View.newQuestIcon(parent)
+    tile.itemIcon:ClearAllPoints()
+    tile.itemIcon:SetPoint("TOPLEFT", 1.5, -1.5)
+    tile.name:ClearAllPoints()
+    tile.name:SetPoint("TOPLEFT", 38, -1)
+    tile.note = Theme.text(tile, "meta", colors.muted)
+    tile.note:SetPoint("TOPLEFT", 38, -17)
+    tile.note:SetWordWrap(true)
+    return tile
+end
+
+--- What to bring, each thing with where it is found, in two columns when there
+--- is the room.
+function View:questBring(things)
+    local blocks = self.blocks
+    blocks:title(L.classQuestBring)
+    local columns = blocks.width >= 560 and #things > 1 and 2 or 1
+    blocks:grid(things, columns, 14, function(row)
+        local tile, width = blocks:block("questThing", newThing), blocks.width
+        local name = self:setQuestIcon(tile, row)
+        if row.count and row.count > 1 then
+            name = L.classQuestCount:format(row.count, name)
+        end
+        Theme.fitText(tile.name, name, "meta", width - 38)
+        tile.note:SetWidth(width - 38)
+        Theme.setText(tile.note, row[1])
+        local height = math.max(30, 17 + addon.GuideBlocks.height(tile.note, 12))
+        tile:SetSize(width, height)
+        blocks.y = blocks.y + height + 8
+    end)
+    blocks.y = blocks.y + 2
 end
 
 local function newZones(self)

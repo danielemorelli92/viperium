@@ -321,18 +321,13 @@ addon.ClassGuideContent.addQuests(3, {
                     "{Monile|Trinket}: 10 {Agilità|Agility}, 15 {resistenza alla Natura|Nature Resistance} e 45 {potenza d'attacco|Attack Power} contro i demoni.",
                 },
             },
-            bring = {
-                { item = 18361, "Cade a Dire Maul, o si compra alla casa d'aste." },
-                {
-                    item = 18249,
-                    "La chiave per arrivare alla biblioteca: la lascia Pusillin, a Dire Maul est.",
-                },
-            },
+            bring = { addon.ClassGuideContent.libraryKey() },
             steps = {
+                addon.ClassGuideContent.book(18361),
                 {
                     7503,
                     "The Greatest Race of Hunters",
-                    "Trova il libro, aprilo per prendere la missione e portalo a Lorekeeper Mykos, "
+                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Mykos, "
                         .. "nella biblioteca di Dire Maul ovest.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",
@@ -343,8 +338,6 @@ addon.ClassGuideContent.addQuests(3, {
                         { 1444, 62.5, 24.9, "Entrata nord" },
                     },
                     parts = {
-                        "Il libro cade da alcuni boss di tutte e tre le ali e dai libri impolverati sparsi in giro: "
-                            .. "clicca ogni Dusty Tome che vedi.",
                         "Alla biblioteca arrivi dall'ala ovest, o da una porta chiusa dell'ala nord: "
                             .. "per entrambe serve la Crescent Key.",
                         "Senza chiave può aprire un {ladro|Rogue} con {scasso|Lockpicking} 300 o un ingegnere con una carica esplosiva.",

@@ -636,26 +636,25 @@ addon.ClassGuideContent.addQuests(11, {
                     "{Monile|Trinket} per chi cura: cure in più e 15 {resistenza alla Natura|Nature Resistance}.",
                 },
             },
+            bring = { addon.ClassGuideContent.libraryKey() },
             tips = {
-                "Per la biblioteca serve la Crescent Key, che si prende da Pusillin a Dire Maul East. "
-                    .. "In alternativa la apre un {ladro|Rogue} con 295 di {scasso|Lockpicking}.",
+                "Senza la chiave la biblioteca la apre un {ladro|Rogue} con 295 di {scasso|Lockpicking}.",
             },
             steps = {
+                addon.ClassGuideContent.book(18364),
                 {
                     7506,
                     "The Emerald Dream...",
-                    "Porta il libro The Emerald Dream a Lorekeeper Javon, nella biblioteca di Dire Maul.",
+                    "Usa il libro The Emerald Dream per iniziare la missione e portalo a Lorekeeper Javon, nella biblioteca di Dire Maul.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
-                        "Trova il libro nelle tre ali di Dire Maul, oppure compralo all'asta.",
                         "Cliccalo nelle borse: è il libro che fa partire la missione.",
                         "Entra da Dire Maul North e apri la biblioteca, l'Athenaeum. Javon è lì.",
                     },
                     items = { { 18364, 1 } },
                     group = "dungeon",
                     dungeon = "direMaulNorth",
-                    warn = "Il libro può cadere da molti nemici delle tre ali, ma è raro: non fare Dire Maul solo per quello.",
                 },
             },
         },

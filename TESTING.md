@@ -1884,3 +1884,12 @@ Automated: `tests/crafting.lua` and `tests/crafting_pages.lua`. **NOT RUN** on F
 1. **Artigianato › Ordini** with an order cancelled more than three days ago: it is not in **Richiesti da me** nor in **Tutti**, and is not counted. One cancelled yesterday is still there.
 2. As an officer, **Registro**: both are there with the artisan they were for, and so are the direct orders asked of you. A direct order between two others is not.
 3. The same with the joystick. A member who is not an officer does not see **Registro**.
+
+## The book of Dire Maul and what to bring in Missioni di classe (owner, 2027-01-02)
+
+Automated: `tests/class_quests.lua` and the preview pages `missioni-classe-libro` and `missioni-classe-materiali`. **NOT RUN** on Forever:
+
+1. **Classe › Missioni di classe › Il sigillo di Eldre'Thalas** without the book: the first step is **Procurati il libro**, open, with the three entrances of Dire Maul on its map. **Mappa** opens the map of Feralas on one of them.
+2. With the book in the bags or in the bank the first step is done and the second is open. It stays done once the quest is in the journal.
+3. **Cosa portare**: each thing has where it comes from under its name, whole. Try the charger of the Paladin, which has eight.
+4. The same with the joystick.
