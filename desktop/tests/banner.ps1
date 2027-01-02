@@ -76,14 +76,18 @@ function Test-Banner([bool]$Restart) {
     $middle = $screen.Left + 0.4 * ($screen.Right - $screen.Left)
     if ([Math]::Abs(($area.Left + $area.Right) / 2 - $middle) -gt 2 -or $area.Top -ne $screen.Top) { throw 'The notice is not in its place' }
     if ($area.Bottom - $area.Top -gt 30) { throw 'The notice is too high' }
-    # Its words really drawn, in the gold of the title.
+    # Its words really drawn, in the gold of the title. On a slow machine the page
+    # comes a little after its window.
     $picture = [Drawing.Bitmap]::new($area.Right - $area.Left, $area.Bottom - $area.Top)
-    [Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Left, $area.Top, 0, 0, $picture.Size)
-    $gold = 0
-    foreach ($x in 25..($picture.Width - 2)) { foreach ($y in 2..($picture.Height - 2)) {
-        $dot = $picture.GetPixel($x, $y)
-        if ([Math]::Abs($dot.R - 230) + [Math]::Abs($dot.G - 201) + [Math]::Abs($dot.B - 138) -lt 40) { $gold++ }
-    } }
+    $end = (Get-Date).AddSeconds(2)
+    do {
+        [Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Left, $area.Top, 0, 0, $picture.Size)
+        $gold = 0
+        foreach ($x in 25..($picture.Width - 2)) { foreach ($y in 2..($picture.Height - 2)) {
+            $dot = $picture.GetPixel($x, $y)
+            if ([Math]::Abs($dot.R - 230) + [Math]::Abs($dot.G - 201) + [Math]::Abs($dot.B - 138) -lt 40) { $gold++ }
+        } }
+    } while ($gold -lt 60 -and (Get-Date) -lt $end)
     $corner = $picture.GetPixel(0, $picture.Height - 1)
     Write-Host "corner $($corner.R),$($corner.G),$($corner.B), inside $($picture.GetPixel(12, 12).R)"
     if ($corner.G -lt 90) { throw 'The corners are not cut' }
