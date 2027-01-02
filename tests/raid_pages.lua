@@ -170,6 +170,7 @@ test("at the door of a raid with others: said once, with the evening and the ans
     now.place.away = 0
     equal(look(), true)
     -- With the joystick LT + View gives it the buttons.
+    game.ui:hideNotices()
     local board = game.runtime.GamepadBoards.first(game.ui)
     equal(board.frame, elsewhere.card)
     equal(board.pad().PAD1[1], L.raidElsewhere.done)
