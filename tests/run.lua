@@ -128,6 +128,7 @@ local suites = {
     "owned_gear",
     "guild_board",
     "guild_diary",
+    "craft_waits",
     "recruiting",
     "random_recruiting",
     "search_index",

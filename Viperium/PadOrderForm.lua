@@ -100,13 +100,15 @@ function View:targetRow()
     local suppliers, values = self:suppliers(), { { "guild", L.craftWholeGuild } }
     local list = { unpack(suppliers) }
     table.sort(list, function(a, b)
-        if a.online ~= b.online then
+        if a.place ~= b.place then
+            return a.place < b.place
+        elseif a.online ~= b.online then
             return a.online
         end
         return a.name < b.name
     end)
     for index, row in ipairs(list) do
-        local name = display(row.name)
+        local name = display(row.name) .. (row.detail and " · " .. row.detail or "")
         values[index + 1] = { row.id, row.online and name .. " · " .. words.online or name }
     end
     return {

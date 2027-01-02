@@ -175,6 +175,7 @@ Profile.lua
 ProfileReader.lua
 RecipeReader.lua
 ProfileCodec.lua
+CraftWaits.lua
 ProfileSync.lua
 ContainerReader.lua
 AuctionPurchases.lua

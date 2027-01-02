@@ -135,6 +135,7 @@ Probe.guardedFunctions = {
     "C_TradeSkillUI.GetRecipeSchematic",
     "C_TradeSkillUI.GetRecipeRequirements",
     "C_TradeSkillUI.GetAllRecipeIDs",
+    "C_TradeSkillUI.GetRecipeCooldown",
     "C_TradeSkillUI.IsTradeSkillReady",
     "C_TradeSkillUI.GetProfessionInfoByRecipeID",
     "C_TradeSkillUI.GetTradeSkillLineForRecipe",

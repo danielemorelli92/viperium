@@ -423,6 +423,7 @@ L.rehearsalShown = {
     off = "Non compare: questi avvisi sono spenti nelle tue opzioni.",
 }
 L.rehearsalTexts = {
+    goneMember = "Vashnik Prova",
     whisper = "Ciao, stasera vieni a Scholomance con noi?",
     leather = "{Conciatura|Leatherworking}",
     recruiting = {
@@ -642,6 +643,10 @@ L.rehearsalCases = {
         "Qualcuno cerca una tua ricetta",
         "Un gildano cerca una ricetta di cui hai una copia.",
     },
+    craftReady = {
+        "Creazione di nuovo pronta",
+        "Finisce l’attesa di giorni di una tua creazione, come una trasmutazione.",
+    },
     order = {
         "Ordine di artigianato",
         "Cambia un ordine che ti riguarda.",
@@ -774,9 +779,13 @@ L.rehearsalCases = {
         "Squadra raid, vista da un ufficiale",
         "Raid di gilda con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
     },
+    milestones = {
+        "Traguardi della gilda",
+        "Panoramica, più in basso «In gilda»: un gildano al 60 e una professione a 300, con «Complimenti». Premilo: il tasto sparisce e qui non si scrive a nessuno.",
+    },
     guildBoard = {
         "Quadro della gilda",
-        "La pagina di capogilda e vice con una gilda inventata: attività, dungeon, raid, ordini, equipaggiamento, ruoli e professioni. Clicca un gildano al 60 per vedere cosa gli manca, poi prova «30 giorni».",
+        "La pagina di capogilda e vice con una gilda inventata: attività, dungeon, raid, ordini, equipaggiamento, ruoli e professioni. Clicca un gildano al 60 per vedere cosa gli manca, poi prova «30 giorni». In fondo «Entrate e uscite».",
     },
     helpMates = {
         "Chi puoi aiutare",

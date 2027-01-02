@@ -616,6 +616,12 @@ function Fixtures.populate(context, core, tick)
         profile.combat = { observedAt = at, role = role, preferred = role }
         -- One of them plays two roles, the other every one.
         profile.combat.preferredRoles = place == 1 and 3 or 7
+        -- One craft with a wait each: ready for the tailor, not yet for the other.
+        if place == 1 then
+            profile.waits = { [13] = { skill = profession, ready = at, at = at, told = true } }
+        else
+            profile.waits = { [21] = { skill = profession, ready = at + 130000, at = at } }
+        end
         try("registration " .. profession, function()
             return artisan.crafting:setRegistration(profession, true)
         end)
@@ -1338,6 +1344,7 @@ function Fixtures.views(ui, client)
     page("artigianato-ordini-registro", "crafting", { "Registro" })
     page("artigianato-ordini-aperto", "crafting", { "Tutti", item(2580).name })
     page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "Passi e storico" })
+    page("artigianato-ricette-attese", "crafting", { "Nuovo ordine" })
     page("artigianato-ricetta", "crafting", { "Nuovo ordine", "Tunica di seta" })
     page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta", "Ordina" })
     page(

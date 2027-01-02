@@ -1969,3 +1969,12 @@ Close and open the game again: there is a new file.
 3. With the joystick, in the row **In gilda**: X congratulates, A opens the profile.
 4. Gilda › Quadro (leader, deputies, administrator), last block: «Entrate e uscite» says from when it counts. After somebody joins: the name with the day. After somebody leaves: the name two or three minutes later, not at once.
 5. Log in several times with a slow connection: nobody must ever appear as gone who is still there. This is the one to report.
+
+## Crafts that wait for days (owner, 2027-01-02, NOT RUN on Forever)
+
+The first thing to learn is whether `C_TradeSkillUI.GetRecipeCooldown` answers on Forever: step 1 tells it.
+
+1. With an alchemist or a tailor registered in Artigianato, make a transmute or a Mooncloth, leave the profession window open for two seconds and look at Artigianato › Cosa si può ordinare: under your name, «tra 2 giorni» or the hours. If nothing is there, send the diagnostics with the profession window open: the line `C_TradeSkillUI.GetRecipeCooldown`.
+2. Another member sees the same beside you, and «pronto» when it is over.
+3. When the wait ends: one notice, «Attesa finita», once, also if you were out of the game then.
+4. Opzioni › Avvisi, «Ricette e attese» turns it off. Diagnostica › Prove has «Creazione di nuovo pronta» and «Traguardi della gilda».
