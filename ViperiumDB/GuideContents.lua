@@ -200,3 +200,35 @@ end
 function Classes.addQuests(classID, data)
     Classes.quests[classID] = data
 end
+
+--- The step before a quest that begins from a book of Dire Maul: the same places
+--- for every book, then `warn` or the one of the books of the seal.
+function Classes.book(item, warn)
+    return {
+        {},
+        "Procurati il libro",
+        "Si trova dentro Dire Maul, nelle ali est, nord e ovest, ma è raro. Si vende anche: guarda prima all'asta.",
+        get = item,
+        parts = {
+            "Dai boss: per esempio Alzzin the Wildshaper nell'ala est e Captain Kromcrush nell'ala nord.",
+            "Dai Dusty Tome, i libri rossi a terra: clicca ogni libro che vedi.",
+        },
+        items = { { item, 1 } },
+        group = "dungeon",
+        pins = {
+            { 1444, 64.9, 30.1, "Ingresso est" },
+            { 1444, 62.6, 24.9, "Ingresso nord" },
+            { 1444, 60.3, 31.4, "Ingresso ovest" },
+        },
+        warn = warn or "Ogni classe ha il suo libro: controlla il titolo prima di comprarlo.",
+    }
+end
+
+--- What opens the library where those books go.
+function Classes.libraryKey()
+    return {
+        item = 18249,
+        count = 1,
+        "Apre la biblioteca di Dire Maul. La lascia Pusillin, in Dire Maul East: basta che l'abbia uno del gruppo.",
+    }
+end

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Classe › Missioni di classe says where the book of Dire Maul is found**: the quests that begin from a book (the seal of every class, Quel'Serrar) have a first step, **Procurati il libro**, with who leaves it, the red books on the floor, the auction house and the three entrances on the map. It is done by itself when the book is in the bags or in the bank, or when the quest has begun.
+- **Cosa portare says where each thing comes from**, under its name and for every class: before it was only in the words that appear with the pointer on the picture. The same with the joystick and in the app for PC. Not tried in the game.
+
 ## 3.157.0
 
 - **Artigianato, the cancelled orders go away**: three days after it was cancelled an order leaves **Da fare**, **Richiesti da me** and **Tutti**, and their numbers, unless something is still to be given back. Nothing is deleted.

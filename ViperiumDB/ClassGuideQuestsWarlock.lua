@@ -742,14 +742,13 @@ addon.ClassGuideContent.addQuests(9, {
             rewards = {
                 { item = 18467, "{Monile|Trinket}: danno magico e cure, di più contro i demoni." },
             },
-            bring = {
-                { item = 18360, count = 1, "Libro raro di Dire Maul: si può vendere e comprare." },
-            },
+            bring = { addon.ClassGuideContent.libraryKey() },
             steps = {
+                addon.ClassGuideContent.book(18360),
                 {
                     7502,
                     "Harnessing Shadows",
-                    "Usa il libro per avere la missione. Portalo a Lorekeeper Mykos, nella biblioteca "
+                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Mykos, nella biblioteca "
                         .. "dell'Athenaeum, dentro Dire Maul.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",

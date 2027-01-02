@@ -105,7 +105,8 @@ end
 -- A drawing in shares of its sides (format in DungeonGuideDiagram.lua). `names`
 -- are the encounters by ID, with the number of their page.
 local function drawing(source, encounters, boss)
-    local result = { ground = source.ground or "stone", height = source.height or 190, shapes = {}, tokens = {} }
+    local result =
+        { ground = source.ground or "stone", height = source.height or 190, shapes = {}, tokens = {} }
     local picture = source.picture
     if picture then
         result.picture = { picture[1], picture[2], picture[3], picture[4], picture[5] }
@@ -362,7 +363,8 @@ local function talents(classID, layout)
     local known = {}
     for index, tree in ipairs(trees) do
         for _, talent in ipairs(tree) do
-            known[talent[1]] = { name = talent[2], most = talent[5], tree = L.classGuideTrees[classID][index] }
+            known[talent[1]] =
+                { name = talent[2], most = talent[5], tree = L.classGuideTrees[classID][index] }
         end
     end
     if layout.order then
@@ -665,7 +667,7 @@ local function questStep(classID, step)
         end
     end
     tell(L.classQuestFrom, #givers > 0 and table.concat(givers, L.classQuestOr) or nil)
-    tell(L.classQuestTo, where(addon.QuestPlaces.finish(Quests.ids(step)[1])))
+    tell(L.classQuestTo, not step.get and where(addon.QuestPlaces.finish(Quests.ids(step)[1])) or nil)
     tell(
         L.classQuestWho,
         step.dungeon and L.classQuestInside:format(Catalogue.names(step.dungeon)[1])
@@ -694,7 +696,8 @@ local function questStep(classID, step)
     end
     local needs = {}
     for _, entry in ipairs(step.items or {}) do
-        needs[#needs + 1] = entry[2] > 1 and L.classQuestCount:format(entry[2], item(entry[1])) or item(entry[1])
+        needs[#needs + 1] = entry[2] > 1 and L.classQuestCount:format(entry[2], item(entry[1]))
+            or item(entry[1])
     end
     for _, id in ipairs(step.spells or {}) do
         needs[#needs + 1] = spell(classID, id)
@@ -709,7 +712,12 @@ local function reward(classID, entry)
         or entry.spell and spell(classID, entry.spell)
         or entry.name
         or L.classQuestOther
-    return { name = name, text = entry[1], chip = entry.races and raceNames(entry.races) or nil, tone = "grey" }
+    return {
+        name = name,
+        text = entry[1],
+        chip = entry.races and raceNames(entry.races) or nil,
+        tone = "grey",
+    }
 end
 
 local function quests(classID)

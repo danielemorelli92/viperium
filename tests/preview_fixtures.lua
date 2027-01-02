@@ -7533,11 +7533,15 @@ function Fixtures.views(ui, client)
             local log, member = core.platform.api.C_QuestLog, core.roster.members[core.character]
             missionKept = {
                 race = member.raceID,
+                count = core.platform.api.C_Item.GetItemCount,
                 IsQuestFlaggedCompleted = log.IsQuestFlaggedCompleted,
                 IsOnQuest = log.IsOnQuest,
                 GetQuestObjectives = log.GetQuestObjectives,
                 GetTitleForQuestID = log.GetTitleForQuestID,
             }
+            core.platform.api.C_Item.GetItemCount = function()
+                return 0
+            end
             log.IsQuestFlaggedCompleted = function(id)
                 return taken[id] == true
             end
@@ -7562,8 +7566,9 @@ function Fixtures.views(ui, client)
         local case, clean = list[#list], list[#list].after
         case.after = function()
             local log = core.platform.api.C_QuestLog
+            core.platform.api.C_Item.GetItemCount = missionKept.count
             for key, value in pairs(missionKept) do
-                if key ~= "race" then
+                if key ~= "race" and key ~= "count" then
                     log[key] = value
                 end
             end
@@ -7598,7 +7603,10 @@ function Fixtures.views(ui, client)
     end
     far[1844] = "active"
     missions("missioni-classe-avanti", 1, 2, 22, 1844, far)
-    missions("missioni-classe-garona", 4, 2, 60, 7498, {})
+    missions("missioni-classe-garona", 4, 2, 60, 7498, { [7498] = "active" })
+    -- The book to get comes first, and what to bring says from where.
+    missions("missioni-classe-libro", 5, 5, 60, 7504, {})
+    missions("missioni-classe-materiali", 2, 5, 60, 97179, { [97179] = "active" }, 0)
     missions(
         "missioni-classe-dungeon",
         7,

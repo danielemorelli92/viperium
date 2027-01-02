@@ -120,32 +120,71 @@ local function beside(pad, stops, from, x, y)
     return near or pad.run.GamepadStops.next(stops, from, x, y)
 end
 
--- Everything of the page on screen that can be pressed is on the way of the cross.
+-- Everything of the page on screen that can be pressed is on the way of the
+-- cross. What a scrolled part hides comes in sight when it is chosen, as it does
+-- while playing, and the way goes on from there.
 local function reachesAll(pad, name)
     pad.game.client.settle()
     pad.page.read()
     local stops, seen = pad.page.found.stops, {}
     local _, first = pad.seen()
-    local queue = { first }
-    seen[first or 0] = true
+    local queue = { first and first.control }
+    seen[queue[1] or 0] = true
     while queue[1] do
-        local from = table.remove(queue)
-        for _, way in ipairs({ { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } }) do
+        local control, from = table.remove(queue), nil
+        for _, stop in ipairs(stops) do
+            from = stop.control == control and stop or from
+        end
+        if from and pad.run.GamepadStops.hidden(from) and pad.run.GamepadStops.reveal(from) then
+            pad.game.client.settle()
+            pad.page.read()
+            stops, from = pad.page.found.stops, nil
+            for _, stop in ipairs(stops) do
+                from = stop.control == control and stop or from
+            end
+        end
+        for _, way in ipairs(from and { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } } or {}) do
             local stop = not (way[1] ~= 0 and from.control.turn) and beside(pad, stops, from, way[1], way[2])
-            if stop and not seen[stop] then
-                seen[stop] = true
-                queue[#queue + 1] = stop
+            if stop and not seen[stop.control] then
+                seen[stop.control] = true
+                queue[#queue + 1] = stop.control
             end
         end
     end
     for _, stop in ipairs(stops) do
         assert(
-            seen[stop] or pad.run.GamepadStops.hidden(stop),
+            seen[stop.control] or pad.run.GamepadStops.hidden(stop),
             name .. ": out of reach " .. tostring(pad.page.caption(stop.control))
         )
     end
     return #stops
 end
+
+-- What the game itself does: up, again and again, from the step to do now.
+test("in a class quest opened further down, the cross goes up to what it gives", function()
+    local pad = start("classGuide")
+    pad.ui.classGuide:showQuests()
+    pad.wait(0.4)
+    local view, met = pad.ui.classGuide, {}
+    local function go(button, done)
+        for _ = 1, 12 do
+            local control, stop = pad.seen()
+            if done(control, stop) then
+                return
+            end
+            met[#met + 1] = button .. " " .. tostring(pad.page.caption(control) or control.itemLink)
+            pad.press(button)
+        end
+        error("the cross does not get there: " .. table.concat(met, ", "))
+    end
+    go("PADDRIGHT", function(_, stop)
+        return stop and stop.scroll == view.scroll
+    end)
+    view.scroll:SetVerticalScroll(60)
+    go("PADDUP", function(control)
+        return control.itemLink == "item:18466"
+    end)
+end)
 
 test("the cross reaches everything that can be pressed", function()
     local pad = start()

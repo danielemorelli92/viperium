@@ -310,17 +310,13 @@ addon.ClassGuideContent.addQuests(5, {
                 },
             },
             bring = {
-                { item = 18362, count = 1, "Dai boss e dai Dusty Tome di Dire Maul, oppure all'asta." },
-                {
-                    item = 18249,
-                    count = 1,
-                    "La lascia Pusillin nell'ala est di Dire Maul. Basta che l'abbia uno del gruppo.",
-                },
+                addon.ClassGuideContent.libraryKey(),
             },
             tips = {
                 "Senza la chiave aprono la porta anche un {ladro|Rogue} con 300 in Lockpicking o un ingegnere con le cariche.",
             },
             steps = {
+                addon.ClassGuideContent.book(18362),
                 {
                     7504,
                     "Holy Bologna: What the Light Won't Tell You",
@@ -335,7 +331,6 @@ addon.ClassGuideContent.addQuests(5, {
                     items = { { 18362, 1 } },
                     group = "dungeon",
                     dungeon = "direMaulWest",
-                    warn = "Ogni classe ha il suo libro: controlla il titolo prima di comprarlo.",
                 },
             },
         },
