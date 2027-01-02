@@ -422,8 +422,9 @@ function Parts.needsLine(needs)
 end
 
 --- The role question: three toggles over an even strip. choice:set(mask)
---- shows a mask; a click reports the new one.
-function Parts.roleChoice(parent, height, onChange)
+--- shows a mask; a click reports the new one. `large` draws them as the group
+--- finder of the game: the emblem over the name, with a box to tick.
+function Parts.roleChoice(parent, height, onChange, large)
     local strip = CreateFrame("Frame", nil, parent)
     strip:SetHeight(height)
     strip.roles = {}
@@ -447,6 +448,21 @@ function Parts.roleChoice(parent, height, onChange)
         control.mark = Theme.rectangle(control, colors.gold, "ARTWORK")
         Theme.sideMark(control.mark, control)
         control.mark:SetWidth(2)
+        if large then
+            control.icon:ClearAllPoints()
+            control.icon:SetSize(height - 32, height - 32)
+            control.icon:SetPoint("TOP", 0, -5)
+            local width = math.ceil(Theme.textWidth(control.label, 7)) + 1
+            local box = CreateFrame("Frame", nil, control)
+            box:SetSize(16, 16)
+            box:SetPoint("BOTTOM", -(width + 6) / 2, 6)
+            Theme.roundBox(box, colors.well, colors.frame, 16)
+            control.tick = Theme.icon(box, "check", 12, colors.goldTitle)
+            control.tick:SetPoint("CENTER")
+            control.label:ClearAllPoints()
+            control.label:SetPoint("LEFT", box, "RIGHT", 6, 0)
+            control.label:SetWidth(width)
+        end
         strip.roles[index] = control
     end
     local function arrange(_, width)
@@ -472,6 +488,9 @@ function Parts.roleChoice(parent, height, onChange)
             control.label:SetTextColor(unpack(selected and colors.selectedText or colors.muted))
             Parts.roleIcon(control.icon, role.name, selected and 1 or 0.55)
             control.mark:SetShown(selected)
+            if control.tick then
+                control.tick:SetShown(selected)
+            end
         end
     end
     return strip

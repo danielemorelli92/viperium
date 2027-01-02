@@ -322,10 +322,11 @@ end
 
 -- The dungeons of the level of the player, the closest first. The client gives
 -- the same list until the level changes.
-local function nearby(self)
+local function nearby(self, everything)
     local level = self:level()
-    if not self.near or self.near.level ~= level then
-        local rows = Reader.dungeons(self.platform, level)
+    everything = everything or false
+    if not self.near or self.near.level ~= level or self.near.everything ~= everything then
+        local rows = Reader.dungeons(self.platform, level, everything)
         if not rows then
             return {}
         end
@@ -336,7 +337,7 @@ local function nearby(self)
             local first, second = distance(a), distance(b)
             return first < second or first == second and a.id < b.id
         end)
-        self.near = { level = level, rows = rows }
+        self.near = { level = level, everything = everything, rows = rows }
     end
     return self.near.rows
 end
@@ -345,11 +346,11 @@ end
 --- answer, the last dungeon searched, then those with something for the player.
 --- Each is { id, key, row, own, activity, last }: with `key` somebody is already
 --- looking, else `activity` can be searched.
-function Groups:quickRows(at)
+function Groups:quickRows(at, everything)
     local rows, listed = {}, {}
     local function add(activity, entry, last)
         local id = activity and "dungeon/" .. activity.id or entry.key
-        if #rows < ROWS and not listed[id] then
+        if not listed[id] then
             listed[id] = true
             rows[#rows + 1] = {
                 id = id,
@@ -377,7 +378,7 @@ function Groups:quickRows(at)
             add(row.activity, self:openFor(row.activity.id, at))
         end
     end
-    for _, activity in ipairs(#rows < ROWS and nearby(self) or {}) do
+    for _, activity in ipairs(nearby(self, everything)) do
         add(activity, self:openFor(activity.id, at))
     end
     return rows
