@@ -29,6 +29,7 @@
  },
  "C_ChatInfo.SendChatMessage": {
   "files": [
+   "GuildDiary.lua",
    "LootGroup.lua",
    "OutsideChats.lua",
    "RecruitContacts.lua",
@@ -36,7 +37,7 @@
    "RehearsalRecruiting.lua",
    "WhisperWindow.lua"
   ],
-  "why": "Called by a click of the player: loot of a raid, answers and phrases of the recruiting, the line to a player with the gamepad interface. The rehearsals replace it with nothing."
+  "why": "Called by a click of the player: Complimenti for a milestone of the guild, loot of a raid, answers and phrases of the recruiting, the line to a player with the gamepad interface. The rehearsals replace it with nothing."
  },
  "C_LFGList.CreateListing": {
   "files": [
