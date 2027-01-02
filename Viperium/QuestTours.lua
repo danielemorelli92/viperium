@@ -28,6 +28,7 @@ function Tours:reset()
     self.dirty, self.sign, self.journal, self.source, self.kept = true, nil, nil, nil, nil
     self.led, self.late, self.version = nil, nil, (self.version or 0) + 1
     self.journey, self.passed = Journey.new(self.core), nil
+    self.pack = addon.QuestTourPack.new(self.core)
 end
 
 function Tours:record()
@@ -36,7 +37,7 @@ function Tours:record()
 end
 
 -- What is saved of the round under way: { zone, quests, out, late, under, done,
--- finished, reached, taken, skips, left }.
+-- finished, reached, taken, skips, left, choice, prepared }.
 function Tours:under()
     local record = self:record()
     local tour = record and record.questTour
@@ -449,9 +450,15 @@ function Tours.skippable(stop)
 end
 
 --- Puts the stop under way at the end of the round; the second time, or when
---- nothing else is left, its quests leave the round.
-function Tours:skip()
+--- nothing else is left, its quests leave the round. Before leaving for the zone it
+--- is the preparation that goes away, unless the stop was `listed` on the page.
+function Tours:skip(listed)
     local tour, round = self:under(), self.round
+    if tour and not listed and self:packing(tour) then
+        tour.prepared = true
+        touch(self)
+        return true
+    end
     local carried = tour and round and not round.stops[1] and self:carried(tour)
     if carried then
         tour.left = tour.left or {}
@@ -674,8 +681,32 @@ function Tours:lead(round, stop, following)
     }
 end
 
+--- What to prepare before the first journey to the zone, nil when there is nothing:
+--- who is there already is not sent back.
+function Tours:packing(tour)
+    local round = self.round
+    if tour.reached or tour.prepared or not round or not round.stops[1] then
+        return nil
+    elseif not self:approach(round) or Journey.airborne(self.core.platform) then
+        return nil
+    end
+    return self.pack:read(tour, round)
+end
+
+--- To buy an item or to have it in another way.
+function Tours:choose(item, way)
+    local tour = self:under()
+    if tour then
+        self.pack:choose(tour, item, way)
+        -- Who wants to buy asks for the arrow, also when another guide has it.
+        self.led = way ~= "buy" and self.led or nil
+        touch(self)
+    end
+end
+
 --- What the window shows: nil when it stays away, else { kind = "stop", stop,
---- following }, { kind = "travel", stop, zone, way } out of the zone of the stop,
+--- following }, { kind = "prepare", stop, pack, zone, way } before the first journey
+--- to the zone, { kind = "travel", stop, zone, way } out of the zone of the stop,
 --- { kind = "wait" } while it is not known yet what comes next,
 --- { kind = "leave", mission, index, count, following }, { kind = "next", row } or
 --- { kind = "over" }, with the round.
@@ -685,7 +716,17 @@ function Tours:state()
         return nil
     end
     local stop = round.stops[1]
-    if stop and not self:crowded(stop) then
+    local pack = self:packing(tour)
+    if pack then
+        return {
+            kind = "prepare",
+            round = round,
+            stop = stop,
+            pack = pack,
+            zone = round.zone,
+            way = self:approach(round),
+        }
+    elseif stop and not self:crowded(stop) then
         return self:lead(round, stop, round.stops[2])
     elseif not stop and self.late then
         return { kind = "wait", round = round }
@@ -743,7 +784,7 @@ function Tours:point(state)
     local pointer = addon.WorldMap.pointer
     if
         stop
-        and state.kind == "travel"
+        and (state.kind == "travel" or state.kind == "prepare")
         and self.led
         and pointer
         and pointer:enabled()
@@ -757,7 +798,10 @@ function Tours:point(state)
     end
     local map, x, y, label, detail =
         stop.zone or state.round.zone, stop.x, stop.y, stop.title, Tours.says(stop)
-    if state.kind == "travel" then
+    local place = state.pack and state.pack.place
+    if place then
+        map, x, y, label, detail = place.map, place.x, place.y, place.npc, place.place
+    elseif state.way then
         local leg = state.way.legs and state.way.legs[1]
         local name = addon.NameCatalog.zoneName(self.core.platform, map) or ""
         label, detail = addon.L.tours.reach:format(name), nil

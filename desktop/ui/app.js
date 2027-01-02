@@ -249,8 +249,8 @@ for (const card of $$("[data-feature]")) {
   });
 }
 function choose(option, value) {
-  const { server, lead, only_mine, trials, app_updates } = page.view.settings;
-  return act({ do: "options", server, lead, only_mine, trials, app_updates, [option]: value });
+  const { server, lead, only_mine, trials, app_updates, over_game } = page.view.settings;
+  return act({ do: "options", server, lead, only_mine, trials, app_updates, over_game, [option]: value });
 }
 $("#both input").addEventListener("change", async () => {
   if (await act({ do: "toggle", feature: "updates", on: true })) await choose("app_updates", true);

@@ -34,6 +34,39 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.155.0",
+        {
+            "rewardExperience",
+            "new",
+            "Nuova finestra di Guidami",
+            "Prima cosa fare e quanti ne mancano, con la figura del nemico o dell'oggetto. Istruzioni a passi per 285 missioni.",
+        },
+        {
+            "rewardExperience",
+            "new",
+            "Prima di partire",
+            "Dice cosa prendere in banca e cosa si può comprare all'asta, col prezzo.",
+        },
+        {
+            "dungeonLoot",
+            "new",
+            "Guidami alta, larga o bassa",
+            "La forma si sceglie dalla rotella, oppure trascinando l'angolo.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Mappa che si nasconde",
+            "Il tasto Mappa la chiude e la riapre. Nei boss si chiama Posizioni.",
+        },
+        {
+            "app",
+            "better",
+            "Avviso sopra il gioco",
+            "Con l'app per PC 0.3.17 è una riga sottile in alto. Si chiude con la X e si spegne dalle Opzioni dell'app.",
+        },
+    },
+    {
         version = "3.154.0",
         {
             "rewardExperience",

@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.154.0
+## Version: 3.155.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -306,6 +306,7 @@ OutsideModel.lua
 ActivityReader.lua
 QuestPlaces.lua
 QuestFacts.lua
+QuestDetails.lua
 QuestRoute.lua
 SpecialQuests.lua
 QuestZones.lua
@@ -366,6 +367,8 @@ Activities.lua
 QuestTourPlan.lua
 ActivitiesScan.lua
 QuestTourStops.lua
+QuestTourDeeds.lua
+QuestTourPack.lua
 Journey.lua
 QuestTours.lua
 SignalCopies.lua
@@ -731,6 +734,7 @@ RecruitHud.lua
 Pointer.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
+QuestTourSheet.lua
 QuestTourCard.lua
 DungeonShare.lua
 DungeonShareCard.lua
@@ -746,6 +750,7 @@ DungeonWalkHud.lua
 DungeonWalkHudCard.lua
 DungeonWalkHudMap.lua
 DungeonWalkHudPage.lua
+DungeonWalkHudLayout.lua
 RehearsalFinder.lua
 Rehearsal.lua
 RehearsalCases.lua

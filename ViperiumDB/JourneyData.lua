@@ -98,4 +98,22 @@ addon.JourneyData = {
             { place = "Zephras Isle", map = 2521, x = 57.7, y = 81 },
         },
     },
+    -- Who keeps the bank and who runs the auctions, where the Horde is served: one of
+    -- each place. Not the neutral auction houses (Booty Bay, Gadgetzan, Everlook): they
+    -- are another market, and the prices of Viperium are not theirs.
+    banks = {
+        { place = "Orgrimmar", npc = "Karus", map = 1454, x = 49.58, y = 69.12 },
+        { place = "Undercity", npc = "William Montague", map = 1458, x = 65.97, y = 44.75 },
+        { place = "Thunder Bluff", npc = "Torn", map = 1456, x = 47.63, y = 58.58 },
+        { place = "Booty Bay", npc = "Viznik Goldgrubber", map = 1434, x = 26.54, y = 76.57 },
+        { place = "Ratchet", npc = "Fuzruckle", map = 1413, x = 62.64, y = 37.42 },
+        { place = "Gadgetzan", npc = "Gimblethorn", map = 1446, x = 52.3, y = 28.91 },
+        { place = "Everlook", npc = "Izzy Coppergrab", map = 1452, x = 61.45, y = 36.98 },
+        { place = "Powderfuse Port", npc = "Brakkit", map = 2548, x = 76.75, y = 54.33 },
+    },
+    auctions = {
+        { place = "Orgrimmar", npc = "Auctioneer Thathung", map = 1454, x = 55.9, y = 62.71 },
+        { place = "Undercity", npc = "Auctioneer Tricket", map = 1458, x = 60.49, y = 41.75 },
+        { place = "Thunder Bluff", npc = "Auctioneer Stampi", map = 1456, x = 40.41, y = 51.77 },
+    },
 }

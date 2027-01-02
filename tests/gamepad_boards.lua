@@ -425,3 +425,141 @@ test("pressing A again and again on Abbandona keeps the quest", function()
     card.frame.abandon:Click("LeftButton")
     equal(gone, 1)
 end)
+
+test("the guide in a dungeon: its shapes, its map and the steps with the joystick alone", function()
+    local pad = start()
+    local walk, page = pad.ui.dungeonWalk, pad.run.GamepadPage
+    walk:arrive("sunkenTemple", "")
+    pad.game.client.settle()
+    local card, saved = walk.card, walk:saved()
+    pad.boards.take(pad.ui, { frame = card, keep = true })
+    pad.wait(0.4)
+    local function press(control)
+        assert(control:IsShown(), "it is not there to press")
+        page.click(control)
+        pad.game.client.settle()
+        assert(card:IsShown() and pad.wheel.mode == "page", "the joystick lost the window")
+        assert(page.current() and page.current():IsVisible(), "nothing is chosen")
+    end
+    press(card.tune)
+    press(card.shapeRow.shapes.wide)
+    assert(saved.width == 460 and saved.height == 200 and card.map.pane:IsShown())
+    press(card.shapeRow.shapes.low)
+    equal(saved.height, 190)
+    press(card.figure)
+    assert(card.map.pane:IsShown())
+    press(card.figure)
+    assert(not card.map.pane:IsShown())
+    press(card.figure)
+    press(card.tune)
+    press(card.done)
+    local function shoulder()
+        for _, board in ipairs(pad.boards.list(pad.ui)) do
+            if board.frame == card then
+                return board.pad().PADLSHOULDER
+            end
+        end
+    end
+    -- In a low window the way back has no button: the shoulder still does it.
+    local after = walk.plan.step
+    -- Not where the step is not shown: nothing would tell what it did.
+    for _, open in ipairs({ "listing", "collapsed" }) do
+        local holder = open == "listing" and walk or saved
+        holder[open] = true
+        walk:refresh()
+        equal(shoulder(), nil)
+        holder[open] = nil
+    end
+    walk:refresh()
+    assert(shoulder(), "no way back")
+    shoulder()[2]()
+    assert(walk.plan.step ~= after)
+    press(card.tune)
+    press(card.shapeRow.shapes.tall)
+    assert(saved.width == nil and saved.height == nil)
+    press(card.list:IsShown() and card.list or card.stepsSign)
+    assert(card.guide:IsShown() and card.shut:IsShown())
+    press(card.shut)
+    pad.press("PAD2")
+    assert(card:IsShown() and pad.wheel.mode == nil, "B leaves the window where it is")
+end)
+
+test("the window of a round takes the size it is given, and says what matters in a low one", function()
+    local pad = start()
+    local tours, card = pad.ui.core.tours, pad.ui.tourCard
+    local function mission(id, name)
+        return { id = id, name = name, xp = 3000, level = 41 }
+    end
+    local justice = mission(1690, "Wastewander Justice")
+    local stop = {
+        number = 1,
+        field = true,
+        x = 62,
+        y = 35,
+        title = "Wastewander Bandit",
+        lines = {},
+        tags = {},
+        tasks = { { kind = "work", quest = 1690, mission = justice } },
+    }
+    local round = {
+        zone = 1446,
+        name = "Tanaris",
+        total = 3,
+        done = 0,
+        stops = { stop },
+        meanwhile = {},
+        row = { missions = { justice }, refused = {} },
+    }
+    tours.tick = function()
+        return { kind = "stop", round = round, stop = stop }
+    end
+    card:tick()
+    pad.game.client.settle()
+    local width, height = card.frame:GetWidth(), card.frame:GetHeight()
+    equal(width, 348)
+    card:resize(5000, nil)
+    equal(card.frame:GetWidth(), 680)
+    card:resize(300, 20)
+    equal(card.frame:GetWidth(), 300)
+    equal(select(2, card:measures()), 120)
+    assert(card.frame:GetHeight() < height, "a low window leaves out what matters less")
+    -- It is there again at the next login, and a double click puts it back.
+    equal(card:saved().width, 300)
+    card:resize(nil)
+    equal(card.frame:GetWidth(), width)
+    equal(card.frame:GetHeight(), height)
+end)
+
+test("many things to prepare stay on the screen: the others come as the first are answered", function()
+    local pad = start()
+    local tours, card = pad.ui.core.tours, pad.ui.tourCard
+    local chapter = { id = 339, name = "Chapter I", xp = 3000, level = 41 }
+    local rows, chosen = {}, {}
+    for page = 1, 15 do
+        rows[page] =
+            { item = 2725 + page, name = "Page " .. page, state = "missing", have = 0, bank = 0, left = 1 }
+        rows[page].mission = chapter
+    end
+    local stop = { number = 1, x = 50, y = 50, title = "Barnil", lines = {}, tags = {}, tasks = {} }
+    local round = { zone = 1434, name = "Stranglethorn Vale", total = 3, done = 0, stops = { stop } }
+    tours.tick = function()
+        local pack = { rows = rows, sign = tostring(#rows) }
+        return { kind = "prepare", round = round, stop = stop, pack = pack }
+    end
+    tours.choose = function(_, item, way)
+        chosen[#chosen + 1] = item .. way
+        table.remove(rows, 1)
+    end
+    card:tick()
+    pad.game.client.settle()
+    assert(card.frame:GetHeight() <= 600, "as tall as the screen allows")
+    local first = card.sheet:answer()
+    -- The joystick begins on an answer, not on "Salta".
+    equal(card.frame.begin, first)
+    local shown = card.sheet.used.row
+    assert(shown >= 2 and shown < 15, "only those with room")
+    first:GetScript("OnClick")(first)
+    equal(chosen[1], "2726buy")
+    equal(card.sheet.used.row, shown)
+    equal(card.sheet.pools.row[1].title:GetText(), "Procurati Page 2")
+end)

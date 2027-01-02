@@ -9,7 +9,7 @@ Viperium è un'app gratuita per PC che installa e aggiorna l'addon Viperium per 
 - **Impostazioni**: la cartella del gioco e le funzioni attive.
 - **Calendario della gilda**: gli eventi che l'addon salva sul PC, con titolo, orario, descrizione, organizzatore e la tua adesione. Servono ai promemoria.
 - **Accesso con Discord**, solo se lo fai: il tuo nome nel server della gilda e il permesso di leggerlo, che Windows custodisce tra le credenziali. La tua password resta a Discord: l'app non la vede.
-- **Programmi aperti**: l'app controlla solo se World of Warcraft è aperto e, quando ha appena installato una nuova versione, se è la finestra in primo piano, per avvisarti lì. Non legge la memoria, lo schermo o il traffico del gioco.
+- **Programmi aperti**: l'app controlla solo se World of Warcraft è aperto e, quando ha appena installato una nuova versione, se è la finestra in primo piano, per avvisarti lì. Finché l'avviso è visibile guarda dov'è il mouse e se premi un suo tasto, per chiuderlo con la X: non salva nulla. Non legge la memoria, lo schermo o il traffico del gioco.
 
 ## Dati che escono dal tuo PC
 
@@ -56,7 +56,7 @@ Viperium is a free PC app that installs and updates the Viperium addon for World
 - **Settings**: the game folder and the features you turned on.
 - **Guild calendar**: the events the addon saves on the PC, with title, time, description, organizer and your own answer. Reminders use them.
 - **Access with Discord**, only if you give it: your name on the guild's server and the permission to read it, which Windows keeps among its credentials. Your password stays with Discord: the app never sees it.
-- **Open programs**: the app only checks whether World of Warcraft is running and, when it has just installed a new version, whether it is the window in front, to tell you there. It never reads the memory, screen or traffic of the game.
+- **Open programs**: the app only checks whether World of Warcraft is running and, when it has just installed a new version, whether it is the window in front, to tell you there. While the notice is shown it looks at where the mouse is and whether one of its buttons is pressed, to close it with the X: it saves nothing. It never reads the memory, screen or traffic of the game.
 
 ## Data that leaves your PC
 

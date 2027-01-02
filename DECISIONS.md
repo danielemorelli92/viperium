@@ -2719,3 +2719,31 @@ The owner asked to check the other wings of Dire Maul, then every other dungeon 
 - Owner: "ogni ricorrenza di Seguimi chiamiamola Guidami". The player never reads "Seguimi" again, in the older notes of Novità too.
 - Where the two stood together the name says what for: "Guidami nelle professioni" and "Guidami nei Dungeon" in Opzioni and beside the minimap. Each keeps its own switch and its own button.
 - The code, its comments and the older entries here and in CHANGELOG.md still say Seguimi for the guide of a dungeon (`DungeonWalk`). A test (`tests/search_words.lua`) keeps the word out of the texts; only the search knows it.
+
+## The size of the window of Guidami in a dungeon (owner, 2027-01-01)
+
+The owner found its least height too large, and asked for a window wider than tall, for content that adapts to a smaller one, and perhaps for a map to hide and open again.
+
+- The height chosen with the corner is a ceiling, never a minimum. Without one the window is as tall as its content, as before.
+- `Window.choose` takes the parts one by one in order of importance (`DungeonWalkHudLayout.lua`). The quests and the advice come before the map: almost half of the advices say what to do first or what not to do. Words never shrink and nothing goes in silence (the «!»).
+- What appears by itself stays within the ceiling; what a button opens (Mappa, Strategia, Tappe) may pass it, for that step only, and never changes the size chosen.
+- The map has one button, always among the others. A cross on it was tried and left out: it looked like the one of the window, and B of the joystick pressed it.
+- The map of the road and the drawing of a fight are remembered apart (`unmapped`, `unplaced`). Closing one that was there only because its button was pressed remembers nothing (`peeked`): in a larger window it is there again. A ready shape brings both back, since its words say where the map is.
+- The corner gives the height of the step alone: not that of the lines under the wheel, of the folded window or of a list. LB and RB of the joystick do nothing where the step is not shown.
+- The ready shapes are the only way to a size with a joystick, which cannot drag the corner.
+- The parts for any guide window are in `GuideWindow.lua` and speak of a figure, not of a map.
+
+## The window of Guidami for the quests (owner, 2027-01-01)
+
+The owner asked for what is needed to do the quest, short and clear, prettier, and resizable. Approved on pictures (two rounds: in the first one the name of a quest read as an order).
+
+- The first line is always an action with its number, then who or what, then «Missione: name» with the yellow sign. A name of a quest never stands alone.
+- The preparation looks at every quest of the round, not at the next one, and only before the first journey: once in the zone, skipped or answered, it does not come back. The choice between buying and farming is the player's, so there is no advice, only the price and its age.
+- What can be traded is what the data marks as goods or what has a price, unless the client says that it binds when picked up; until the client has loaded an item, it is not named. An item to be used that is missing is not named: only the quest gives it.
+- The arrow goes to the bank or, after **Lo compro**, to the auction house: until the player has chosen it stays on the way to the zone. Only the auction houses of the Horde: the neutral ones are another market, with other prices.
+- Two quests may ask for the same item, and the client counts those in the bags for both: what is missing is the sum.
+- The window never grows past 600 or 72% of the screen: the preparation shows as many things as fit (the pages of Stranglethorn are 15) and the others come as these are answered.
+- Cloth, metals and gems are in many chests and veins: no single one is named as the place to have them (`generate_quest_details.py`).
+- In a low window the parts go in this order: reward and what comes after, what is done meanwhile, the map, the steps, the other things to do here (a line with how many), the large figure, the quest and what follows. What not to take becomes a line with the count, never nothing.
+- The figure is `PlayerModel:SetCreature` over an icon: if the client refuses or has not loaded it, the icon stays.
+- Instructions are written by hand, at most three steps and one warning, and only where creature, item and count do not say enough.

@@ -124,17 +124,25 @@ local function noticePad(ui, card)
 end
 
 -- Seguimi: the step before and the one after beside the other buttons.
-local function walkPad(card)
+local function walkPad(walk)
     local pad = {}
-    for button, part in pairs({ PADLSHOULDER = card.back, PADRSHOULDER = card.skip }) do
-        if part and part:IsShown() and part:IsEnabled() then
-            pad[button] = {
-                button == "PADLSHOULDER" and words.before or words.after,
-                function()
-                    part:Click("LeftButton")
-                end,
-            }
-        end
+    -- Also in a low window, where their buttons are not shown; not on a folded one or a list.
+    local able = walk.sized and walk.able or {}
+    if able.back then
+        pad.PADLSHOULDER = {
+            words.before,
+            function()
+                walk:back()
+            end,
+        }
+    end
+    if able.skip then
+        pad.PADRSHOULDER = {
+            words.after,
+            function()
+                walk:skip()
+            end,
+        }
     end
     return pad
 end
@@ -196,7 +204,7 @@ local function addStanding(ui, add)
     add(walk and walk.card, {
         keep = true,
         pad = function()
-            return walkPad(walk.card)
+            return walkPad(walk)
         end,
     })
     add(ui.guidamiObjective)

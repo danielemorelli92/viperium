@@ -7,8 +7,8 @@ local Walk = addon.DungeonWalk
 -- and, at a boss, where everyone stands with the abilities to answer. The full
 -- words are in the guide. It presents DungeonWalk and never acts.
 -- Here what it knows, what happens while the group plays and what its buttons do:
--- DungeonWalkHudCard makes the window, DungeonWalkHudPage says what it shows now and
--- DungeonWalkHudMap draws the maps.
+-- DungeonWalkHudCard makes the window, DungeonWalkHudPage writes its parts,
+-- DungeonWalkHudMap draws the maps and DungeonWalkHudLayout says what it shows now.
 local Hud = {}
 Hud.__index = Hud
 addon.DungeonWalkHud = Hud

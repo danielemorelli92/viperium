@@ -1,15 +1,14 @@
 local _, addon = ...
--- What the window of Seguimi shows now: the way to the next boss with its map, the
--- strategy of a boss, the ways to choose from or the list of the steps, and the
--- buttons at the foot.
+-- The parts that the window of Guidami in a dungeon may show: the way to the next boss, the
+-- strategy of a boss, the ways to choose from and the list of the steps.
+-- DungeonWalkHudLayout puts them together.
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, texts = Theme.colors, L.dungeonWalk
 local Window = addon.GuideWindow
 local Walk, Guide, Diagram = addon.DungeonWalk, addon.DungeonGuide, addon.DungeonGuideDiagram
 local Hud = addon.DungeonWalkHud
-local PAD, FACE = Hud.pad, Hud.face
-local HEADER, ROW = Window.header, 28
-local ABILITIES = 4
+local PAD = Hud.pad
+local ROW = 28
 
 local function abilityRow(card, index)
     local row = card.abilities[index]
@@ -66,24 +65,44 @@ local function choiceRow(list, card, index)
     return row
 end
 
--- The phases of a boss, the one shown in evidence, with its name below. The
--- client does not say which one the fight is in: a click chooses it.
-function Hud:phaseButtons(phases, y)
-    local card, shown = self.card, {}
-    for index in ipairs(phases) do
-        local control = card.phases[index]
-        if not control then
-            control = Hud.button(card, texts.phase:format(index), texts.phaseTip, function()
-                self.phase = index
-                self:refresh()
-            end)
-            card.phases[index] = control
-        end
-        Window.styleTab(control, self.phase == index)
-        shown[index] = control
+-- The phase of the fight shown and what to look out for in it; nil without a guide.
+local function stage(self, boss)
+    local guide = Guide.boss(self.key, boss[1])
+    if guide and self.phaseOf ~= boss[1] then
+        self.phaseOf, self.phase = boss[1], 1
+    end
+    return guide, guide and guide.phases and guide.phases[self.phase]
+end
+
+-- The button of a phase, lit when it is the one shown. The client does not say which one the
+-- fight is in: a click chooses it.
+function Hud:phaseButton(index)
+    local card = self.card
+    local control = card.phases[index]
+    if not control then
+        control = Hud.button(card, "", texts.phaseTip, function()
+            self.phase = index
+            self:refresh()
+        end)
+        card.phases[index] = control
+    end
+    Window.styleTab(control, self.phase == index)
+    return control
+end
+
+-- The phases in a row, with the name of the one shown below.
+function Hud:phaseButtons(boss, y)
+    local guide, phase = stage(self, boss)
+    if not phase or #guide.phases < 2 then
+        return y
+    end
+    local shown = {}
+    for index in ipairs(guide.phases) do
+        shown[index] = self:phaseButton(index)
+        Theme.setText(shown[index].label, texts.phase:format(index))
     end
     y = self:placeButtons(y, shown) + 6
-    return y + self:write(card.phase, phases[self.phase].title, y) + 6
+    return y + self:write(self.card.phase, phase.title, y) + 6
 end
 
 -- What to look out for in a phase: its own abilities, then those of the whole
@@ -96,28 +115,48 @@ local function phaseAbilities(guide, phase)
     return list
 end
 
-function Hud:strategy(boss, y, drawn)
-    local card, guide = self.card, Guide.boss(self.key, boss[1])
+-- Where everyone stands; returns the height it takes.
+function Hud:sketch(boss, y)
+    local guide, phase = stage(self, boss)
     if not guide then
-        return y
+        return 0
     end
-    local abilities = guide.abilities
-    if drawn then
-        if self.phaseOf ~= boss[1] then
-            self.phaseOf, self.phase = boss[1], 1
-        end
-        local phase = guide.phases and guide.phases[self.phase]
-        if phase then
-            abilities = phaseAbilities(guide, phase)
-            y = #guide.phases > 1 and self:phaseButtons(guide.phases, y) or y
-        end
-        local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
-        -- Taller than on the page: the labels do not shrink with the drawing.
-        local least = math.max(230, 126 * 530 / self.inner)
-        drawing = setmetatable({ height = math.max(least, drawing.height or 0) }, { __index = drawing })
-        y = y + self:draw(drawing, y, self:group(boss[1]))
+    local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
+    -- Taller than on the page: the labels do not shrink with the drawing.
+    local least = math.max(230, 126 * 530 / self.inner)
+    drawing = setmetatable({ height = math.max(least, drawing.height or 0) }, { __index = drawing })
+    return self:draw(drawing, y, self:group(boss[1]))
+end
+
+-- The phases as small numbers on the right of the name, in a window with a height of its own.
+-- Returns the width they take.
+function Hud:phaseTabs(boss, y)
+    local guide, phase = stage(self, boss)
+    local count = phase and #guide.phases > 1 and #guide.phases or 0
+    for index = 1, count do
+        local control = self:phaseButton(index)
+        Theme.setText(control.label, tostring(index))
+        control:SetSize(20, 18)
+        control:ClearAllPoints()
+        control:SetPoint("TOPRIGHT", self.card, "TOPLEFT", self.left + self.inner - (count - index) * 23, -y)
+        control:Show()
     end
-    for index = 1, math.min(ABILITIES, #abilities) do
+    return count * 23
+end
+
+--- What to answer to a boss: the abilities, of the phase shown where `phased`.
+function Hud:abilitiesOf(boss, phased)
+    local guide, phase = stage(self, boss)
+    return guide and (phased and phase and phaseAbilities(guide, phase) or guide.abilities) or {}, phase
+end
+
+-- The first `most` of them in rows, in two columns where there is room.
+function Hud:abilityRows(abilities, y, most)
+    local card = self.card
+    local tall, columns = self.tight and 22 or ROW, self.tight and self.inner >= 420 and 2 or 1
+    local width = (self.inner - (columns - 1) * 14) / columns
+    most = math.min(most, #abilities)
+    for index = 1, most do
         local ability, row = abilities[index], abilityRow(card, index)
         local name, icon = Guide.spell(self.core.platform, ability)
         row.title, row.advice = Widgets.display(name), ability.advice
@@ -130,13 +169,18 @@ function Hud:strategy(boss, y, drawn)
         end
         Theme.setChip(row.chip, Guide.actions[ability.action], L.dungeonGuideActions[ability.action])
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -y)
-        row:SetWidth(self.inner)
-        Theme.fitText(row.name, row.title, "meta", self.inner - 34 - (row.chip:GetWidth() or 0))
+        row:SetPoint(
+            "TOPLEFT",
+            self.left + (index - 1) % columns * (width + 14),
+            -(y + math.floor((index - 1) / columns) * tall)
+        )
+        row:SetSize(width, tall)
+        local edge = self.tight and 24 or 28
+        row.name:SetPoint("LEFT", edge, 0)
+        Theme.fitText(row.name, row.title, "meta", width - edge - 6 - (row.chip:GetWidth() or 0))
         row:Show()
-        y = y + ROW
     end
-    return y + 4
+    return y + math.ceil(most / columns) * tall
 end
 
 -- The ways to choose from: what each one does and why it suits the player.
@@ -162,7 +206,7 @@ function Hud:choice(plan, y)
         end
         local height = 30 + math.max(14, math.ceil(row.about:GetStringHeight() or 0))
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetPoint("TOPLEFT", self.left, -y)
         row:SetSize(self.inner, height)
         y = y + height + 4
     end
@@ -205,7 +249,7 @@ function Hud:stepList(plan, y)
             self:update()
         end
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetPoint("TOPLEFT", self.left, -y)
         row:SetSize(self.inner, 22)
         y = y + 23
     end
@@ -217,11 +261,12 @@ function Hud:stepList(plan, y)
     if Walk.data(self.key).routes then
         shown[#shown + 1] = card.change
     end
+    shown[#shown + 1] = card.guide
     return self:placeActions(y, shown, card.shut) + PAD
 end
 
--- What the step gives to the quests of the player, and one advice.
-function Hud:notes(plan, y)
+-- What the step gives to the quests of the player.
+function Hud:questLines(plan, y)
     local card = self.card
     for index, caption in ipairs(Walk.quests(plan.step, self.active)) do
         local line = card.quests[index]
@@ -232,16 +277,33 @@ function Hud:notes(plan, y)
         end
         y = y + self:write(line, texts.questLine:format(caption), y) + 4
     end
-    local tip = plan.step.tips and plan.step.tips[plan.room] or plan.step.tip
-    if tip then
-        y = y + self:write(card.tip, tip, y) + 4
-    end
-    -- What the window cannot see by itself is said, or it looks stuck.
+    return y
+end
+
+--- The advice of the step for the room of the group.
+function Hud.advice(plan)
+    return plan.step.tips and plan.step.tips[plan.room] or plan.step.tip
+end
+
+function Hud:adviceLine(plan, y)
+    local tip = Hud.advice(plan)
+    return tip and y + self:write(self.card.tip, tip, y) + 4 or y
+end
+
+-- What the window cannot see by itself is said, or it looks stuck: "hand", "voice" or "loot".
+function Hud.endingOf(plan)
+    local tip = Hud.advice(plan)
     local ending = not plan.page and Walk.ending(plan.step)
-    if ending and not (tip and tip:find(texts.done, 1, true)) then
-        y = y + self:write(card.ending, texts.endings[ending], y) + 4
+    return ending and not (tip and tip:find(texts.done, 1, true)) and ending or nil
+end
+
+function Hud:endingLine(plan, y)
+    local ending = Hud.endingOf(plan)
+    if not ending then
+        return y
     end
-    return y + 4
+    local words = self.tight and ending == "hand" and texts.endingShort or texts.endings[ending]
+    return y + self:write(self.card.ending, words, y) + 4
 end
 
 -- The detours open now: a click goes there.
@@ -261,12 +323,12 @@ function Hud:detours(plan, y)
             self:update()
         end
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetPoint("TOPLEFT", self.left, -y)
         local height = 8 + math.max(14, math.ceil(row.name:GetStringHeight() or 0))
         row:SetSize(self.inner, height)
         y = y + height + 2
     end
-    return y + 6
+    return #plan.asides > 0 and y + 6 or y
 end
 
 function Hud:overTitle()
@@ -280,7 +342,8 @@ end
 function Hud:dress(plan, collapsed)
     local card = self.card
     local width, percent = self:measures()
-    self.width, self.inner = width, width - 2 * PAD
+    self.width = width
+    self:column(PAD, width - 2 * PAD)
     card:SetWidth(width)
     Window.setBadge(card, width >= 300)
     Window.setOpacity(card, 1 - percent / 100)
@@ -345,7 +408,7 @@ function Hud:folded(plan, subject, top)
     card.kind:Hide()
     card.room:Hide()
     card.title:Hide()
-    self:settle(y)
+    return y
 end
 
 -- What there is to do, in a word with its colour, and the room of the group.
@@ -368,7 +431,7 @@ function Hud:heading(plan, subject, y)
     -- Where the client names no room it may give the name of the dungeon.
     local named = self.room ~= addon.DungeonCatalogue.name(self.core.platform, self.key)
     card.room:ClearAllPoints()
-    card.room:SetPoint("TOPRIGHT", -PAD, -y)
+    card.room:SetPoint("TOPRIGHT", card, "TOPLEFT", self.left + self.inner, -y)
     card.room:SetWidth(self.inner - kindWidth - 6)
     Theme.fitText(card.room, named and self.room or "", "meta", self.inner - kindWidth - 6)
     card.room:Show()
@@ -387,113 +450,4 @@ function Hud:wayText(plan, subject)
         way = step.way[data.levels[self.floor].room or 1] or step.way[1]
     end
     return way
-end
-
--- The boss with its face before its strategy, else the title of the step, and the
--- way.
-function Hud:title(plan, subject, y)
-    local card, face = self.card, subject.strategy and subject.group
-    if face then
-        card.face:Show()
-        card.face:ClearAllPoints()
-        card.face:SetPoint("TOPLEFT", PAD, -y)
-        addon.BossPortrait.set(card.face, self.core.platform, face)
-        card.face.badge:Hide()
-    end
-    local title = not plan.step and self:overTitle() or face and Widgets.display(face.name) or plan.step.title
-    self:writeTitle(title, y + (face and 11 or 0), face and PAD + FACE + 8 or PAD)
-    y = y + (face and FACE + 8 or 22)
-    local way = self:wayText(plan, subject)
-    return way and y + self:write(card.way, way, y) + 6 or y
-end
-
-function Hud:refresh()
-    if not self.run then
-        return
-    end
-    local card = self.card or self:build()
-    self.own = self:readOwn()
-    local plan = Walk.plan(self.run, self.room, self.active)
-    local collapsed = self:saved().collapsed == true
-    self.plan = plan
-    if not self.fight then
-        self:wayBack(plan)
-    end
-    self:hideParts()
-    self:dress(plan, collapsed)
-    local subject = self:subject(plan)
-    local top = self:tuning(HEADER + 1 + Window.progress)
-    if collapsed then
-        return self:folded(plan, subject, top)
-    end
-    local y, tone = self:heading(plan, subject, top + 9)
-    if subject.choosing or subject.listing then
-        local route = Walk.route(self.run)
-        local title = subject.choosing and texts.chooseTitle or route and route.name or texts.stepsTitle
-        self:writeTitle(title, y)
-        Window.placeStep(card, top, y + 25, tone)
-        y = y + 33
-        return self:settle(subject.choosing and self:choice(plan, self:overview(y)) or self:stepList(plan, y))
-    end
-    y = self:title(plan, subject, y)
-    Window.placeStep(card, top, y + 3, tone)
-    y = y + 11
-    if subject.strategy then
-        y = self:strategy(subject.boss, y, true)
-    elseif plan.step then
-        y = y + self:drawMap(plan, y)
-        y = plan.page and self:pageButtons(plan, y) or self:floorButtons(plan, y)
-        y = (not plan.page or plan.last) and self:notes(plan, y) or y
-        y = plan.below and self:strategy(subject.boss, y) or y
-    end
-    if subject.fight then
-        return self:settle(y + 4)
-    end
-    if #plan.asides > 0 then
-        y = self:detours(plan, y)
-    end
-    self:settle(self:actions(plan, y, subject) + PAD)
-end
-
--- One row: what to press when the step is over, in gold, how to face the boss,
--- and the rest as signs.
-function Hud:actions(plan, y, subject)
-    local card, shown, ahead = self.card, {}, subject.ahead
-    if not plan.step then
-        shown[1] = card.again
-        if Walk.route(self.run) then
-            shown[2] = card.change
-        end
-        shown[#shown + 1] = card.list
-        return self:placeActions(y, shown, card.again)
-    end
-    if plan.page then
-        Theme.setText(card.forward.label, plan.last and texts.there or texts.forward)
-        shown[1] = card.forward
-        if ahead then
-            Theme.setText(card.peek.label, subject.strategy and texts.toMap or texts.peek)
-            shown[2] = card.peek
-        end
-        shown[#shown + 1] = card.list
-        return self:placeActions(y, shown, card.forward)
-    end
-    shown[1] = card.done
-    if ahead then
-        Theme.setText(card.peek.label, subject.strategy and texts.toMap or texts.peek)
-        shown[2] = card.peek
-    end
-    -- Three words and the signs do not fit in a narrow window: two rows.
-    if ahead and self.width < 300 then
-        y = self:placeActions(y, shown, card.done) + 6
-        shown = {}
-    end
-    shown[#shown + 1] = card.list
-    if plan.optional then
-        shown[#shown + 1] = card.skip
-    end
-    if next(self.run.done) or next(self.run.skipped) then
-        table.insert(shown, 1, card.back)
-    end
-    shown[#shown + 1] = card.guide
-    return self:placeActions(y, shown, card.done)
 end

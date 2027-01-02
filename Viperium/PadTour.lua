@@ -78,7 +78,7 @@ function Tour.new(view, parent, heading)
     self.why:SetPoint("BOTTOMLEFT", 0, 4)
     self.pass = Parts.hidden(frame, function()
         self.selected = nil
-        core.tours:skip()
+        core.tours:skip(true)
         self.view:refresh(true)
     end)
     self.halt = Parts.hidden(frame, function()

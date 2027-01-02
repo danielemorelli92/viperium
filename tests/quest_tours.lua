@@ -477,6 +477,209 @@ test("out of the zone the round says how to get there, and goes on once there", 
     equal(game.settle(), nil)
 end)
 
+test("the details of a quest say whom to kill, who leaves what and what to use", function()
+    local Details = addon.QuestDetails
+    local bounty = Details.read(1707)
+    equal(bounty.parts[1].name, "Wastewander Water Pouch")
+    equal(bounty.parts[1].from.name, "Wastewander Shadow Mage")
+    equal(bounty.parts[1].goods, true)
+    equal(bounty.parts[1].leaves[5618], true)
+    equal(Details.read(1690).parts[2].from.level, "40-41")
+    equal(#Details.read(3786).uses, 3)
+    equal(#Details.read(3786).steps, 3)
+    equal(#Details.read(4491).warnings, 1)
+    equal(#Details.read(999999999).parts, 0)
+    -- Each objective of the client goes to what the data asks for.
+    local thief = { type = "monster", text = "Wastewander Thief slain", have = 1, need = 10 }
+    local bandit = { type = "monster", text = "Wastewander Bandit slain", have = 2, need = 10 }
+    equal(Details.asked(1690, { bandit, thief })[2].objective, thief)
+end)
+
+test("what there is to do at a stop is an action, a name and its quest", function()
+    local Deeds = addon.QuestTourDeeds
+    local platform = addon.Platform.new({
+        C_QuestLog = {
+            GetQuestObjectives = function(id)
+                return id == 1690
+                        and {
+                            {
+                                type = "monster",
+                                text = "Wastewander Bandit slain",
+                                numFulfilled = 3,
+                                numRequired = 10,
+                            },
+                            { type = "monster", text = "Wastewander Thief slain", finished = true },
+                        }
+                    or {
+                        {
+                            type = "item",
+                            text = "Wastewander Water Pouch",
+                            numFulfilled = 0,
+                            numRequired = 5,
+                        },
+                    }
+            end,
+        },
+    })
+    local justice = { id = 1690, name = "Wastewander Justice" }
+    local bounty = { id = 1707, name = "Water Pouch Bounty" }
+    local round = { row = { missions = { justice, bounty } }, meanwhile = {} }
+    local stop = { tasks = { { kind = "work", quest = 1690, index = 1, mission = justice } } }
+    local deeds = Deeds.at(platform, round, stop)
+    equal(#deeds.now, 1)
+    equal(Deeds.verb(deeds.now[1]), "Uccidine altri 7")
+    equal(deeds.now[1].name, "Wastewander Bandit")
+    equal(deeds.now[1].mission, justice)
+    -- The bandits leave what the other quest asks for.
+    equal(Deeds.line(deeds.same[1]), "Raccogli 5 Wastewander Water Pouch")
+    equal(deeds.same[1].mission, bounty)
+    -- Without details there is the name that the round knows.
+    local unknown = { id = 999999999, name = "Something" }
+    local seed = { kind = "work", quest = 999999999, target = "Seed", asks = "item", mission = unknown }
+    equal(Deeds.at(platform, round, { tasks = { seed } }).now[1].act, "collect")
+end)
+
+test("before leaving for a zone the round says what to take from the bank and what can be bought", function()
+    local game = crater({
+        {
+            id = 3786,
+            title = "Morrowgrain Research",
+            objectives = { { type = "item", text = "Morrowgrain: 0/10", numFulfilled = 0, numRequired = 10 } },
+        },
+        {
+            id = 9052,
+            title = "Bloodpetal Poison",
+            objectives = {
+                { type = "item", text = "Gorishi Sting: 0/8", numFulfilled = 0, numRequired = 8 },
+                { type = "item", text = "Bloodcap: 8/8", numFulfilled = 8, numRequired = 8, finished = true },
+            },
+        },
+    })
+    travels(game)
+    game.only({ 3786, 9052 })
+    game.zone, game.x, game.y = 1456, 0.5, 0.5
+    local bags, bank = { [11020] = 1 }, { [11022] = 20 }
+    game.api.GetItemCount = function(item, all)
+        return (bags[item] or 0) + (all and bank[item] or 0)
+    end
+    game.core.prices = {
+        auction = function(_, item)
+            return item == 22435 and { price = 1250, age = 0 } or nil
+        end,
+    }
+    local pins, lead = {}, addon.WorldMap.lead
+    addon.WorldMap.lead = function(_, map, _, _, label)
+        pins[#pins + 1] = { map, label }
+    end
+    local ok, problem = pcall(function()
+        local tours = game.core.tours
+        game.settle()
+        tours:start(1449)
+        local state = game.settle()
+        equal(state.kind, "prepare")
+        local function listed()
+            local rows = {}
+            for index, row in ipairs(state.pack.rows) do
+                rows[index] = row.item .. row.state
+            end
+            return table.concat(rows, " ")
+        end
+        equal(listed(), "11022bank 22435missing 11020have")
+        equal(state.pack.rows[2].price, 1250)
+        equal(state.pack.rows[2].left, 8)
+        equal(pins[#pins][1], 1456)
+        equal(pins[#pins][2], state.pack.place.npc)
+        -- Taken from the bank: what can be bought is left, and the player chooses.
+        bags[11022], bank[11022] = 20, 0
+        state = game.settle()
+        equal(listed(), "22435missing 11020have 11022have")
+        -- Until they have, the arrow stays on the way to the zone.
+        equal(state.pack.place, nil)
+        equal(pins[#pins][2], "Tal")
+        tours:choose(22435, "buy")
+        state = game.settle()
+        equal(state.pack.rows[1].state, "buy")
+        equal(pins[#pins][2], "Auctioneer Stampi")
+        tours:choose(22435, "own")
+        state = game.settle()
+        equal(state.kind, "travel")
+        -- Once in the zone nothing sends back.
+        tours:choose(22435, "buy")
+        game.zone = 1449
+        equal(game.settle().kind, "stop")
+        game.zone = 1456
+        equal(game.settle().kind, "travel")
+        -- Another time it can be skipped.
+        tours:stop()
+        tours:start(1449)
+        state = game.settle()
+        equal(state.kind, "prepare")
+        -- "Salta" on the page is for the stop shown there, not for what to prepare.
+        local first = state.round.stops[1].title
+        equal(tours:skip(true), true)
+        state = game.settle()
+        equal(state.kind, "prepare")
+        assert(state.round.stops[1].title ~= first)
+        equal(tours:skip(), true)
+        equal(game.settle().kind, "travel")
+    end)
+    addon.WorldMap.lead = lead
+    assert(ok, problem)
+end)
+
+test("the preparation counts an item for all the quests that ask for it, and waits for the client", function()
+    local function asks(text, have, need)
+        return { type = "item", text = text, numFulfilled = have, numRequired = need }
+    end
+    local game = crater({
+        { id = 3761, title = "Un'Goro Soil", objectives = { asks("Un'Goro Soil: 5/20", 5, 20) } },
+        {
+            id = 4496,
+            title = "Bungle in the Jungle",
+            objectives = { asks("Gorishi Scent Gland: 0/1", 0, 1), asks("Un'Goro Soil: 5/20", 5, 20) },
+        },
+        {
+            id = 9052,
+            title = "Bloodpetal Poison",
+            objectives = { asks("Gorishi Sting: 0/8", 0, 8), asks("Bloodcap: 0/8", 0, 8) },
+        },
+    })
+    travels(game)
+    game.only({ 3761, 4496, 9052 })
+    game.zone, game.x, game.y = 1456, 0.5, 0.5
+    local bags, loaded = { [11018] = 5 }, {}
+    game.api.GetItemCount = function(item)
+        return bags[item] or 0
+    end
+    -- What binds when it is picked up is not bought; until it is loaded it is not named.
+    game.api.GetItemInfo = function(item)
+        if loaded[item] then
+            return "Item " .. item, nil, 1, 1, 1, "", "", 20, "", 1, 0, 7, 0, loaded[item]
+        end
+    end
+    local lead = addon.WorldMap.lead
+    addon.WorldMap.lead = function() end
+    local ok, problem = pcall(function()
+        game.settle()
+        game.core.tours:start(1449)
+        equal(game.settle().kind, "travel")
+        loaded[11018], loaded[22435] = 0, 1
+        local pack = game.settle().pack
+        -- The client counts the same five for both, and only one can have them.
+        equal(#pack.rows, 1)
+        equal(pack.rows[1].item, 11018)
+        equal(pack.rows[1].left, 35)
+        bags[11018] = 40
+        equal(game.settle().kind, "travel")
+    end)
+    addon.WorldMap.lead = lead
+    assert(ok, problem)
+    -- The prices are those of the faction: no neutral auction house.
+    for _, place in ipairs(addon.JourneyData.auctions) do
+        assert(place.map ~= 1434 and place.map ~= 1446 and place.map ~= 1452, place.place)
+    end
+end)
+
 test("on the way to the zone another guide keeps the arrow it took", function()
     local game = hunting()
     local tours, map, leads = game.core.tours, addon.WorldMap, {}

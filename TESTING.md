@@ -1752,6 +1752,16 @@ Automated tests: `tests/dungeon_walk_data.lua`, `tests/map_art.lua`. **NOT RUN**
 3. Upper Blackrock Spire: do the seven rooms of the runes and the Rookery lie on the right floor?
 4. Wailing Caverns, the tunnel to Pythas and Skum: does the map show it?
 
+## The size of the window of Guidami in a dungeon (2027-01-01)
+
+One new file: close and open the game again. Automated tests: `tests/dungeon_walk_sizes.lua`, `tests/gamepad_boards.lua`. **NOT RUN** on Forever.
+
+1. In a dungeon drag the corner up, then to the right: do the parts follow the hand, without jumps? The same with the lines of the wheel open. Does a double click bring the first size back?
+2. The wheel in the header, **Larga** and **Bassa**: are the words whole, in the letters of the game? In **Bassa** is the whole way read at a glance?
+3. **Mappa** in **Bassa**: the window grows, and after **Fatto** it is low again. Pressed twice and then **Larga**: the map is there. In the hall of Sunken Temple, a window of about 400 x 220 shows the map without an error.
+4. A fight in **Bassa** and in **Larga**: are the abilities enough? **Posizioni** pressed before the fight holds during it.
+5. /reload: the size, the map put away and the place are the same.
+
 ## The nearest anvil, forge or fire (owner, 2027-01-01)
 
 Two new files: close and open the game again. Automated tests: `tests/guidami.lua`. **NOT RUN** on Forever. In game:
@@ -1772,11 +1782,12 @@ Automated tests: `tests/profession_pairs.lua`, `tests/guidami.lua` and the sweep
 
 ## A new version told over the game (owner, 2027-01-01)
 
-Needs the app 0.3.16. Automated: `cargo test -p viperium-desktop-core` and `desktop/tests/banner.ps1` on Windows, with a full-screen window that stands for the game. **NOT RUN** with Forever:
+Needs the app 0.3.16; the owner saw the notice in the game on 2027-01-01 (3.152.0). Automated: `cargo test -p viperium-desktop-core` and `desktop/tests/banner.ps1` on Windows, with a full-screen window that stands for the game. The rest is **NOT RUN** with Forever:
 
-1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 12 seconds with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
+1. With the game open and in front, wait for the app to install a new version: at the top of the game a notice for 8 seconds (12 before 0.3.17) with the version, and `/reload` or close and reopen. The character keeps moving and the clicks reach the game.
 2. The same in full screen and in a window.
 3. With the game behind another window: the Windows notification at once, the notice when the game comes back in front.
+4. From the app 0.3.17: a click on the X closes it, the next key still moves the character, and a click on the rest of the notice reaches the game. Turning the view from elsewhere and ending over the X does not close it.
 
 ## The roster of the raids (2027-01-01)
 
@@ -1819,6 +1830,18 @@ Automated tests: `tests/map_art.lua`, `tests/dungeon_walk_data.lua`. **NOT RUN**
 4. Leave the zone halfway: the window says how to go back. Press **Portami qui** of a dungeon: the arrow stays on the dungeon from zone to zone. Come back: the stop is the one of before.
 5. Finish a round with a quest to hand in elsewhere: the last stop is there. **Salta** ends the round.
 6. At Thunder Bluff, does the arrow take the lift into account? Write what it does.
+
+## The window of Guidami for the quests (2027-01-01)
+
+`tests/quest_tours.lua` (details, things to do, preparation), `tests/gamepad_boards.lua` (size), the rehearsal of the round and the previews `giro-*` cover it. **NOT RUN** on Forever. Close and open the game after the update.
+
+1. At a stop where something is to be killed: is there the figure of the creature, turned to you and whole? If only an icon is there, write for which creature.
+2. Kill one: the count, the bar and the words («Uccidine altri 6») follow within a second or two.
+3. Far from a bank, with something of a quest in it: start a round in another zone. «Passa dalla banca» names it and the arrow leads to a banker. Take it: the row goes away.
+4. With a tradeable item of a quest that you do not have: its price and its age, or the line that it can be looked for at the auction. Until you choose, the arrow stays on the way to the zone; **Lo compro** moves it to the auctioneer of a city of the Horde, **Me lo procuro** goes on to the zone. Reach the zone: none of this comes back. With the pages of Stranglethorn: three or four at a time, and the window stays on the screen.
+5. Drag the corner: wide, narrow, low. Nothing goes out of the frame, and the top left corner stays still. `/reload`: the same size. A double click puts it back.
+6. Close it to the header during a hunt: what to do and the count are still there.
+7. A quest with steps (Morrowgrain Research): are they right? Write the wrong ones with the name of the quest.
 
 ## The sounds of the addon (owner, 2027-01-01)
 
