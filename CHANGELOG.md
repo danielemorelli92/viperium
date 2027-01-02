@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.160.0
+
 - **Lower Blackrock Spire, the way is clearer.** The first step now starts where you come in, west of the great hall, and says to turn right halfway through it: before, the entrance was marked at that turn. Each stretch lies on its own floor, where the floors stand one over the other. Spiders, Urok and Zigris had the same fault. Upper Blackrock Spire starts from the same entrance, turning left.
 - **Guidami in the dungeons**: small arrows flow along the way in place of the dots, and stairs that are not on the way are left out. In a narrow window a long word such as «Strategia» is no longer cut on its button. Not tried in the game.
 - **Every piece that comes from a quest says how to have it, step by step**: who gives each quest and who takes it back, the Dungeon or the zone, and what to do there. Before, a step said only «Completa» and the name. What is to be done is there also for the quest to take now.

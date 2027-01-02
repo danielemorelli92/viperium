@@ -34,6 +34,39 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.160.0",
+        {
+            "upgrades",
+            "better",
+            "Pezzi da missione",
+            "Dicono da chi prenderla, dove si fa e cosa fare. Se chi la dà non mostra il punto esclamativo, è scritto.",
+        },
+        {
+            "rewardExperience",
+            "fixed",
+            "Parla con",
+            "Guidami non dice più Uccidi quando c'è solo da parlare con qualcuno.",
+        },
+        {
+            "dungeonLoot",
+            "fixed",
+            "Blackrock Spire",
+            "In Lower e Upper la strada parte dall'entrata vera.",
+        },
+        {
+            "dungeonLoot",
+            "better",
+            "Strada di Guidami",
+            "Piccole freccette scorrono lungo il percorso.",
+        },
+        {
+            "rewardExperience",
+            "new",
+            "Fai spazio",
+            "Mostra quanti posti del diario sono occupati e quali missioni conviene lasciare. Chiede sempre conferma.",
+        },
+    },
+    {
         version = "3.159.0",
         {
             "addon",
