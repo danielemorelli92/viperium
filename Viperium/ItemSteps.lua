@@ -331,9 +331,14 @@ function builders.dungeon(core, id, source, list, needed)
     groupSteps(core, list, source.dungeon, needed)
     local chance = addon.ItemSources.dungeonChance(id, source)
     local times = chance and math.max(1, math.floor(10000 / chance + 0.5))
+    -- Besides the bosses: a chest, or the enemies between one boss and the next.
+    local from = source.key:match("^dungeon:%w+:(%l+):")
     add(
         list,
-        L.itemStepDefeat:format(display(addon.GameNames.source(source))),
+        from == "zone" and L.itemStepTrash
+            or (from == "container" and L.itemStepOpen or L.itemStepDefeat):format(
+                display(addon.GameNames.source(source))
+            ),
         times and (times > 1 and L.itemStepChance:format(times) or L.itemStepAlways) or L.itemStepRetry,
         false
     )

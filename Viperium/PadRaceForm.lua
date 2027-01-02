@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Widgets, Model = addon.L, addon.Widgets, addon.CompetitionModel
 local View, Pad, Look, Catalog = addon.PadRaces, addon.PadForm, addon.ScaglieUI, addon.NameCatalog
+local Mouse = addon.CompetitionView
 local Theme, Words, Parts = addon.Theme, addon.CalendarWords, addon.PadParts
 local display, words = Widgets.display, L.padRaces
 
@@ -354,6 +355,29 @@ local function formSummary(self, form)
             form.locked and { words.locked, words.lockedAbout } or nil,
         },
     }
+end
+
+local written = { "title", "description", "prize" }
+
+function View:openForm(template, editing)
+    self:need("form")
+    local fields = {}
+    for _, name in ipairs(written) do
+        fields[name] = self.formFields[name]
+    end
+    local kept = Pad.unsent(self, fields, template == nil)
+    Mouse.openForm(self, template, editing)
+    if next(kept) and self.screen == "form" then
+        Pad.bringBack(fields, kept)
+        self:refresh()
+    end
+end
+
+function View:publish()
+    Mouse.publish(self)
+    if self.screen ~= "form" then
+        Pad.sent(self)
+    end
 end
 
 function View:refreshForm()

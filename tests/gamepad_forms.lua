@@ -215,6 +215,111 @@ test("an announcement is written with the joystick and then corrected", function
     equal(pad.ui.page, "announcements")
 end)
 
+test("a new form left with B finds its words again, until it is sent", function()
+    local pad = start("calendar")
+    local view = pad.ui.calendarPad
+    view:openForm()
+    local fields = view.form.fields
+    fields.description:SetText("Portate le pozioni")
+    view:openBoard()
+    view:openForm(nil, nil)
+    equal(fields.description:GetText(), "Portate le pozioni")
+    -- What is being changed has its own words, and does not take them away.
+    local record = select(2, next(pad.game.core.calendar:data()))
+    view:openForm(record)
+    assert(fields.description:GetText() ~= "Portate le pozioni")
+    view:openForm()
+    equal(fields.description:GetText(), "Portate le pozioni")
+    fields.description:SetText("")
+    view:openBoard()
+    view:openForm()
+    equal(fields.description:GetText(), "", "what was deleted stays deleted")
+    fields.description:SetText("Portate le pozioni")
+    -- The name of an event without a place, but not over the dungeon of a button.
+    local free
+    for _, kind in ipairs(view.form.kinds) do
+        free = not addon.CalendarPlan.hasPlace(kind) and kind or free
+    end
+    view.form:chooseKind(assert(free))
+    fields.title:SetText("Festa")
+    view:openBoard()
+    view:openForm()
+    equal(view.form.kindChoice, free)
+    equal(fields.title:GetText(), "Festa")
+    view:openBoard()
+    view:plan("stratholme")
+    assert(fields.title:GetText():find("Stratholme"), fields.title:GetText())
+    view.form:save()
+    assert(view.screen ~= "form", view.message)
+    view:openForm()
+    equal(fields.description:GetText(), "")
+
+    view = pad.ui.announcementsPad
+    if not view then
+        pad.ui:openTab("announcements")
+        view = pad.ui.announcementsPad
+    end
+    pad.game.core.policy.displayCan = function()
+        return true
+    end
+    view:compose()
+    view.text:SetText("Stasera Onyxia")
+    view:close()
+    view:compose()
+    equal(view.text:GetText(), "Stasera Onyxia")
+end)
+
+test("a race and an order left with B find their words again", function()
+    local pad = start("competitions")
+    local view = pad.ui.competitionsPad
+    view.service.canCreate = function()
+        return true
+    end
+    view:openForm()
+    view.kind = addon.CompetitionModel.battleground
+    view.formFields.title:SetText("Stoffe")
+    view:show("board")
+    view:openForm()
+    equal(view.screen, "form")
+    equal(view.formFields.title:GetText(), "Stoffe")
+    view.kind = addon.CompetitionModel.battleground
+    view:publish()
+    assert(view.screen ~= "form", view.message)
+    view:openForm()
+    equal(view.formFields.title:GetText(), "")
+
+    pad = start("crafting")
+    view = pad.ui.craftingPad
+    local function recipe(item)
+        return {
+            recipe = item,
+            item = item,
+            name = "Robe",
+            words = "robe",
+            profession = 197,
+            professionName = "Tailoring",
+            makers = {},
+            output = { item = item, minimum = 1, maximum = 1, materials = {} },
+        }
+    end
+    view:openForm(recipe(2580))
+    view.inputs.notes:SetText("Entro domenica")
+    view:openForm(recipe(2580))
+    equal(view.inputs.notes:GetText(), "Entro domenica")
+    view:openForm(recipe(2581))
+    equal(view.inputs.notes:GetText(), "", "of another piece")
+end)
+
+test("an event planned for a day opens the form on that day", function()
+    local pad = start("calendar")
+    local view = pad.ui.calendarPad
+    local Date = addon.CalendarDate
+    local day = Date.midnight(Date.toRome(pad.game.core.platform:serverTime())) + 5 * Date.day
+    view:plan("onyxiasLair", nil, day)
+    equal(view.screen, "form")
+    equal(view.form.start.civilDay, day)
+end)
+
 test("the rules of the loot are kept one by one, and the choice stays on the row", function()
     local pad = start("calendar")
     local view = pad.ui.calendarPad
