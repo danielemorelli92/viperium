@@ -1584,6 +1584,57 @@ test("Raid di gilda with the joystick: a roster made, the evenings and who is in
     equal(view.list.shown.key, "hyjalSummit")
     view:choose(id)
     equal(view.list.shown.key, id)
+    -- With two rosters of its raid a date belongs to neither until somebody says it: it has
+    -- a row of its own, and X opens the event.
+    pad.game.tick(1)
+    local other = service:create({
+        content = service:get(id).content,
+        name = "Altri draghi",
+        seats = { T = 2, H = 2, D = 6 },
+        leads = {},
+    })
+    local at = core.platform:serverTime()
+    local event = {
+        id = ("d"):rep(16),
+        owner = me,
+        actor = me,
+        kind = "raid",
+        title = "The Barrow Deeps",
+        location = "The Barrow Deeps",
+        description = "",
+        created = at - 90000,
+        changed = at - 90000,
+        revision = 1,
+        start = at + 4 * 86400,
+        cutoff = at + 4 * 86400,
+        duration = 180,
+        capacity = 10,
+        minimum = 0,
+        maximum = 0,
+        tanks = 2,
+        healers = 2,
+        damage = 6,
+        cancelled = false,
+    }
+    local key = addon.CalendarEvent.key(me, event.id)
+    core.calendar:data(true)[key] = { current = event, responses = {}, decisions = {} }
+    view:choose("barrowDeeps")
+    equal(view.list.shown.key, "barrowDeeps")
+    equal(view.list.shown.text ~= addon.L.goalsNoDate, true)
+    -- The lists of a roster that somebody closes meanwhile are those of the first one.
+    view.wanted = other
+    list("roster")
+    equal(view.shown.roster.id, other)
+    service:change(other, { state = "x" })
+    list("roster")
+    equal(view.shown.roster.id, id)
+    equal(view.shown.date.key, key, "the only roster of its raid has the date")
+    service:change(id, { state = "x" })
+    view:choose(nil)
+    equal(view.list.entries[1].key, "new")
+    view:choose("barrowDeeps")
+    view.list.shown.primary[2]()
+    equal(ui.page, "calendar")
 end)
 
 test("the campaigns that are over with the joystick: A opens one, B comes back to it", function()

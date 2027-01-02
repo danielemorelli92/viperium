@@ -22,6 +22,8 @@ Roster.measured = 10
 -- Rosters open together, and days a closed one is remembered, so that who was away
 -- does not bring it back.
 Roster.most, Roster.remembered = 8, 120
+-- Days for which the officers repeat who left a roster.
+Roster.recalled = 30
 -- Days in which a roster is still news.
 local news = 14
 
@@ -146,6 +148,17 @@ function Roster.length(roster)
     return roster.content == "dungeon" and 4 or 6
 end
 
+-- When a member last asked to come into a roster and when it last left it, and the role it
+-- asked with. Its own word says so; the officers repeat it for who is not in the game now
+-- and for who plays from another computer. Of each the last moment holds.
+local function moments(self, roster, guid)
+    local word, heard = stored(self, "words")[guid], roster.asks[guid]
+    local own = word and word.rosters[roster.id]
+    return math.max(own and own.asked or 0, heard and heard.at or 0),
+        math.max(own and own.left or 0, roster.gone[guid] or 0),
+        heard and heard.role
+end
+
 --- How a member stands in a roster, then the role an officer gave:
 ---   in     let in, and not left since
 ---   asked  asks to come in
@@ -154,19 +167,12 @@ end
 --- Only who leaves cancels what an officer decided: who asks before hearing that it was
 --- let in stays in.
 function Roster:standing(roster, guid)
-    local word = stored(self, "words")[guid]
-    local own = word and word.rosters[roster.id]
-    local left, asked = own and own.left or 0, own and own.asked or 0
-    local heard = roster.asks[guid]
-    if heard and not (word and word.changed >= heard.at) then
-        -- An officer heard it from who is not in the game now.
-        asked = math.max(asked, heard.at)
-    end
+    local asked, left, role = moments(self, roster, guid)
     local decision = roster.decisions[guid]
     if decision and decision.inside and decision.at > left then
         return "in", decision.role
     elseif asked > left then
-        return decision and not decision.inside and "later" or "asked", heard and heard.role
+        return decision and not decision.inside and "later" or "asked", role
     end
     return "out"
 end
@@ -174,7 +180,7 @@ end
 -- Every guid a roster has to do with.
 local function concerned(self, roster)
     local seen = {}
-    for _, list in ipairs({ roster.decisions, roster.asks }) do
+    for _, list in ipairs({ roster.decisions, roster.asks, roster.gone }) do
         for guid in pairs(list) do
             seen[guid] = true
         end
@@ -336,11 +342,12 @@ function Roster:dates(at)
     return rows
 end
 
---- What else a member does, for RosterWeek.evening: taken(guid, day, start, length)
---- gives { name } of the event where that member has a seat at those hours, and
---- { state = "lock", til } when the raid is already begun with others. Who only waits
---- for a seat is free. Then the days on which the player has one.
-function Roster:taken(roster, dates, at)
+-- Who has a seat at the `dates`, by guid, and the days on which the player has one. Read
+-- once for the same dates: a page asks it for each roster.
+local function seated(self, dates, at)
+    if dates.seats then
+        return dates.seats, dates.mine
+    end
     local core, seats, mine = self.core, {}, {}
     for _, date in ipairs(dates) do
         local event = date.event
@@ -359,6 +366,17 @@ function Roster:taken(roster, dates, at)
             end
         end
     end
+    dates.seats, dates.mine = seats, mine
+    return seats, mine
+end
+
+--- What else a member does, for RosterWeek.evening: taken(guid, day, start, length)
+--- gives { name } of the event where that member has a seat at those hours, and
+--- { state = "lock", til } when the raid is already begun with others. Who only waits
+--- for a seat is free. Then the days on which the player has one.
+function Roster:taken(roster, dates, at)
+    local core = self.core
+    local seats, mine = seated(self, dates, at)
     local raid = roster and roster.content ~= "dungeon" and roster.content
     return function(guid, day, start, length)
         local from = Week.moment(day, start, at)
@@ -412,7 +430,27 @@ local function spoken(self, word, at)
     touch(self, "own")
 end
 
--- The record of the player, made the first time there is something to say.
+-- A member says something of a few rosters at a time: those closed for long go first.
+local function rowOf(self, word, id)
+    if not word.rosters[id] then
+        local ids = {}
+        for other in pairs(word.rosters) do
+            ids[#ids + 1] = other
+        end
+        table.sort(ids, function(a, b)
+            local first, second = self:get(a) and 1 or 0, self:get(b) and 1 or 0
+            return first < second or first == second and a < b
+        end)
+        if #ids >= Codec.mostRosters then
+            word.rosters[ids[1]] = nil
+        end
+        word.rosters[id] = { left = 0, asked = 0 }
+    end
+    return word.rosters[id]
+end
+
+-- The record of the player, made the first time there is something to say. What was said
+-- from another computer the officers repeat: this one says it again with the rest.
 local function ownWord(self)
     local data, me = self:data(true), self.core.character
     local word = data.words[me]
@@ -420,6 +458,13 @@ local function ownWord(self)
         word = self:week(me)
         word.changed, word.week, word.roles, word.rosters = 0, 0, self:ownRoles(), {}
         data.words[me] = word
+    end
+    for id, roster in pairs(data.rosters) do
+        local asked, left = moments(self, roster, me)
+        if roster.state ~= "x" and math.max(asked, left) > 0 then
+            local row = rowOf(self, word, id)
+            row.asked, row.left = asked, left
+        end
     end
     return word
 end
@@ -464,25 +509,6 @@ function Roster:hours(from, till, day)
     return sayWeek(self, function(word)
         return Week.hours(word, from, till, day)
     end)
-end
-
--- A member says something of a few rosters at a time: those closed for long go first.
-local function rowOf(self, word, id)
-    if not word.rosters[id] then
-        local ids = {}
-        for other in pairs(word.rosters) do
-            ids[#ids + 1] = other
-        end
-        table.sort(ids, function(a, b)
-            local first, second = self:get(a) and 1 or 0, self:get(b) and 1 or 0
-            return first < second or first == second and a < b
-        end)
-        if #ids >= Codec.mostRosters then
-            word.rosters[ids[1]] = nil
-        end
-        word.rosters[id] = { left = 0, asked = 0 }
-    end
-    return word.rosters[id]
 end
 
 --- The player asks to come into a roster. It never lets anybody in.
@@ -538,10 +564,10 @@ function Roster:decide(id, rows, inside)
     local done = false
     for _, row in ipairs(rows) do
         if self.core.roster.members[row.guid] then
-            local word, previous = stored(self, "words")[row.guid], roster.decisions[row.guid]
-            local own = word and word.rosters[id]
+            local _, left = moments(self, roster, row.guid)
+            local previous = roster.decisions[row.guid]
             roster.decisions[row.guid] = {
-                at = math.max(at, own and own.left + 1 or 1, previous and previous.at + 1 or 1),
+                at = math.max(at, left + 1, previous and previous.at + 1 or 1),
                 inside = inside and true or false,
                 role = inside and row.role or nil,
             }
@@ -612,6 +638,7 @@ function Roster:create(draft, source)
         state = "o",
         decisions = decisions,
         asks = {},
+        gone = {},
     }
     touch(self, id)
     return id
@@ -652,29 +679,27 @@ end
 
 -- The guild --------------------------------------------------------------------------------------
 
--- A roster as this client knows it, without what no longer holds.
+-- A roster as this client knows it, without what no longer holds. Who left is named for a
+-- while: an officer who was away then still has it among those let in.
 local function told(self, roster)
     local words, row = stored(self, "words"), {}
+    local since = math.max(0, (self.core.platform:serverTime() or 0) - Roster.recalled * 86400)
     for key, value in pairs(roster) do
         row[key] = value
     end
-    row.kind, row.decisions, row.asks = roster.content, {}, {}
-    for guid, decision in pairs(roster.decisions) do
-        local own = words[guid] and words[guid].rosters[roster.id]
-        if not decision.inside or not own or decision.at > own.left then
+    row.kind, row.decisions, row.asks, row.gone = roster.content, {}, {}, {}
+    for guid in pairs(concerned(self, roster)) do
+        local standing, decision = self:standing(roster, guid), roster.decisions[guid]
+        local asked, left, role = moments(self, roster, guid)
+        if standing == "in" or decision and not decision.inside then
             row.decisions[guid] = decision
         end
-    end
-    for guid in pairs(concerned(self, roster)) do
-        local standing = self:standing(roster, guid)
         if standing == "asked" or standing == "later" then
-            local word, heard = words[guid], roster.asks[guid]
-            local own = word and word.rosters[roster.id]
-            local role = word and word.roles:sub(1, 1) or ""
-            row.asks[guid] = {
-                at = math.max(own and own.asked or 0, heard and heard.at or 0),
-                role = role ~= "" and role or heard and heard.role or nil,
-            }
+            local first = words[guid] and words[guid].roles:sub(1, 1) or ""
+            row.asks[guid] = { at = asked, role = first ~= "" and first or role }
+        end
+        if standing ~= "in" and left > since then
+            row.gone[guid] = left
         end
     end
     return row
@@ -768,6 +793,14 @@ local function acceptWord(self, row, actor)
     if previous and previous.changed >= row.changed then
         return false
     end
+    -- From another computer of that player it may come without what was asked or left from
+    -- the first one: of each roster the last moments hold, whichever of the two said them.
+    for id, own in pairs(previous and previous.rosters or {}) do
+        if row.rosters[id] or self:get(id) then
+            local same = rowOf(self, row, id)
+            same.left, same.asked = math.max(same.left, own.left), math.max(same.asked, own.asked)
+        end
+    end
     -- When the week was last said stays on the computer of who said it: the same moment
     -- on two characters would tell that they are of one person.
     row.kind, row.week = nil, 0
@@ -827,7 +860,7 @@ local function acceptRoster(self, row, actor)
         if row.state ~= "x" and #self:list() >= 2 * Roster.most then
             return false
         end
-        roster = { id = row.id, changed = 0, decisions = {}, asks = {} }
+        roster = { id = row.id, changed = 0, decisions = {}, asks = {}, gone = {} }
         data.rosters[row.id] = roster
     end
     local function definition(of)
@@ -859,6 +892,13 @@ local function acceptRoster(self, row, actor)
         local guid = names[short]
         if guid and ask.at > (roster.asks[guid] and roster.asks[guid].at or 0) then
             roster.asks[guid] = ask
+            changed = true
+        end
+    end
+    for short, left in pairs(row.gone) do
+        local guid = names[short]
+        if guid and left > (roster.gone[guid] or 0) then
+            roster.gone[guid] = left
             changed = true
         end
     end
@@ -937,9 +977,10 @@ function Roster:prune()
     end
     for id, roster in pairs(data.rosters) do
         local fine = sound(function(row)
-            for _, part in ipairs({ "decisions", "asks" }) do
+            for _, part in ipairs({ "decisions", "asks", "gone" }) do
                 for guid, entry in pairs(row[part]) do
-                    if not members[guid] or type(entry.at) ~= "number" then
+                    local moment = type(entry) == "table" and entry.at or entry
+                    if not members[guid] or type(moment) ~= "number" then
                         row[part][guid] = nil
                     end
                 end
@@ -998,7 +1039,7 @@ function Roster:checkOwn(at)
     elseif own then
         local roles = self:ownRoles()
         if roles ~= "" and roles ~= own.roles then
-            spoken(self, own, at)
+            spoken(self, ownWord(self), at)
         end
     end
 end

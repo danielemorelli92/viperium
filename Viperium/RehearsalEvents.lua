@@ -330,6 +330,7 @@ local function fillRoster(stage, at, content, inside, back)
         state = "o",
         decisions = {},
         asks = {},
+        gone = {},
     }
     data.rosters[id] = roster
     for index = 1, 12 do

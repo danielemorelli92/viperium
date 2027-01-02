@@ -215,19 +215,28 @@ end
 --- `length` is how long it lasts in half hours; `taken(guid, day, start, length)` says
 --- what else a member does then. Who cannot be there all the time does not count.
 --- { day, start, total, usual, counts, lacks, states, worth }: the start is the one
---- that fills most seats, the earliest when they are equal.
-function Week.evening(people, seats, day, length, taken)
+--- that fills most seats, the earliest when they are equal. With `now` only one still to
+--- come: nil when the evening has none left.
+function Week.evening(people, seats, day, length, taken, now)
     local starts, seen = {}, {}
+    local function add(start)
+        seen[start] = true
+        if not now or Week.moment(day, start, now) > now then
+            starts[#starts + 1] = start
+        end
+    end
     for _, row in ipairs(people) do
         local state, from = Week.read(row.week, day)
         if row.ready and (state == "can" or state == "usual") and not seen[from] then
-            seen[from] = true
-            starts[#starts + 1] = from
+            add(from)
         end
+    end
+    if not next(seen) then
+        add(Week.from)
     end
     table.sort(starts)
     local best
-    for _, start in ipairs(starts[1] and starts or { Week.from }) do
+    for _, start in ipairs(starts) do
         local evening = { day = day, start = start, total = 0, usual = 0, lacks = {}, states = {} }
         local here, filled = {}, 0
         for _, row in ipairs(people) do
@@ -253,13 +262,13 @@ end
 
 --- The seven evenings from `today`, by day, and the best ones, at most three: where
 --- most seats are taken, then where more people are, then the nearest. None when
---- nobody can.
-function Week.evenings(people, seats, today, length, taken)
+--- nobody can; with `now` the one of today is there until it can begin.
+function Week.evenings(people, seats, today, length, taken, now)
     local byDay, best = {}, {}
     for day = today, today + Week.days - 1 do
-        local evening = Week.evening(people, seats, day, length, taken)
+        local evening = Week.evening(people, seats, day, length, taken, now)
         byDay[day] = evening
-        if evening.total > 0 then
+        if evening and evening.total > 0 then
             best[#best + 1] = evening
         end
     end

@@ -56,6 +56,7 @@ local function roster(core, content, inside, asking)
         state = "o",
         decisions = {},
         asks = {},
+        gone = {},
     }
     for guid, role in pairs(inside or {}) do
         data.rosters[id].decisions[guid] = { at = at - 3600, inside = true, role = role }
@@ -270,6 +271,37 @@ local function plan(core, responses, name)
         { current = event, responses = responses, decisions = {} }
     return event
 end
+
+page("the roster page: a date without a roster is there, and opens its event", function(core, view, ui)
+    local first, second = roster(core, "barrowDeeps"), roster(core, "barrowDeeps")
+    local key = addon.CalendarEvent.key(core.character, plan(core, {}).id)
+    local function row()
+        for index = 1, view.goalCount do
+            if view.goals[index].entry.name == "The Barrow Deeps" then
+                return view.goals[index]
+            end
+        end
+    end
+    view:refresh()
+    equal(view.shown.date, nil)
+    equal(row().entry.count ~= L.goalsNoDate, true)
+    stage.press(row())
+    equal(ui.page .. " " .. ui.calendar.screen, "calendar detail")
+    equal(ui.calendar.key, key)
+    ui:navigate("goals")
+    -- Once it has its roster, it is on that one alone.
+    core.raidRoster:link(key, second)
+    view:refresh()
+    equal(row(), nil)
+    -- The roster on the page is closed by another officer: the first one takes its place,
+    -- not the raid of the calendar that has none.
+    view:choose(second)
+    equal(view.shown.date.key, key)
+    core.raidRoster:data().rosters[second].state = "x"
+    view:refresh()
+    equal(view.shown.roster.id, first)
+    equal(row().entry.count ~= L.goalsNoDate, true)
+end)
 
 page("the roster page: a raid shows each answer, also from outside the roster", function(core, view)
     local members, me = others(core), core.character

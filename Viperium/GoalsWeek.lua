@@ -97,7 +97,7 @@ function Strip:buildHours()
     end
     self.from = stepper(text.hoursFrom, function(from, till, delta)
         from = from + delta
-        -- The evening stays as long as it was where there is room.
+        -- The end stays where it is, as long as it comes after.
         return from, math.max(from + 1, till)
     end)
     self.till = stepper(text.hoursTill, function(from, till, delta)

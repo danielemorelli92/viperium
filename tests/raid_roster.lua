@@ -115,6 +115,20 @@ test("rosters: the best evenings are at most three, and none when nobody can", f
     equal(#select(2, Week.evenings(people, seats, today, 6)), 0)
 end)
 
+test("rosters: an evening that could only have begun already is not proposed", function()
+    local people = { person("a", "T"), person("b", "H", 44, 50) }
+    local nine, ten = Week.moment(today, 42, now), Week.moment(today, 44, now)
+    equal(Week.evening(people, seats, today, 6, nil, nine - 1).start, 42)
+    -- At nine who is free from ten still can.
+    equal(Week.evening(people, seats, today, 6, nil, nine).start, 44)
+    equal(Week.evening(people, seats, today, 6, nil, ten), nil)
+    equal(Week.evening({}, seats, today, 6, nil, nine), nil)
+    local byDay, best = Week.evenings(people, seats, today, 6, nil, ten)
+    equal(byDay[today], nil)
+    equal(#best, 3)
+    equal(best[1].day, today + 1)
+end)
+
 test("rosters: a record says only what the rules allow", function()
     local id = Codec.id(now - 100, "Player-1-0000000a")
     equal(Codec.born(id), now - 100)
@@ -148,7 +162,7 @@ test("rosters: a record says only what the rules allow", function()
         good:format(now, "", "nothing:0:0"),
         good:format(now, "", ""):gsub("|T|", "|TT|"),
         good:format(now, "", ""):gsub("|48|42", "|128|42"),
-        good:format(now, "", "") .. "|x",
+        good:format(now, "", id .. ":0:0z!"),
         "X|1",
         "",
         "S|100|200|8|T",
@@ -167,11 +181,20 @@ test("rosters: a record says only what the rules allow", function()
         end
         return roster:format(unpack(all))
     end
-    read = Codec.unpack(with({ [8] = "0000000AT5,0000000B-5,0000000Cd5,0000000D?6" }), now)
+    read = Codec.unpack(with({ [8] = "0000000AT5,0000000B-5,0000000Cd5,0000000D?6,0000000Ex7" }), now)
+    equal(read.gone["0000000E"], now - 93)
     equal(read.decisions["0000000A"].role, "T")
     equal(read.decisions["0000000B"].inside, false)
     equal(read.asks["0000000C"].role, "D")
     equal(read.asks["0000000D"].at, now - 94)
+    -- What a version to come adds at the end of a message or of a row hides nothing.
+    read = Codec.unpack(good:format(now, "", id .. ":0:5:later") .. "|more|1", now)
+    equal(read.rosters[id].asked, 5)
+    read = Codec.unpack(with({ [8] = "0000000AT5:later,0000000B-5" }) .. "|more|1", now)
+    equal(read.decisions["0000000A"].role, "T")
+    equal(read.decisions["0000000B"].inside, false)
+    read = Codec.unpack("L|Player-1-0000000a:1=" .. id .. "@5:later|more", now)
+    equal(read.rows[1].id .. read.rows[1].at, id .. 5)
     -- A name cannot draw a link or a texture.
     equal(Codec.unpack(with({ [7] = "%7CHitem" }), now).name, "Hitem")
     for _, values in ipairs({
@@ -208,6 +231,7 @@ test("rosters: the forty of a raid fit in one message, and who is in comes first
         leads = { "Player-1-0000000a", "Player-1-0000000b", "Player-1-0000000c" },
         decisions = {},
         asks = {},
+        gone = {},
     }
     for index = 1, 200 do
         roster.decisions[("Player-1-%08X"):format(index)] =
@@ -319,6 +343,72 @@ test("rosters: the officers repeat all, also who asked and is away, and a closed
     world:step(150)
     equal(back.raidRoster:get(id), nil)
     equal(late.raidRoster:get(id), nil)
+end)
+
+test("rosters: who plays from another computer takes back nothing of what was said", function()
+    local world, cores, players = guild({ "Alfa", "Beta", "Gamma" }, 2)
+    local id, me = cores[1].raidRoster:create(draft()), players[3].guid
+    world:step(20)
+    local function everywhere(wanted, what)
+        for _, player in ipairs(players) do
+            equal(standing(player.core, id, me), wanted, what .. ", for " .. player.name)
+        end
+    end
+    -- An evening said there, before or after the officers have repeated what was asked.
+    local function evening(wait)
+        world:connect(players[3])
+        world:step(wait)
+        local service = players[3].core.raidRoster
+        equal(service:toggle(Week.today(players[3].core.platform:serverTime()) + 1), true)
+        world:step(150)
+    end
+    cores[3].raidRoster:propose(id)
+    world:step(20)
+    evening(10)
+    everywhere("asked", "said at once")
+    evening(150)
+    everywhere("asked", "said later")
+    -- Let in, then gone: an evening does not bring it back, and to ask again is to ask.
+    equal(players[1].core.raidRoster:decide(id, { { guid = me, role = "D" } }, true), true)
+    world:step(20)
+    everywhere("in", "let in")
+    players[3].core.raidRoster:leave(id)
+    world:step(20)
+    evening(150)
+    everywhere("out", "gone")
+    equal(players[3].core.raidRoster:propose(id), true)
+    world:step(20)
+    everywhere("asked", "asked again")
+end)
+
+test("rosters: who left has left also for the officer who was away", function()
+    local world, cores, players = guild({ "Alfa", "Beta", "Gamma" }, 2)
+    local service, me = cores[1].raidRoster, players[3].guid
+    local id = service:create(draft())
+    service:decide(id, { { guid = me, role = "D" } }, true)
+    world:step(20)
+    equal(standing(cores[2], id, me), "in")
+    local saved = cores[2].db
+    world:logout(players[2])
+    cores[3].raidRoster:leave(id)
+    world:step(20)
+    -- Who left is not there to say it again.
+    world:logout(players[3])
+    world:connect(players[2], saved)
+    world:setPresence(players[2], 1)
+    world:step(150)
+    equal(standing(players[2].core, id, me), "out")
+    -- The officers repeat it for a month.
+    local function named()
+        local at = cores[1].platform:serverTime()
+        return Codec.unpack(service:bodies()[id], at).gone[Codec.short(me)] ~= nil
+    end
+    equal(named(), true)
+    local roster, month = service:get(id), 31 * 86400
+    local own = service:data().words[me].rosters[id]
+    own.left, roster.decisions[me].at = own.left - month, roster.decisions[me].at - month
+    equal(service:standing(roster, me), "out")
+    equal(named(), false)
 end)
 
 test("rosters: nobody decides for the officers, and no word is said for another", function()

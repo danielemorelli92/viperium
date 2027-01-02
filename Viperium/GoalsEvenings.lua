@@ -114,7 +114,8 @@ function Block:draw(shown)
     for index, chip in ipairs(self.chips) do
         local day = shown.today + index - 1
         chip.day = day
-        chip:SetShown(some and not listed[day])
+        -- Late in the evening today is no choice any more.
+        chip:SetShown(some and not listed[day] and shown.byDay[day] ~= nil)
         Theme.setText(chip, Page.shortDay(day, shown.today))
         Theme.selectFilterChip(chip, self.evening ~= nil and self.evening.day == day)
     end

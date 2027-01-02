@@ -212,6 +212,7 @@ function Form:refresh()
     Theme.setText(self.title, self.roster and text.changeTitle or text.new)
     Theme.setText(self.save, self.roster and words.save or words.create)
     self.save:SetWidth(width(self.save.label) + 40)
+    Theme.setText(self.contentRow.about, self.roster and "" or words.contentAbout)
     for index, key in ipairs(Roster.contents) do
         -- A roster does one thing: to do another one makes another roster.
         self.content.buttons[index]:SetShown(not self.roster or key == draft.content)

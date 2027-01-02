@@ -354,23 +354,32 @@ function View:goal(index)
 end
 
 function View:drawOthers(at)
-    local shown, rows, dated, listed = self.shown, {}, {}, {}
+    local shown, rows, dated, loose, listed = self.shown, {}, {}, {}, {}
     for _, date in ipairs(shown.dates) do
         if date.raid then
             dated[date.raid] = dated[date.raid] or date
+            loose[date.raid] = loose[date.raid] or not date.roster and date or nil
         end
     end
     for _, entry in ipairs(#shown.list > 1 and shown.list or {}) do
         listed[entry.roster.content] = true
     end
     for _, key in ipairs(Squads.order) do
-        if key ~= shown.raid and not listed[key] then
+        local alone = key == shown.raid and not shown.roster
+        -- The raid of a roster that is here already has a row for the date that nobody
+        -- gave to a roster: it opens the event.
+        local here = key == shown.raid or listed[key]
+        local date = here and loose[key] or not here and dated[key] or nil
+        if not alone and (date or not here) then
             rows[#rows + 1] = {
                 name = raidName(self, key),
-                count = dated[key] and Words.sentence(Words.shortMoment(dated[key].event.start, at))
-                    or L.goalsNoDate,
+                count = date and Words.sentence(Words.shortMoment(date.event.start, at)) or L.goalsNoDate,
                 open = function()
-                    self:choose(key)
+                    if here then
+                        self.go.event(date.key)
+                    else
+                        self:choose(key)
+                    end
                 end,
             }
         end
@@ -729,11 +738,6 @@ function View:refresh()
     end
     self.officer = core.policy:displayModerates() and true or false
     local shown = Page.read(core, at, { wanted = self.wanted, day = self.day, again = self.again })
-    if not shown.roster and not shown.raid and self.wanted then
-        -- The roster the page was open on is no more.
-        self.wanted = nil
-        return self:refresh()
-    end
     self.shown = shown
     shown.missing = shown.standing ~= "out" and Page.lacks(core, shown.roster, shown.own) or nil
     self:drawTeam(at)

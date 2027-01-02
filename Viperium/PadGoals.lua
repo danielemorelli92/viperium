@@ -238,8 +238,8 @@ local function dateFacts(self, date)
 end
 
 local function rosterEntry(self, listed)
-    local core, roster = self.core, listed.roster
-    local shown = Page.read(core, self.at, { wanted = roster.id })
+    local core, roster, page = self.core, listed.roster, self.shown
+    local shown = Page.read(core, self.at, { wanted = roster.id, list = page.list, dates = page.dates })
     local when, status = Page.card(listed, shown.dates, self.at)
     local date, name, gold = shown.date, display(roster.name), nil
     if date then
@@ -380,10 +380,11 @@ local function raidEntries(self)
             dated[date.raid] = dated[date.raid] or date
         end
     end
-    -- Those with a date first, the soonest before the others.
+    -- Those with a date first, the soonest before the others, also of the raid of a roster
+    -- when nobody gave that date to one.
     local keys = {}
     for _, date in ipairs(shown.dates) do
-        if dated[date.raid] == date and not listed[date.raid] then
+        if dated[date.raid] == date then
             keys[#keys + 1] = date.raid
         end
     end
@@ -707,12 +708,7 @@ function View:refresh()
         return
     end
     self.officer = core.policy:displayModerates() and true or false
-    local choice = { wanted = self.wanted, again = self.listed == "evenings" }
-    local shown = Page.read(core, at, choice)
-    if self.wanted and not shown.roster and not shown.raid then
-        self.wanted, choice.wanted = nil, nil
-        shown = Page.read(core, at, choice)
-    end
+    local shown = Page.read(core, at, { wanted = self.wanted, again = self.listed == "evenings" })
     self.at, self.shown = at, shown
     self.subject = subjectOf(shown.roster and shown.roster.content or shown.raid)
     local date = shown.date

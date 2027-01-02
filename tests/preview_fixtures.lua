@@ -2200,6 +2200,7 @@ function Fixtures.views(ui, client)
                     state = "o",
                     decisions = {},
                     asks = {},
+                    gone = {},
                 }
                 data.rosters[id] = made[index]
             end

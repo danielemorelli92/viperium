@@ -6,6 +6,8 @@ local _, addon = ...
 -- and, from the version with one roster for all, S| and O|, which are still read.
 -- A roster of forty needs short rows: a member is the last eight digits of the
 -- GUID and a moment counts from when the roster was made, in base 36.
+-- What follows the last field of a message, or of one of its rows, is of a version to
+-- come: it is left aside, so that who has not updated yet reads the rest.
 local Records, Week = addon.RecordWire, addon.RosterWeek
 local Codec = { prefix = "VIPERIUMRR1", maxParts = 8 }
 addon.RosterWire = Codec
@@ -64,6 +66,11 @@ end
 
 local function each(list)
     return (list .. ","):gmatch("([^,]*),")
+end
+
+-- The fields of a message, or of a row, whatever follows them.
+local function fields(text, mark, pattern)
+    return (text .. mark):match(pattern .. mark)
 end
 
 local function moments(now)
@@ -132,7 +139,7 @@ local function unpackRosters(text, moment)
     local rosters, count = {}, 0
     for part in each(text) do
         if part ~= "" then
-            local id, left, asked = part:match("^([%w%-]+):(%w+):(%w+)$")
+            local id, left, asked = fields(part, ":", "^([%w%-]+):(%w+):(%w+)")
             left, asked, count = moment(from36(left)), moment(from36(asked)), count + 1
             if not left or not asked or not Codec.born(id) or count > Codec.mostRosters or rosters[id] then
                 return nil
@@ -146,7 +153,7 @@ end
 local function unpackWord(body, now)
     local moment, today = moments(now), Week.today(now)
     local changed, roles, usual, from, till, sure, days, rosters =
-        body:match("^W|(%d+)|(%a*)|(%d+)|(%d+)|(%d+)|(%d+)|([^|]*)|([^|]*)$")
+        fields(body, "|", "^W|(%d+)|(%a*)|(%d+)|(%d+)|(%d+)|(%d+)|([^|]*)|([^|]*)")
     changed = moment(Records.number(changed))
     usual, from, till, sure =
         Records.number(usual), Records.number(from), Records.number(till), Records.number(sure)
@@ -180,7 +187,8 @@ end
 
 -- R|id|changed|kind|T:H:D|state|leads|name|rows
 --   row  <eight digits><sign><seconds from the birth>: + T H D let in, with the
---        role when it is known; - set aside; ? t h d asked to come in
+--        role when it is known; - set aside; ? t h d asked to come in; x left, or took
+--        it back
 
 --- What a roster is, without its members: of two at the same moment the same one is
 --- kept by everybody.
@@ -212,6 +220,9 @@ local function rowsOf(roster)
     for guid, row in pairs(roster.asks) do
         rows[#rows + 1] = { rank = 2, at = row.at, guid = guid, sign = row.role and row.role:lower() or "?" }
     end
+    for guid, at in pairs(roster.gone) do
+        rows[#rows + 1] = { rank = 4, at = at, guid = guid, sign = "x" }
+    end
     table.sort(rows, function(a, b)
         if a.rank ~= b.rank then
             return a.rank < b.rank
@@ -226,7 +237,7 @@ local function rowsOf(roster)
     return rows
 end
 
---- { id, changed, kind, seats, state, leads, name, decisions, asks } as a message.
+--- { id, changed, kind, seats, state, leads, name, decisions, asks, gone } as a message.
 function Codec.roster(roster)
     local head = ("R|%s|%s|%s|"):format(roster.id, base36(roster.changed), Codec.definition(roster))
     local room, rows, kept = Codec.maxParts * Records.partSize - #head, rowsOf(roster), {}
@@ -254,7 +265,7 @@ end
 local function unpackRoster(body, now)
     local moment = moments(now)
     local id, changed, kind, seats, state, leads, name, rows =
-        body:match("^R|([%w%-]+)|(%w+)|(%a+)|([%d:]+)|(%a)|([%x,]*)|([^|]+)|([%w,+?%-]*)$")
+        fields(body, "|", "^R|([%w%-]+)|(%w+)|(%a+)|([%d:]+)|(%a)|([%x,]*)|([^|]+)|([%w,:+?%-]*)")
     local born = moment(Codec.born(id))
     changed, seats = moment(from36(changed)), seats and unpackSeats(seats)
     name = name and Records.unescape(name)
@@ -281,6 +292,7 @@ local function unpackRoster(body, now)
         leads = {},
         decisions = {},
         asks = {},
+        gone = {},
     }
     for short in each(leads) do
         if short ~= "" then
@@ -292,13 +304,15 @@ local function unpackRoster(body, now)
     end
     for part in each(rows) do
         if part ~= "" then
-            local short, sign, at = part:match("^(%x%x%x%x%x%x%x%x)([+THDthd?%-])(%w+)$")
+            local short, sign, at = fields(part, ":", "^(%x%x%x%x%x%x%x%x)([+THDthdx?%-])(%w+)")
             at = from36(at)
             at = at and moment(born + at)
             if not at then
                 return nil
             end
-            if sign:find("[thd?]") then
+            if sign == "x" then
+                result.gone[short] = at
+            elseif sign:find("[thd?]") then
                 result.asks[short] = { at = at, role = sign ~= "?" and sign:upper() or nil }
             else
                 result.decisions[short] =
@@ -326,8 +340,8 @@ end
 
 local function unpackLinks(body, now)
     local moment, rows = moments(now), {}
-    for part in each(body:sub(3)) do
-        local key, id, at = part:match("^([%w%-:]+)=([%w%-]+)@(%w+)$")
+    for part in each(fields(body, "|", "^L|([^|]*)")) do
+        local key, id, at = fields(part, ":", "^([%w%-:]+)=([%w%-]+)@(%w+)")
         at = moment(from36(at))
         if not at or #key > 64 or not Codec.born(id) or #rows >= Codec.mostLinks then
             return nil

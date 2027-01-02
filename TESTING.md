@@ -2031,8 +2031,8 @@ Close and open the game again: there are new files. Alone: Diagnostica › Prove
 5. **Quando ci siamo**: the evenings with most people, in the order of who can. Click another one, and another day below: the names say who can. **Metti in calendario** opens the form with name, seats, day and hour of the roster. After saving, the page shows the date with the answers.
 6. A second roster for the same Raid: two cards on top. A raid made from Calendario asks «Per quale roster?».
 7. Two events at the same hours: «Ci sono» to the second asks which to keep; the other becomes «Non posso». In the other roster the name says «con …».
-8. Log out with the officer, enter with a third player who was offline: once somebody of the guild is there, the rosters arrive within a few minutes.
-9. After a week the evenings of always read «di solito» and Panoramica asks once: **Confermo**.
+8. Log out with the officer, enter with a third player who was offline: once somebody of the guild is there, the rosters arrive within a few minutes. A member who leaves while an officer is offline is out also for that officer, at the next login.
+9. After a week the evenings of always read «di solito» and Panoramica asks once: **Confermo**. Late in the evening, after the hour of the roster, «Quando ci siamo» does not propose today.
 10. In the smallest window and with the scale of Opzioni at its largest nothing is cut. With the joystick: LT and RT turn Raid, Le tue sere, Sere, Proposte, Roster, Squadra; X says an evening and never takes it back, which is in «Altro».
 
 ## Merchants of a feast (owner, 2027-01-02, NOT RUN on Forever)

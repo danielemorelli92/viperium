@@ -20,10 +20,12 @@ local function find(list, wanted)
 end
 
 -- The roster to show: the one asked for, by its id or by its raid, the one of the next
--- raid of the player, or the first one.
+-- raid of the player, or the first one. Another officer may close the one asked for
+-- while its page is open.
 local function chosen(list, dates, wanted)
-    if wanted then
-        return find(list, wanted)
+    local asked = wanted and find(list, wanted)
+    if asked or Squads.raids[wanted or ""] then
+        return asked
     end
     local first = list[1]
     for _, date in ipairs(dates) do
@@ -58,8 +60,9 @@ local function elsewhere(evening)
     return name, most
 end
 
---- choice = { wanted, day, again }: a roster or a raid, the evening chosen, whether the
---- evenings are shown also with a date. Returns
+--- choice = { wanted, day, again, list, dates }: a roster or a raid, the evening chosen,
+--- whether the evenings are shown also with a date, and the rosters and the dates when they
+--- were read already. Returns
 ---   list, dates, roster, standing, raid, date   what the page is about
 ---   rows, now, later                            who is in, who asks, who has to wait
 ---   week, today, mine, own, role                the player: evenings, days with a seat,
@@ -69,7 +72,8 @@ end
 ---   edits                                       whether the player decides
 function Page.read(core, at, choice)
     local service, me = core.raidRoster, core.character
-    local shown = { list = service:list(), dates = service:dates(at), rows = {}, now = {}, later = {} }
+    local shown = { rows = {}, now = {}, later = {} }
+    shown.list, shown.dates = choice.list or service:list(), choice.dates or service:dates(at)
     shown.edits = service:decides(nil, true)
     local next
     for _, date in ipairs(shown.dates) do
@@ -98,7 +102,7 @@ function Page.read(core, at, choice)
         shown.own = shown.standing ~= "in" and service:entrance(roster, me) or nil
         if not shown.date or choice.again then
             local byDay, best =
-                Week.evenings(shown.rows, roster.seats, shown.today, Roster.length(roster), taken)
+                Week.evenings(shown.rows, roster.seats, shown.today, Roster.length(roster), taken, at)
             shown.byDay, shown.best = byDay, best
             shown.evening = byDay[choice.day] or best[1]
         end
