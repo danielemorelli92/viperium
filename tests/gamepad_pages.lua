@@ -1946,3 +1946,83 @@ test("Professioni with the joystick: a picture each, the guide of one opens over
     equal(mouse.chapter, 2)
     equal(view:head().chapter, "special")
 end)
+
+test("the buttons drawn over a card are reached by the cross, and are in «Altro» too", function()
+    local pad = start("rewardRecipeMaterials")
+    local game, view, mouse = pad.game, pad.ui.rewardRecipeMaterialsPad, pad.ui.rewardRecipeMaterials
+    local Stops = pad.run.GamepadStops
+    game.core.profiles:localProfile(game.core.character).professions = {
+        values = {
+            { slot = 1, id = 202, name = "Engineering", rank = 75, maximum = 150 },
+            { slot = 2, id = 186, name = "Mining", rank = 60, maximum = 75 },
+        },
+    }
+    mouse:refresh(true)
+    mouse:showSkill(202)
+    game.client.settle()
+    -- The step is about an item: its card is there to be read, and the two buttons
+    -- lie on it without being inside it.
+    local card, first, second = mouse.board.action, mouse.gather, mouse.readProfession
+    mouse.refresh = function() end
+    pad.run.Widgets.setItem(card, 4361)
+    for _, button in ipairs(mouse.board.buttons) do
+        button:SetShown(button == first or button == second)
+    end
+    pad.run.Theme.setText(second.label, "Apri Ingegneria")
+    mouse:layout()
+    view:settle()
+    pad.page.chosen, pad.page.kept = nil, {}
+    pad.page.read()
+    assert(card.itemLink and first:IsVisible() and second:IsVisible())
+    equal(first:GetParent() == card, false)
+    equal(pad.seen(), first)
+    pad.press("PADDRIGHT")
+    equal(pad.seen(), second)
+    pad.press("PADDUP")
+    equal(pad.seen(), card)
+    local offered = {}
+    for _, control in ipairs(pad.page.chosen.inner) do
+        offered[pad.page.caption(control)] = true
+    end
+    assert(offered["Apri Ingegneria"] and offered[pad.run.L.gatherMapOpen])
+    pad.press("PADDDOWN")
+    equal(pad.seen(), first)
+    for _, from in ipairs({ card, first }) do
+        if from == card then
+            pad.press("PADDUP")
+        end
+        equal(pad.seen(), from)
+        pad.press("PAD4")
+        local rows = {}
+        for _, row in ipairs(pad.run.GamepadSheet.card.rows) do
+            rows[row:IsShown() and row.label:GetText() or ""] = true
+        end
+        assert(rows["Apri Ingegneria"] and rows[pad.run.L.gatherMapOpen])
+        pad.press("PAD2")
+        pad.press("PADDDOWN")
+        pad.press("PADDLEFT")
+    end
+    pad.press("PADDUP", "PADDDOWN")
+    equal(pad.seen(), first)
+    local opened = 0
+    first:SetScript("OnClick", function()
+        opened = opened + 1
+    end)
+    pad.press("PAD1")
+    equal(opened, 1)
+    -- Nothing of the page is out of the way of the cross.
+    local got, queue = { [pad.page.chosen] = true }, { pad.page.chosen }
+    while queue[1] do
+        local stop = table.remove(queue)
+        for _, way in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local next = Stops.next(pad.page.found.stops, stop, way[1], way[2])
+            if next and not got[next] then
+                got[next] = true
+                queue[#queue + 1] = next
+            end
+        end
+    end
+    for _, stop in ipairs(pad.page.found.stops) do
+        assert(got[stop], pad.page.caption(stop.control) or stop.control:GetObjectType())
+    end
+end)

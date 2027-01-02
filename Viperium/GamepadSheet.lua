@@ -36,7 +36,12 @@ local function entries()
     if Page.covered or Page.ui.board or not found then
         return own, page
     end
-    for _, control in ipairs(stop and stop.inner or {}) do
+    local inner = stop and stop.inner or {}
+    for _, other in ipairs(stop and stop.on and found.stops or {}) do
+        -- From one button of a row, all those of the row.
+        inner = other.control == stop.on and other.inner or inner
+    end
+    for _, control in ipairs(inner) do
         local caption = Page.caption(control)
         if control ~= gold and caption then
             own[#own + 1] = { caption, control }
@@ -44,7 +49,13 @@ local function entries()
     end
     for _, other in ipairs(found.stops) do
         local control = other.control
-        if not other.scroll and other ~= stop and control ~= gold and not control.inSight then
+        if
+            not other.scroll
+            and not other.on
+            and other ~= stop
+            and control ~= gold
+            and not control.inSight
+        then
             local caption = Page.caption(control)
             if control.viperiumChoices and caption then
                 page[#page + 1] = { caption, control, turned = true }

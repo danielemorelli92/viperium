@@ -88,6 +88,43 @@ end
 
 -- The words that the pointer would show ----------------------------------------
 
+-- How much of what the cross stops on a box covers, in the page as it stands.
+local function covers(box)
+    local count = 0
+    for _, stop in ipairs(Page.found and Page.found.stops or {}) do
+        local at = stop.place
+        if at[1] < box[3] and at[3] > box[1] and at[2] < box[4] and at[4] > box[2] then
+            count = count + (stop.control == Page.entered and 100 or 1)
+        end
+    end
+    return count
+end
+
+-- On the whole screen nothing is beside the window: where it is, or in the corner
+-- at the foot that covers less.
+local function corner(tip, own)
+    local compared = _G.ShoppingTooltip1
+    local least, frame = covers(own), Page.ui.frame
+    if least == 0 or compared and compared:IsShown() then
+        return
+    end
+    local window, wide, high = Stops.place(frame), own[3] - own[1], own[4] - own[2]
+    local margin = 16 * frame:GetEffectiveScale()
+    local point
+    for _, side in ipairs({ "RIGHT", "LEFT" }) do
+        local left = side == "RIGHT" and window[3] - margin - wide or window[1] + margin
+        local count = covers({ left, window[2] + margin, left + wide, window[2] + margin + high })
+        if count < least then
+            least, point = count, side
+        end
+    end
+    if point then
+        local away = margin / tip:GetEffectiveScale()
+        tip:ClearAllPoints()
+        tip:SetPoint("BOTTOM" .. point, frame, "BOTTOM" .. point, point == "RIGHT" and -away or away, away)
+    end
+end
+
 -- Beside the window at the height of what is chosen, where it covers nothing.
 local function aside(tip, control)
     if not tip or not tip:IsShown() or not tip:IsOwned(control) then
@@ -97,6 +134,9 @@ local function aside(tip, control)
     local at, own = Stops.place(control), Stops.place(tip)
     if not (window and screen and at and own) then
         return
+    end
+    if Page.ui.stage then
+        return corner(tip, own)
     end
     local scale, width = tip:GetEffectiveScale(), own[3] - own[1] + 12
     local top = math.min(0, at[4] - window[4]) / scale
@@ -184,7 +224,7 @@ local function same(stops, wanted)
     for _, stop in ipairs(stops) do
         if wanted.entry ~= nil and stop.entry == wanted.entry and stop.scroll == wanted.scroll then
             return stop
-        elseif stop.control == wanted.control then
+        elseif stop.control == wanted.control and stop.onEntry == wanted.onEntry then
             found = stop
         end
     end
@@ -739,9 +779,7 @@ function Page.read(back)
         local close = found.back.close
         found.stops[#found.stops + 1] = { control = close, place = Stops.place(close), inner = {} }
     end
-    if Page.ui.board then
-        Stops.nested(found.stops)
-    end
+    Stops.nested(found.stops, Page.ui.board)
     rows(found)
     golden(found)
     local last = Page.chosen

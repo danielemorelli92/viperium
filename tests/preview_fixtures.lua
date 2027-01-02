@@ -7983,8 +7983,11 @@ function Fixtures.views(ui, client)
         { "missioni-gruppo", "rewardExperience", form = "tourGroup" },
         { "missioni-tutte", "rewardExperience", "PADDDOWN", form = "tourAll" },
         { "classe", "classGuide" },
+        { "classe-rotazione", "classGuide", form = "rotation" },
         { "professioni", "rewardRecipeMaterials" },
         { "professione", "rewardRecipeMaterials", "PAD1" },
+        { "professione-passo", "rewardRecipeMaterials", form = "professionStep" },
+        { "professione-passi", "rewardRecipeMaterials", form = "professionSteps" },
         { "artigianato", "crafting", order = "all" },
         { "artigianato-miei", "crafting", "PAD4", order = "mine" },
         { "artigianato-registro", "crafting", order = "audit" },
@@ -8287,6 +8290,7 @@ function Fixtures.views(ui, client)
                     letters.refresh()
                     wheel.press("PADDRIGHT")
                 end
+                Fixtures.reached(addon, step[1])
                 for _ = 1, step[2] == "upgrades" and 3 or 1 do
                     addon.GamepadPage.tick(1)
                     client.settle()
@@ -8700,6 +8704,93 @@ for name, listed in pairs({
             undo()
         end
     end
+end
+
+-- Every thing to press is on the way of the cross. What stands outside a scrolled part
+-- is not looked at while there is one: it comes near only as that scrolls, and it is in
+-- «Altro» too.
+function Fixtures.reached(addon, name)
+    local Page, Stops = addon.GamepadPage, addon.GamepadStops
+    local found = Page.found
+    local first = found and Stops.first(found)
+    if not first then
+        return
+    end
+    local got, queue = { [first] = true }, { first }
+    while queue[1] do
+        local stop = table.remove(queue)
+        for _, way in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local other = Stops.next(found.stops, stop, way[1], way[2])
+            if other and not got[other] then
+                got[other] = true
+                queue[#queue + 1] = other
+            end
+        end
+    end
+    for _, stop in ipairs(found.stops) do
+        if not got[stop] and (stop.scroll or not found.scrolls[1]) then
+            error(name .. ": the cross does not reach " .. tostring(Page.caption(stop.control) or stop.entry))
+        end
+    end
+end
+
+-- The guide of a profession, standing at a step with its buttons.
+for name, all in pairs({ professionStep = false, professionSteps = true }) do
+    Fixtures.padForms[name] = function(ui, step, _, client)
+        local profile = ui.core.profiles:localProfile(ui.core.character)
+        local saved = profile.professions
+        profile.professions = {
+            values = {
+                { slot = 1, id = 202, name = "Ingegneria", rank = 75, maximum = 150 },
+                { slot = 2, id = 186, name = "Estrazione", rank = 60, maximum = 75 },
+            },
+        }
+        local view = ui.rewardRecipeMaterials
+        step.restore = function()
+            profile.professions = saved
+            view:showCards()
+        end
+        view:refresh(true)
+        view:showSkill(202)
+        client.settle()
+        if all then
+            local board = view.board
+            for _, control in ipairs({ board.why, board.routeToggle }) do
+                control:GetScript("OnClick")(control)
+            end
+        end
+        ui.rewardRecipeMaterialsPad:settle()
+        client.settle()
+    end
+end
+
+-- The rotation of a Rogue who plays Scaltrezza, standing at its second phase.
+function Fixtures.padForms.rotation(ui, step, _, client)
+    local member, api = ui.core.roster.members[ui.core.character], ui.core.platform.api
+    local kept = { classID = member.classID, level = member.level, spells = api.C_Spell }
+    member.classID, member.level = 4, 60
+    api.C_Spell = {
+        GetSpellName = function() end,
+        GetSpellTexture = function(id)
+            return "Interface\\Icons\\spell_" .. id
+        end,
+    }
+    for _, name in ipairs({ "classGuide", "classGuidePad" }) do
+        if ui[name] then
+            ui[name].pane:Hide()
+            ui.activeView, ui[name] = nil, nil
+        end
+    end
+    step.restore = function()
+        member.classID, member.level, api.C_Spell = kept.classID, kept.level, kept.spells
+    end
+    ui:navigate("classGuide")
+    client.settle()
+    ui.classGuide:open("rotation", "rogueSubtlety")
+    ui.classGuidePad:settle()
+    client.settle()
+    ui.classGuide.player:setPaused(true)
+    ui.classGuide.player:show(4)
 end
 
 function Fixtures.padForms.feast(ui, step)
