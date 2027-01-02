@@ -56,6 +56,7 @@ test("raid week: only what holds and is a raid of ours counts", function()
     })
     local weeks = Week.read(platform, at)
     equal(weeks.onyxiasLair.til, at + 3 * day)
+    equal(weeks.onyxiasLair.lock, 1)
     equal(weeks.barrowDeeps, nil)
     equal(weeks.hyjalSummit, nil)
     saved(core, { { "Onyxia's Lair", 3 * day, raid = false } })
@@ -73,8 +74,9 @@ test("raid week: nothing is known before the server answers, then the end stays 
     saved(core, {})
     equal(Week.own(core, nil, at), nil)
     -- What was said before holds meanwhile, until it expires.
-    local known = { onyxiasLair = { til = at + day }, hyjalSummit = { til = at - 1 } }
+    local known = { onyxiasLair = { til = at + day, lock = 77 }, hyjalSummit = { til = at - 1 } }
     equal(Week.own(core, known, at).onyxiasLair.til, at + day)
+    equal(Week.own(core, known, at).onyxiasLair.lock, 77)
     equal(Week.own(core, known, at).hyjalSummit, nil)
     Week.arrived(core)
     equal(next(Week.own(core, known, at)), nil)
@@ -126,7 +128,10 @@ test("entry share: the wire says yes or no, the steps and until when", function(
             ubrs = { done = 5, total = 5, step = 0, has = true },
             dalaran = { done = 0, total = 0, step = 0 },
         },
-        weeks = { barrowDeeps = { til = at + 9000, down = 4, guild = true } },
+        weeks = {
+            barrowDeeps = { til = at + 9000, down = 4, guild = true },
+            hyjalSummit = { til = at + 50, down = 1, lock = 4294967290 },
+        },
     }, at)
     equal(entry.access.onyxia.done .. entry.access.onyxia.total .. entry.access.onyxia.step, "243")
     equal(entry.access.onyxia.has, false)
@@ -134,6 +139,10 @@ test("entry share: the wire says yes or no, the steps and until when", function(
     equal(entry.access.dalaran.has, nil)
     equal(entry.weeks.barrowDeeps.til, at + 9000)
     equal(entry.weeks.barrowDeeps.guild, true)
+    -- The number of the raid begun, when the client gives it.
+    equal(entry.weeks.barrowDeeps.lock, nil)
+    equal(entry.weeks.hyjalSummit.lock, 4294967290)
+    equal(entry.weeks.hyjalSummit.til, at + 50)
     equal(entry.weeks.onyxiasLair, nil)
     -- Without the answer of the client the week is not known, which is not "free".
     equal(through({ access = {} }, at).weeks, nil)
@@ -154,6 +163,11 @@ test("entry share: a forged or a newer row is left out, the profile is kept", fu
     Share.add(nil, 1, 4, "onyxia:0:1", at)
     equal(next(entry.access), nil)
     equal(next(entry.weeks), nil)
+    -- A later version may say more of a raid begun.
+    Share.add(entry, 0, 1, "onyxiasLair:" .. at + 5 .. ":12:more", at)
+    Share.add(entry, 0, 1, "hyjalSummit:" .. at + 5 .. ":0", at)
+    equal(entry.weeks.onyxiasLair.lock, 12)
+    equal(entry.weeks.hyjalSummit.lock, nil)
     Share.add(entry, 1, 4, "onyxia:0:99", at)
     Share.add(entry, 2, 4, "onyxia:1:1", at)
     equal(entry.access.onyxia.done, 1)

@@ -111,7 +111,7 @@ test("raid check: what the client says, and nothing of what it does not say", fu
         "un pezzo rotto, nessuna pozione, nessun cibo"
     )
     equal(text({ repair = 50, drinks = true, food = true }), "")
-    equal(text({ repair = 49 }), "riparazioni 49%")
+    equal(text({ repair = 49 }), "un pezzo al 49%")
     -- No function, an error or an answer that is no number.
     api.GetInventoryItemDurability = nil
     equal(Check.read(core, "D").repair, nil)
@@ -188,7 +188,7 @@ test("raid check: told in the hour before, again only when it changes, gone with
     -- Once each, only who comes or is kept for it.
     equal(world:count(from, packets), 3)
     local check = lead.raidCheck
-    equal(text(check:of(key, players[2].guid)), "riparazioni 34%, nessuna pozione")
+    equal(text(check:of(key, players[2].guid)), "un pezzo al 34%, nessuna pozione")
     equal(text(check:of(key, players[3].guid)), "")
     equal(check:of(key, players[4].guid), nil)
     -- The one kept for it is not in the count.
@@ -260,7 +260,7 @@ test("raid check: who organizes and comes late asks once, and keeps it over a re
     world:setPresence(lead, 1)
     local from = world.now
     world:step(200)
-    equal(text(lead.core.raidCheck:of(key, players[2].guid)), "riparazioni 20%")
+    equal(text(lead.core.raidCheck:of(key, players[2].guid)), "un pezzo al 20%")
     equal(text(lead.core.raidCheck:of(key, players[3].guid)), "")
     local function questions(packet)
         return packets(packet) and packet.message:find("Q|", 1, true) ~= nil
@@ -278,7 +278,7 @@ test("raid check: who organizes and comes late asks once, and keeps it over a re
     lead.dress()
     from = world.now
     world:step(5)
-    equal(text(lead.core.raidCheck:of(key, players[2].guid)), "riparazioni 20%")
+    equal(text(lead.core.raidCheck:of(key, players[2].guid)), "un pezzo al 20%")
     world:step(200)
     equal(world:count(from, questions), 1)
     -- Its own, the one of who changed and nobody else's.

@@ -9,8 +9,9 @@ local Week = {}
 addon.RaidWeek = Week
 
 local day = 86400
--- No raid holds longer than this.
+-- No raid holds longer than this, and the largest number of one.
 Week.longest = 15 * day
+Week.locks = 2 ^ 32
 -- Two readings of the same end differ by a few seconds.
 local slack = 180
 
@@ -56,15 +57,16 @@ function Week.raidNamed(platform, name)
     end
 end
 
--- One line of the client's list: the raid, when it is free again and how many of its
--- bosses are down. Nil for another place, or for one that no longer holds.
+-- One line of the client's list: the raid, when it is free again, how many of its bosses
+-- are down and the number of the raid begun: who has the same one can go on together.
+-- Nil for another place, or for one that no longer holds.
 local function line(platform, index, at)
     local method = platform.api.GetSavedInstanceInfo
     local packed = { pcall(method, index) }
     local function value(place)
         return platform:plain(packed[place + 1])
     end
-    local left, down = value(3), value(12)
+    local left, down, lock = value(3), value(12), value(2)
     if
         packed[1] ~= true
         or value(5) ~= true
@@ -73,11 +75,14 @@ local function line(platform, index, at)
     then
         return nil
     end
-    return Week.raidNamed(platform, value(1)), at + left, addon.isInteger(down, 0, 40) and down or 0
+    return Week.raidNamed(platform, value(1)),
+        at + left,
+        addon.isInteger(down, 0, 40) and down or 0,
+        addon.isInteger(lock, 1, Week.locks) and lock or nil
 end
 
---- The raids already begun: { [raid] = { til, down } }; nil when the client does not
---- say.
+--- The raids already begun: { [raid] = { til, down, lock } }; nil when the client does
+--- not say.
 function Week.read(platform, at)
     local count = platform:read(platform.api.GetNumSavedInstances)
     if not at or not addon.isInteger(count, 0, 200) or not platform.api.GetSavedInstanceInfo then
@@ -85,9 +90,9 @@ function Week.read(platform, at)
     end
     local weeks = {}
     for index = 1, count do
-        local raid, til, down = line(platform, index, at)
+        local raid, til, down, lock = line(platform, index, at)
         if raid and (not weeks[raid] or til > weeks[raid].til) then
-            weeks[raid] = { til = til, down = down }
+            weeks[raid] = { til = til, down = down, lock = lock }
         end
     end
     return weeks
@@ -117,8 +122,8 @@ local function together(core, raid, til)
     return type(mark) == "number" and mark < til and mark >= til - 7 * day
 end
 
---- What the character says of its raids: { [raid] = { til, down, guild } }. Until the
---- client has answered, what it said the last time (`known`); nil when it never did.
+--- What the character says of its raids: { [raid] = { til, down, lock, guild } }. Until
+--- the client has answered, what it said the last time (`known`); nil when it never did.
 function Week.own(core, known, at)
     local weeks = Week.heard(core) and Week.read(core.platform, at) or nil
     if not weeks then
@@ -128,7 +133,7 @@ function Week.own(core, known, at)
         weeks = {}
         for raid, row in pairs(known) do
             if row.til > at then
-                weeks[raid] = { til = row.til, down = row.down }
+                weeks[raid] = { til = row.til, down = row.down, lock = row.lock }
             end
         end
     end

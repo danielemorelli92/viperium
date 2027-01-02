@@ -211,7 +211,7 @@ L.raidCheck = {
     brokenText = { "un pezzo è rotto", "%d pezzi sono rotti" },
     see = "Vedi",
     -- What somebody lacks, in a list.
-    worn = "riparazioni %d%%",
+    worn = "un pezzo al %d%%",
     broken = "un pezzo rotto",
     noDrinks = "nessuna pozione",
     noFood = "nessun cibo",

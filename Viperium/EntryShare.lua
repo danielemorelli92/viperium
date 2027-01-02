@@ -98,8 +98,9 @@ function Share.pack(entry)
     for index, raid in ipairs(addon.Squads.order) do
         local week = entry.weeks and entry.weeks[raid]
         if week then
-            rows[#rows + 1] =
-                { 50 + index, week.guild and 1 or 0, week.down or 0, ("%s:%d"):format(raid, week.til) }
+            local text = ("%s:%d"):format(raid, week.til)
+            text = week.lock and ("%s:%.0f"):format(text, week.lock) or text
+            rows[#rows + 1] = { 50 + index, week.guild and 1 or 0, week.down or 0, text }
         end
     end
     return rows
@@ -129,8 +130,9 @@ function Share.add(entry, first, second, text, at)
         end
         return
     end
-    local raid, til = text:match("^(%a+):(%d+)$")
-    til = tonumber(til)
+    -- The number of the raid begun may be missing, and a later version may say more.
+    local raid, til, lock = text:match("^(%a+):(%d+):?(%d*)")
+    til, lock = tonumber(til), tonumber(lock)
     if
         entry.weeks
         and addon.Squads.raids[raid]
@@ -139,7 +141,8 @@ function Share.add(entry, first, second, text, at)
         and first <= 1
         and second <= 40
     then
-        entry.weeks[raid] = { til = til, down = second, guild = first == 1 or nil }
+        lock = addon.isInteger(lock, 1, Week.locks) and lock or nil
+        entry.weeks[raid] = { til = til, down = second, guild = first == 1 or nil, lock = lock }
     end
 end
 

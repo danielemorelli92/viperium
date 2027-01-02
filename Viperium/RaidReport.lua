@@ -35,8 +35,9 @@ function Report.new(core)
 end
 
 function Report:reset()
-    self.transport, self.askAt, self.asked, self.listAt = nil, nil, nil, nil
+    self.transport, self.askAt = nil, nil
     self.telling, self.names, self.group = {}, {}, nil
+    self.wants, self.wanted, self.wantAt = {}, {}, nil
     self.lookAt, self.weekAt, self.inside = nil, nil, nil
     self.revision = self.revision + 1
 end
@@ -391,26 +392,29 @@ local function signature(self, key, report)
     return known.name, known.contents
 end
 
+--- "K|<name><contents>[+],…": the evenings known, "+" where who speaks was there and can
+--- tell it.
 function Codec.list(rows)
     local parts = {}
     for _, row in ipairs(rows) do
-        parts[#parts + 1] = row[1] .. row[2]
+        parts[#parts + 1] = row[1] .. row[2] .. (row.there and "+" or "")
     end
     return "K|" .. table.concat(parts, ",")
 end
 
 function Codec.decodeAction(message)
-    local text = message:match("^K|([0-9a-f,]*)$")
+    local text = message:match("^K|([0-9a-f+,]*)$")
     if not text then
         return nil
     end
     local known, many = {}, 0
     for part in text:gmatch("[^,]+") do
         many = many + 1
-        if #part ~= 12 or many > Report.kept then
+        local name, contents, there = part:match("^(%x%x%x%x%x%x)(%x%x%x%x%x%x)(%+?)$")
+        if not name or many > Report.kept then
             return nil
         end
-        known[part:sub(1, 6)] = part:sub(7)
+        known[name] = { contents = contents, there = there ~= "" }
     end
     return "K", known
 end
@@ -496,6 +500,9 @@ function Report:acceptSnapshot(row, actor)
         row.key, own = nil, row
         data[key] = own
     end
+    if next(self.wants) then
+        self.wants[signature(self, key, own)] = nil
+    end
     if Codec.encode("", own) == said then
         -- What was just said is all there is to say.
         self.telling[key], own.untold = nil, nil
@@ -509,17 +516,44 @@ function Report:acceptSnapshot(row, actor)
     return news
 end
 
+-- Who logged in when nobody of a raid was in the game has asked in vain. When one of
+-- them logs in, and says what it can tell, this client asks again: one of those who miss
+-- it for all, and a few times at most for an evening that never arrives.
+local function want(self, known, own, now)
+    for name, contents in pairs(self.wants) do
+        -- Who misses it too has just asked.
+        if not known[name] or known[name].contents ~= contents then
+            self.wants[name] = nil
+        end
+    end
+    self.wantAt = next(self.wants) and self.wantAt
+    -- The first question, still to come, asks for everything.
+    for name, said in pairs(self.askAt == math.huge and known or {}) do
+        local times = self.wanted[name] or 0
+        if said.there and own[name] ~= said.contents and times < 3 then
+            self.wants[name], self.wanted[name] = said.contents, times + 1
+            self.wantAt = self.wantAt or now + 30 + self.core.platform.jitter() * 8
+        end
+    end
+end
+
 --- Somebody says which evenings it knows: those it lacks, or knows otherwise, are told.
 function Report:acceptAction(lead, known, _, at, channel, now)
     if lead ~= "K" or channel ~= "GUILD" then
         return
     end
+    local own = {}
     for _, row in ipairs(recent(self, at)) do
         local name, contents = signature(self, row.key, row.report)
-        if known[name] ~= contents then
+        local said = known[name]
+        own[name] = contents
+        if not said or said.contents ~= contents then
             tell(self, row.key, now)
+            -- Who was there tells its own story, and hears the rest in answer.
+            own[name] = said and row.report.present[self.core.character] and said.contents or contents
         end
     end
+    want(self, known, own, now)
 end
 
 --- Who heard nothing for a while asks for everything (Silence).
@@ -531,22 +565,22 @@ end
 
 --- Out of a raid, where nothing was heard: the question is asked again.
 function Report:again(now)
-    self.asked, self.askAt = nil, now
+    self.askAt = now
 end
 
---- Asks the guild for the evenings this client does not know, at most every ten minutes.
-function Report:ask(now)
+--- Asks the guild for the evenings this client does not know.
+function Report:ask()
     local at = self.core.platform:serverTime()
-    if not self.transport or not at or self.asked and now - self.asked < 600 then
+    if not self.transport or not at then
         return false
     end
     local rows = {}
     for index, row in ipairs(recent(self, at)) do
         rows[index] = { signature(self, row.key, row.report) }
+        rows[index].there = row.report.present[self.core.character]
     end
     if self.transport:enqueue({ Codec.list(rows) }, nil, false) then
-        self.asked = now
-        addon.Silence.asks(self.core, Codec.prefix)
+        self.wants, self.wantAt = {}, nil
         return true
     end
     return false
@@ -581,7 +615,7 @@ end
 -- In the raid who is there is read again and again, so that a fight that hides them
 -- finds them known; out of it what happened is told.
 local function look(self, now)
-    local core = self.core
+    local core, was = self.core, self.inside
     local raid = addon.DungeonLootModel.current(core.platform)
     self.inside = raid ~= nil and addon.Squads.raids[raid] == true
     if self.inside then
@@ -591,6 +625,15 @@ local function look(self, now)
         return
     end
     self.group = nil
+    if was then
+        -- What was to be told before going in waits again: its time has passed for
+        -- everybody, and the whole raid would say it together.
+        local waiting = self.telling
+        self.telling = {}
+        for key in pairs(waiting) do
+            tell(self, key, now, 60)
+        end
+    end
     for key, report in pairs(self:data() or {}) do
         if report.untold then
             -- Everybody comes out together: a minute for the first one to speak.
@@ -632,8 +675,11 @@ function Report:tick(now, allowed)
         if not self.askAt then
             self.askAt = now + 45 + core.platform.jitter() * 8
             self:prune()
-        elseif self.askAt ~= math.huge and now >= self.askAt and self:ask(now) then
+        elseif self.askAt ~= math.huge and now >= self.askAt and self:ask() then
             self.askAt = math.huge
+            addon.Silence.asks(core, Codec.prefix)
+        elseif self.wantAt and now >= self.wantAt and (not next(self.wants) or self:ask()) then
+            self.wantAt = nil
         end
         send(self, now)
     end

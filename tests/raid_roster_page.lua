@@ -211,6 +211,18 @@ page("the roster page: who can enter, who lacks the amulet and who is already in
     equal(states[people[5]], texts.unknown)
     local boxes = view.entering.boxes
     equal(boxes[1].number:GetText() .. boxes[2].number:GetText() .. boxes[3].number:GetText(), "201")
+    -- Whatever the window every word is there: smaller names, all in the same size, and a
+    -- second line.
+    for _, size in ipairs({ { 1120, 720 }, { 960, 600 }, { 724, 542 } }) do
+        stage.resize(size[1], size[2])
+        for index = 1, 3 do
+            local box = boxes[index]
+            equal(box.name:IsTruncated() or box.info:IsTruncated(), false, "a box is cut")
+            equal(box.name.fit.used, boxes[1].name.fit.used)
+            equal(26 + box.info:GetStringHeight() < box:GetHeight(), true, "no room for the second line")
+        end
+    end
+    stage.resize(1120, 720)
     -- Who is already in with others does not fill a place.
     equal(view.roster.heads[1].count:GetText(), "1 su 2")
     equal(view.roster.heads[1].lack:GetText(), L.goalsSeatsOne)
