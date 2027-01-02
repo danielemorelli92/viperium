@@ -454,8 +454,10 @@ end
 --- is the preparation that goes away, unless the stop was `listed` on the page.
 function Tours:skip(listed)
     local tour, round = self:under(), self.round
-    if tour and not listed and self:packing(tour) then
-        tour.prepared = true
+    local pack = tour and not listed and self:packing(tour)
+    if pack then
+        tour.prepared = tour.prepared or not pack.passing or nil
+        addon.QuestTourPack.leave(tour, pack)
         touch(self)
         return true
     end
@@ -755,15 +757,14 @@ function Tours:lead(round, stop, following)
 end
 
 --- What to prepare before the first journey to the zone, nil when there is nothing:
---- who is there already is not sent back.
+--- who is there already is not sent back. Later, what to take from a bank they pass by.
 function Tours:packing(tour)
     local round = self.round
-    if tour.reached or tour.prepared or not round or not round.stops[1] then
-        return nil
-    elseif not self:approach(round) or Journey.airborne(self.core.platform) then
+    if not round or not round.stops[1] or Journey.airborne(self.core.platform) then
         return nil
     end
-    return self.pack:read(tour, round)
+    local first = not tour.reached and not tour.prepared and self:approach(round)
+    return first and self.pack:read(tour, round) or self.pack:passing(tour, round)
 end
 
 --- To buy an item or to have it in another way.
@@ -778,8 +779,8 @@ function Tours:choose(item, way)
 end
 
 --- What the window shows: nil when it stays away, else { kind = "stop", stop,
---- following }, { kind = "prepare", stop, pack, zone, way } before the first journey
---- to the zone, { kind = "travel", stop, zone, way } out of the zone of the stop,
+--- following }, { kind = "prepare", stop, pack, zone, way? } before the first journey
+--- to the zone and beside a bank that has something for it, { kind = "travel", stop, zone, way } out of the zone of the stop,
 --- { kind = "wait" } while it is not known yet what comes next,
 --- { kind = "leave", mission, index, count, following }, { kind = "next", row } or
 --- { kind = "over" }, with the round.

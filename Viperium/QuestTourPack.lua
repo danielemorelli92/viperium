@@ -8,6 +8,9 @@ local Pack = {
     every = 2,
     -- Seconds that a bank or an auction house may be away.
     near = 900,
+    -- Yards from a banker within which the player is passing by; in a capital, all of it.
+    beside = 400,
+    capitals = { [1454] = true, [1456] = true, [1458] = true },
 }
 Pack.__index = Pack
 addon.QuestTourPack = Pack
@@ -18,8 +21,24 @@ end
 
 local BOUND = 1 -- picked up
 
--- How many of an item are in the bags and, with the bank, in all.
-local function owned(platform, item)
+-- How many of an item the bank had when it was last read.
+local function stored(core, item)
+    local record = core.private and core.private:record(core.character)
+    local count, bank = 0, record and record.bank
+    for _, container in pairs(type(bank) == "table" and bank.containers or {}) do
+        for _, slot in pairs(container.slots or {}) do
+            if type(slot) == "table" and slot.id == item and addon.isInteger(slot.count, 1, 1000000) then
+                count = count + slot.count
+            end
+        end
+    end
+    return count
+end
+
+-- How many of an item are in the bags and, with the bank, in all. Nothing says that the
+-- client counts the bank from afar: then what was read there last holds.
+local function owned(core, item)
+    local platform = core.platform
     local api = platform.api
     local count = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
     local bags = platform:read(count, item)
@@ -27,7 +46,16 @@ local function owned(platform, item)
     if not addon.isInteger(bags, 0, 1000000) then
         return nil
     end
-    return bags, addon.isInteger(all, bags, 1000000) and all or bags
+    if not addon.isInteger(all, bags + 1, 1000000) then
+        all = bags + stored(core, item)
+    end
+    return bags, all
+end
+
+--- How many of an item are in the bank, nil when none is.
+function Pack.banked(core, item)
+    local bags, all = owned(core, item)
+    return bags and all > bags and all - bags or nil
 end
 
 -- Whether an item can change hands: of the trade, or with a price at the auction. Nil
@@ -103,7 +131,7 @@ end
 local function look(self, tour, ask, need)
     local platform, thing, objective = self.core.platform, ask.thing, ask.objective
     local item = thing.item
-    local bags, all = owned(platform, item)
+    local bags, all = owned(self.core, item)
     if not bags or objective and objective.done and (need == objective.need or bags >= need) then
         return nil
     end
@@ -173,15 +201,9 @@ function Pack:nearest(places)
     return best
 end
 
---- What there is to prepare for a round, nil when nothing: { rows, sign, kind = "bank" |
---- "auction" | nil, place? }: where to pass by, none while the player has still to say
---- whether to buy.
-function Pack:read(tour, round)
-    local now = self.core.platform:time() or 0
-    local kept = self.kept
-    if kept and kept.round == round and kept.choice == self.choices and now - kept.at < Pack.every then
-        return kept.pack
-    end
+-- The rows of a round, what to take first; the second result tells that the client is
+-- still loading something.
+local function gather(self, tour, round)
     local rows, seen, later = {}, {}, false
     local list, total = asks(self.core.platform, round)
     for _, ask in ipairs(list) do
@@ -203,19 +225,92 @@ function Pack:read(tour, round)
         end
         return a.item < b.item
     end)
+    return rows, later
+end
+
+local function signOf(rows)
+    local parts = {}
+    for index, row in ipairs(rows) do
+        parts[index] = ("%d:%s:%d:%d:%d"):format(row.item, row.state, row.have, row.bank, row.price or 0)
+    end
+    return table.concat(parts, ",")
+end
+
+-- The banker the player is passing by, nil far from all of them.
+function Pack:banker()
+    local here = addon.SignalReader.zone(self.core.platform)
+    local player
+    for _, place in ipairs(addon.JourneyData.banks) do
+        if place.map == here then
+            if Pack.capitals[here] then
+                return place
+            end
+            player = player or addon.Pointer.playerPoint(self.core.platform)
+            local at = player and self.core.tours.journey:world(place)
+            local away = at and select(2, addon.Pointer.direction(player, at))
+            if away and away <= Pack.beside then
+                return place
+            end
+        end
+    end
+end
+
+--- What to take from the bank the player is passing by, at any moment of the round, as
+--- `read` says it, with `passing`; without what they chose to leave there.
+function Pack:passing(tour, round)
+    local place = self:banker()
+    if not place then
+        self.passed = nil
+        return nil
+    end
+    local now, kept = self.core.platform:time() or 0, self.passed
+    if kept and kept.round == round and kept.left == tour.stored and now - kept.at < Pack.every then
+        return kept.pack
+    end
+    local rows = {}
+    for _, row in ipairs(gather(self, tour, round)) do
+        if row.state == "bank" and not (tour.stored and tour.stored[row.item]) then
+            rows[#rows + 1] = row
+        end
+    end
+    local pack = rows[1]
+            and { rows = rows, sign = "passing" .. signOf(rows), kind = "bank", place = place, passing = true }
+        or nil
+    self.passed = { round = round, at = now, left = tour.stored, pack = pack }
+    return pack
+end
+
+--- The player leaves in the bank what a pack proposes, until the round is over.
+function Pack.leave(tour, pack)
+    local stays = {}
+    for item in pairs(tour.stored or {}) do
+        stays[item] = true
+    end
+    for _, row in ipairs(pack.rows) do
+        stays[row.item] = row.state == "bank" or stays[row.item]
+    end
+    tour.stored = stays
+end
+
+--- What there is to prepare for a round, nil when nothing: { rows, sign, kind = "bank" |
+--- "auction" | nil, place? }: where to pass by, none while the player has still to say
+--- whether to buy.
+function Pack:read(tour, round)
+    local now = self.core.platform:time() or 0
+    local kept = self.kept
+    if kept and kept.round == round and kept.choice == self.choices and now - kept.at < Pack.every then
+        return kept.pack
+    end
+    local rows, later = gather(self, tour, round)
     local first = rows[1] and rows[1].state
     local data, pack = addon.JourneyData, nil
     if first == "bank" or first == "missing" or first == "buy" then
         -- Too far from a bank and from an auction house there is nothing to propose.
         local near = self:nearest(first == "bank" and data.banks or data.auctions)
-        local parts = {}
-        for index, row in ipairs(rows) do
-            parts[index] = ("%d:%s:%d:%d:%d"):format(row.item, row.state, row.have, row.bank, row.price or 0)
-        end
         pack = near
                 and {
                     rows = rows,
-                    sign = table.concat(parts, ","),
+                    sign = signOf(rows),
                     kind = first == "bank" and "bank" or first == "buy" and "auction" or nil,
                     place = first ~= "missing" and near or nil,
                 }

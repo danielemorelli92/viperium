@@ -36,6 +36,8 @@ addon.L.tours = {
         drop = "Devono lasciarti gli oggetti",
         dropOne = "Devono lasciarti l’oggetto",
     },
+    -- What is asked for and lies in the bank.
+    bank = { some = "In banca ne hai %d", enough = "In banca ne hai %d: bastano" },
     talk = "Parla con",
     handTo = "Consegna a",
     how = {
@@ -67,6 +69,7 @@ addon.L.tours = {
     -- Before leaving.
     prepare = {
         count = "Prima di partire",
+        passing = "Sei vicino alla banca",
         lead = "Prepara gli oggetti",
         bank = "Passa dalla banca",
         auction = "Passa dall’asta",
@@ -94,6 +97,7 @@ addon.L.tours = {
         ownTip = "Non te lo chiedo più per questo giro.",
         owned = "Te lo procuri tu",
         skipTip = "Parti senza altri oggetti.",
+        stayTip = "Restano in banca. Non te lo ripeto per questo giro.",
     },
     -- The way to a zone: what to take now, from whom, and what comes after.
     reach = "Raggiungi %s",

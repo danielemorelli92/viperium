@@ -5992,9 +5992,14 @@ function Fixtures.views(ui, client)
         viaggio = "travel",
         volo = "flying",
         prepara = "prepare",
+        banca = "bank",
+        ["oggetto-banca"] = "stored",
         campo = "field",
         oggetto = "use",
         uccidi = "hunt",
+        ["uccidi-bassa"] = "hunt",
+        ["oggetto-banca-bassa"] = "stored",
+        ["bottino-bassa"] = "drop",
         bottino = "drop",
         ["bottino-stretta"] = "narrow",
         minima = "tiny",
@@ -6023,9 +6028,16 @@ function Fixtures.views(ui, client)
             end
             local state = { kind = kind == "small" and "stop" or kind, round = round }
             state.stop, state.following = round.stops[2], round.stops[3]
-            if kind == "field" or kind == "large" or kind == "low" or kind == "use" or kind == "tiny" then
+            if
+                kind == "field"
+                or kind == "large"
+                or kind == "low"
+                or kind == "use"
+                or kind == "stored"
+                or kind == "tiny"
+            then
                 -- A stop of Tanaris, or of Un'Goro with something to use.
-                local use = kind == "use"
+                local use = kind == "use" or kind == "stored"
                 local function mission(id, title, xp)
                     return { id = id, name = title, xp = xp, level = 44 }
                 end
@@ -6130,6 +6142,24 @@ function Fixtures.views(ui, client)
                         }
                         or nil
                 end
+            elseif kind == "bank" then
+                local place = Fixtures.context.addon.JourneyData.banks[6]
+                local mission = { id = 3786, name = "Morrowgrain Research" }
+                state.kind, state.stop, state.way =
+                    "prepare", round.stops[1], { legs = { { kind = "walk" } } }
+                state.round = setmetatable({ name = "Un'Goro Crater", zone = 1449 }, { __index = round })
+                state.pack = { sign = "passing", kind = "bank", passing = true, place = place }
+                state.pack.rows = {
+                    {
+                        item = 11040,
+                        name = "Morrowgrain",
+                        state = "bank",
+                        have = 0,
+                        bank = 12,
+                        take = 10,
+                        mission = mission,
+                    },
+                }
             elseif kind == "prepare" then
                 local mission = round.stops[1].tasks[1].mission
                 state.stop = round.stops[1]
@@ -6189,10 +6219,21 @@ function Fixtures.views(ui, client)
                     },
                 }
             end
+            if kind == "stored" then
+                local runtime = Fixtures.context.runtime
+                runtime.QuestTourPack.banked = function()
+                    return 12
+                end
+                runtime.NameCatalog.itemName = function()
+                    return "Morrowgrain"
+                end
+            end
             local saved = ui.tourCard:saved()
             saved.small = (kind == "small" or kind == "tiny") or nil
             saved.width = (kind == "large" or kind == "low") and 500 or kind == "narrow" and 264 or nil
-            saved.height = kind == "low" and 210 or nil
+            -- As tall as it was when it had less to say.
+            local low = name:find("%-bassa$") and 200 or nil
+            saved.height = kind == "low" and 210 or low
             tours.tick = function()
                 return state
             end
@@ -6201,9 +6242,9 @@ function Fixtures.views(ui, client)
         end
         local runtime = Fixtures.context.runtime
         local objectives, art = runtime.ActivityReader.objectives, runtime.MapArt.read
-        local itemName = runtime.NameCatalog.itemName
+        local itemName, banked = runtime.NameCatalog.itemName, runtime.QuestTourPack.banked
         view.after = function()
-            runtime.NameCatalog.itemName = itemName
+            runtime.NameCatalog.itemName, runtime.QuestTourPack.banked = itemName, banked
             runtime.ActivityReader.objectives, runtime.MapArt.read = objectives, art
             core.tours.tick = nil
             core.tours:stop()

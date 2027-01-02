@@ -641,6 +641,81 @@ test("before leaving for a zone the round says what to take from the bank and wh
     assert(ok, problem)
 end)
 
+test("what lies in the bank is told at the stop and proposed at every bank on the way", function()
+    local game = crater({
+        {
+            id = 3786,
+            title = "Morrowgrain Research",
+            objectives = { { type = "item", text = "Morrowgrain: 0/10", numFulfilled = 0, numRequired = 10 } },
+        },
+    })
+    travels(game)
+    game.only({ 3786 })
+    local bags, bank = {}, { [11040] = 6 }
+    local afar = true
+    game.api.GetItemCount = function(item, all)
+        return (bags[item] or 0) + (all and afar and bank[item] or 0)
+    end
+    local pins, lead = {}, addon.WorldMap.lead
+    addon.WorldMap.lead = function(_, _, _, _, label)
+        pins[#pins + 1] = label
+    end
+    local ok, problem = pcall(function()
+        local tours, Deeds = game.core.tours, addon.QuestTourDeeds
+        game.settle()
+        tours:start(1449)
+        local state = game.settle()
+        -- Started in the zone: it is the stop, and the window says what the bank has.
+        equal(state.kind, "stop")
+        local function said()
+            return Deeds.bank(
+                game.core,
+                { act = "collect", item = 11040, have = bags[11040] or 0, need = 10 }
+            )
+        end
+        equal(said(), "In banca ne hai 6")
+        bank[11040] = 12
+        equal(said(), "In banca ne hai 12: bastano")
+        equal(Deeds.bank(game.core, { act = "kill", npc = 1 }), nil)
+        -- In Tanaris, far from the town, then in it.
+        game.zone, game.x, game.y = 1446, 0.1, 0.9
+        equal(game.settle().kind, "travel")
+        game.x, game.y = 0.5, 0.3
+        state = game.settle()
+        equal(state.kind, "prepare")
+        equal(state.pack.passing, true)
+        equal(#state.pack.rows, 1)
+        equal(state.pack.rows[1].take, 10)
+        equal(state.pack.place.place, "Gadgetzan")
+        equal(pins[#pins], "Gimblethorn")
+        -- Taken: the round goes on.
+        bags[11040], bank[11040] = 10, 2
+        equal(game.settle().kind, "travel")
+        -- In a capital, wherever one is in it. What is left there is not proposed again.
+        bags[11040], bank[11040] = 0, 12
+        game.zone, game.x, game.y = 1456, 0.05, 0.05
+        equal(game.settle().kind, "prepare")
+        equal(tours:skip(), true)
+        equal(game.settle().kind, "travel")
+        game.zone, game.x, game.y = 1446, 0.5, 0.3
+        equal(game.settle().kind, "travel")
+        -- A client that does not count the bank from afar: the last time it was open.
+        afar = false
+        equal(said(), nil)
+        local record = { bank = { containers = { [6] = { slots = { { id = 11040, count = 4 } } } } } }
+        local private = game.core.private
+        game.core.private = {
+            record = function()
+                return record
+            end,
+        }
+        equal(said(), "In banca ne hai 4")
+        game.core.private = private
+    end)
+    addon.WorldMap.lead = lead
+    assert(ok, problem)
+end)
+
 test("the preparation counts an item for all the quests that ask for it, and waits for the client", function()
     local function asks(text, have, need)
         return { type = "item", text = text, numFulfilled = have, numRequired = need }

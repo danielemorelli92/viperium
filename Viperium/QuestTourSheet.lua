@@ -235,6 +235,25 @@ function Sheet:face(x, y, size, subject)
     return y + size
 end
 
+--- The picture of `aim` alone, before a line of text: returns the room it takes.
+function Sheet:mark(x, y, item)
+    local mark = self:take("mark", function(frame)
+        local made = CreateFrame("Frame", nil, frame)
+        made:SetSize(14, 14)
+        Widgets.itemIcon(made, 14, 0)
+        made.itemIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        return made
+    end)
+    mark:ClearAllPoints()
+    mark:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, -y)
+    Widgets.setItem(mark, item)
+    if not item then
+        mark.itemIcon:SetTexture(KILL)
+    end
+    mark.itemIcon:Show()
+    return 19
+end
+
 --- What is wanted of the enemies, a small picture and a few words: `item` is what they
 --- must leave, in a golden box; nil when it is enough to kill them.
 function Sheet:aim(x, y, width, item, text)
@@ -268,20 +287,23 @@ end
 
 -- Bars and quests -------------------------------------------------------------------
 
---- How many out of how many, inside the bar.
-function Sheet:bar(x, y, width, have, need)
+--- How many out of how many, inside the bar, and a few words after it.
+function Sheet:bar(x, y, width, have, need, note)
     local bar = self:take("bar", function(frame)
         local made = Theme.progress(frame, 18, colors.success)
         Theme.gradient(made.fill, colors.emerald, colors.success)
         made.label = Theme.text(made, "label", colors.text, "OVERLAY")
         made.label:SetPoint("CENTER")
+        made.label:SetJustifyH("CENTER")
         return made
     end)
     bar:ClearAllPoints()
     bar:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, -y)
     bar:SetWidth(width)
     Theme.setProgress(bar, have / math.max(1, need), width)
-    Theme.setText(bar.label, ("%d / %d"):format(have, need))
+    local count = ("%d / %d"):format(have, need)
+    bar.label:SetWidth(width - 8)
+    Theme.fitText(bar.label, note and count .. " · " .. note or count, "label", width - 8)
     return y + 18
 end
 

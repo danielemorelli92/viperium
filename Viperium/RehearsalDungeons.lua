@@ -228,12 +228,32 @@ add("notices", "questTour", function(stage)
             stop(1)
         end
     end)
+    -- Passing by Gadgetzan with something of the round in the bank.
     stage:after(13, function()
+        if state then
+            local pack =
+                { sign = "passing", kind = "bank", passing = true, place = addon.JourneyData.banks[6] }
+            pack.rows = {
+                {
+                    item = 11040,
+                    name = "Morrowgrain",
+                    state = "bank",
+                    have = 0,
+                    bank = 12,
+                    take = 10,
+                    mission = mission,
+                },
+            }
+            state = { kind = "prepare", round = round, stop = round.stops[2], pack = pack, way = travel.way }
+            card:tick()
+        end
+    end)
+    stage:after(16, function()
         if state then
             stop(2)
         end
     end)
-    stage:after(17, function()
+    stage:after(19, function()
         if state then
             local poor = { id = 8365, name = "Pirate Hats Ahoy!", xp = 390, full = 3900, share = 0.1 }
             state = { kind = "leave", round = round, mission = poor, count = 1 }
