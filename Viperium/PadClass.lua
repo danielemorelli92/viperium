@@ -18,6 +18,11 @@ end
 
 function View:show(chapter)
     self.mouse:choose(chapter)
+    -- A goes on by one ability, X stops and starts them.
+    local ui, player = addon.GamepadPage.ui, self.mouse.player
+    if chapter == "rotation" and ui and player then
+        ui.frame.begin = player.next
+    end
 end
 
 function View:bare(on)
@@ -42,7 +47,7 @@ function View:head()
     return {
         title = build.name,
         text = build.id == mouse.ownBuild and L.padClass.own or L.padClass.other,
-        about = build.about,
+        about = mouse.section == mouse:sections()[1][1] and build.about or nil,
         subject = self:picture(),
         chapters = mouse:sections(),
         chapter = mouse.section,

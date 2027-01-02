@@ -91,15 +91,21 @@ function Sheet:head(data)
         region:SetWidth(room)
         Theme.fitText(region, written, region.style, room)
     end
+    -- Without faces what it is stands beside the name, when both fit in one line.
+    local beside = not data.stop and (data.text or "") ~= ""
+    local wide = math.ceil(Theme.textWidth(self.title, 14)) + 18
+    beside = beside and wide + math.ceil(Theme.textWidth(self.text, 8)) <= room
     self.title:SetTextColor(unpack(data.color or colors.goldBright))
     self.title:SetPoint("TOPLEFT", left, data.stop and -18 or -6)
-    self.text:SetPoint("TOPLEFT", left, data.stop and -64 or -52)
-    local top = data.stop and faceSize + 12 or 86
+    self.text:SetPoint("TOPLEFT", beside and wide or left, data.stop and -64 or beside and -22 or -52)
+    local top = data.stop and faceSize + 12
+        or (beside or (data.text or "") == "") and (data.about and 58 or 68)
+        or 86
     self.about:SetWidth(width)
     Theme.setText(self.about, data.about or "")
     self.about:SetPoint("TOPLEFT", 0, -top)
     if data.about then
-        top = top + math.max(20, math.ceil(self.about:GetStringHeight() or 0)) + 12
+        top = top + math.max(20, math.ceil(self.about:GetStringHeight() or 0)) + 16
     end
     self.art:SetWidth(math.floor(width * 0.7))
     if data.subject and self.art.subject ~= data.subject then
