@@ -323,6 +323,18 @@ test(
                 equal(board.slot, control.slot)
             end
         end
+        -- The stronger of two rings has the choices of the other, not an empty panel.
+        local places, open = board.model.bySlot, board.slot
+        local one, two = places.Finger0Slot, places.Finger1Slot
+        local kept = { one.choices, one.better, two.choices }
+        one.choices, one.better = {}, "Finger1Slot"
+        two.choices = #two.choices > 0 and two.choices or places[open].choices
+        board:select("Finger0Slot")
+        equal(board.chosen, two.choices[1])
+        equal(board.kicker:GetText(), "Da mettere in Ring 2")
+        assert(not board.notice:IsShown())
+        one.choices, one.better, two.choices = unpack(kept, 1, 3)
+        board:select(open)
         -- Another page and back: on the slot left there.
         local left = board.slot
         pad.ui:openTab("dungeonLoot")
@@ -519,9 +531,8 @@ test("with the joystick the window takes the whole screen, and is as before with
         for _, name in ipairs({ "rail", "closeButton", "searchButton", "settingsButton", "resizeHandle" }) do
             assert(not pad.ui[name]:IsShown(), name)
         end
-        pad.press("PADFORWARD", "PAD2")
-        assert(pad.ui.stage and pad.page.strip:IsShown(), "the wheel opens over it")
-        pad.press("PADBACK")
+        pad.press("PADFORWARD")
+        assert(pad.wheel.frame:IsShown(), "the wheel opens in its place")
         assert(not frame:IsShown() and not pad.page.strip:IsShown() and not pad.ui.stage)
     end
     game.client.screenWidth, game.client.screenHeight = 1600, 1000

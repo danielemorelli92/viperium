@@ -524,10 +524,14 @@ function Client.new(options)
         if count == 0 then
             return setAnchor(self, point, nil, point, 0, 0)
         elseif type(a) == "number" then
+            -- The client takes two offsets or none: with one alone it moves nothing.
+            assert(type(b) == "number", "SetPoint with one offset")
             return setAnchor(self, point, nil, point, a, b)
         elseif type(b) == "string" then
+            assert(c == nil or type(d) == "number", "SetPoint with one offset")
             return setAnchor(self, point, a, b, c, d)
         elseif type(b) == "number" then
+            assert(type(c) == "number", "SetPoint with one offset")
             return setAnchor(self, point, a, point, b, c)
         end
         return setAnchor(self, point, a, point, 0, 0)

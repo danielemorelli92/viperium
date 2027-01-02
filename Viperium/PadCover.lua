@@ -20,7 +20,7 @@ function Cover:scrolls(...)
         over:SetPoint("BOTTOMLEFT", scroll)
         over:SetPoint("BOTTOMRIGHT", scroll)
         over:SetHeight(fadeHeight)
-        over:SetFrameLevel((self.sheet.pane:GetFrameLevel() or 1) + 2)
+        over:SetFrameLevel((self.sheet.pane:GetFrameLevel() or 1) + 40)
         local fade = over:CreateTexture(nil, "OVERLAY")
         fade:SetAllPoints()
         Theme.gradient(fade, ground, { ground[1], ground[2], ground[3], 0 })
@@ -60,7 +60,11 @@ function Cover:dress(data)
     if not sheet.width then
         return false
     end
-    self.dressed = true
+    if not self.dressed then
+        -- Over the picture of the head, which reaches under its first lines.
+        self.dressed, self.level = true, page:GetFrameLevel() or 1
+        page:SetFrameLevel(self.level + 4)
+    end
     sheet.pane:Show()
     local top = sheet:head(data)
     self.bar:SetShown(data.fraction ~= nil)
@@ -93,6 +97,7 @@ function Cover:undress()
         self.dressed, self.room = nil, nil
         self.sheet.pane:Hide()
         self.page:SetScale(1)
+        self.page:SetFrameLevel(self.level)
         self.page:ClearAllPoints()
         for _, point in ipairs(self.points) do
             self.page:SetPoint(unpack(point))

@@ -8067,6 +8067,7 @@ function Fixtures.views(ui, client)
         { "boss-mappe", "dungeonLoot", "PADRSHOULDER", guide = { "blackrockDepths", "" } },
         { "boss-mappe-tappa", "dungeonLoot", "PADRSHOULDER", guide = { "direMaulWest", "" } },
         { "boss-mappe-semplici", "dungeonLoot", "PADRSHOULDER", guide = { "sunkenTemple", "" } },
+        { "equipaggiamento-anello", "upgrades", form = "pair" },
         { "dungeons", "dungeonLoot", "PADDRIGHT" },
         { "dungeon", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths" } },
         { "dungeon-bottino", "dungeonLoot", dungeon = { dungeonKey = "blackrockDepths", chapter = "loot" } },
@@ -8765,6 +8766,30 @@ for name, all in pairs({ professionStep = false, professionSteps = true }) do
 end
 
 -- The rotation of a Rogue who plays Scaltrezza, standing at its second phase.
+-- The stronger of two rings, and the dungeons with more than one piece.
+function Fixtures.padForms.pair(ui, step, _, client)
+    local board = ui.upgrades.board
+    local rows, pieces = board.model.bySlot, {}
+    local one, two = rows.Finger0Slot, rows.Finger1Slot
+    local kept = { one.choices, one.better, two.choices, board.model.dungeons, board.slot }
+    for _, row in ipairs(board.model.slots) do
+        pieces[#pieces + 1] = #pieces < 3 and row.choices[1] or nil
+        if #two.choices == 0 then
+            two.choices = row.choices
+        end
+    end
+    one.choices, one.better = {}, two.slot
+    board.model.dungeons = {}
+    for index, key in ipairs({ "maraudon", "blackrockDepths", "sunkenTemple" }) do
+        board.model.dungeons[index] = { key = key, items = pieces }
+    end
+    step.restore = function()
+        one.choices, one.better, two.choices, board.model.dungeons, board.slot = unpack(kept, 1, 5)
+    end
+    board:select(one.slot)
+    client.settle()
+end
+
 function Fixtures.padForms.rotation(ui, step, _, client)
     local member, api = ui.core.roster.members[ui.core.character], ui.core.platform.api
     local kept = { classID = member.classID, level = member.level, spells = api.C_Spell }

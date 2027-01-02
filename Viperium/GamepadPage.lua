@@ -509,6 +509,12 @@ local function unseen(region, scroll)
     return not place or Stops.hidden({ scroll = scroll, place = place })
 end
 
+-- The corner where the picture of X stands is scrolled away: it would be over what is above.
+local function topCut(region, scroll)
+    local place, window = Stops.place(region), scroll and Stops.place(scroll)
+    return place ~= nil and window ~= nil and place[4] > window[4] + 1
+end
+
 -- A picture of a button stands on a corner of what it presses or turns.
 local function put(sign, region, button)
     sign:SetFrameStrata(region:GetFrameStrata())
@@ -687,7 +693,9 @@ local function legend()
     writeNews(line)
     local own, scroll = wanted()
     Page.told = own
-    Page.goldSign:SetShown(own ~= nil and not own.padSigned and not unseen(own, scroll))
+    Page.goldSign:SetShown(
+        own ~= nil and not own.padSigned and not unseen(own, scroll) and not topCut(own, scroll)
+    )
     if Page.goldSign:IsShown() then
         put(Page.goldSign, own, "PAD3")
         Page.goldSign:SetPoint("CENTER", own, "TOPRIGHT", 0, 0)

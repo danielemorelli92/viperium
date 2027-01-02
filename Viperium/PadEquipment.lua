@@ -103,5 +103,12 @@ function Equipment.arrange(board, width)
     board.panel:SetPoint("TOPLEFT", left, -top)
     local own = board:arrangeChosen(room - 18)
     board.panel:SetSize(room, math.max(own, height - top))
-    board:arrangeDungeons(math.max(height, top + own) + 16, width)
+    -- The cards under it are never cut by the end of the screen: when they do not
+    -- fit their title alone closes it, and the cross goes down to them.
+    local below, screen = math.max(height, top + own) + 16, board.scroll:GetHeight()
+    if below + 32 < screen and below + 32 + board.cardHeight > screen then
+        below = screen - 32
+        board.panel:SetHeight(below - 16 - top)
+    end
+    board:arrangeDungeons(below, width)
 end

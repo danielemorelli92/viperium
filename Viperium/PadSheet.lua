@@ -18,7 +18,8 @@ local function buildHead(self)
     local pane, platform = self.pane, self.core.platform
     -- Far behind: the figures of the picture are not who the sheet is about.
     self.art = addon.Art.banner(pane, platform, ground, true, 0.6)
-    self.art:SetFrameLevel(self.frame:GetFrameLevel())
+    -- Over the stone of the window: on the same level the game draws it under.
+    self.art:SetFrameLevel((self.frame:GetFrameLevel() or 1) + 1)
     self.art:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", 0, addon.GamepadStage.top)
     self.art:SetHeight(artHeight)
     local fade = self.art.canvas:CreateTexture(nil, "OVERLAY", nil, 2)

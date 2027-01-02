@@ -2508,6 +2508,10 @@ The owner saw that nearly every box had sharp corners, unlike the rest of the ga
 - **Diagnostica** keeps the page of the mouse, larger: it is a tool for who develops the addon, with texts to be copied with a keyboard.
 - **Suoni and Avvisi** (`PadSounds.lua`, `PadNoticeOptions.lua`) are forms of their own, because their pages of the mouse are tables of small buttons. X belongs to the chosen sound and only plays it; on the switch of all the sounds there is none. **Feste del gioco and a quest of a dungeon** (`PadOver.lua`) keep what is drawn for the mouse under the head of the joystick. A test goes through the pages of the menu: a new one without its own for the joystick makes it fail.
 - **The guide of a profession and the page of a discovery** keep the steps drawn for the mouse under the head of the joystick (`PadCover.lua`), since what they say is already one thing after the other.
+- **The wheel closes the window** (owner, 2027-01-02, after a guild member played with it): opened again with the window on the screen, the wheel takes its place, and B goes to the game. It replaces "B goes back to the page"; over a board (an answer, a guide) B still goes back to it.
+- **`SetPoint` always with both offsets.** With one alone the client took it as zero (seen in the lists of 3.155.0: icons at the edge, cut), while the simulator used it. `tests/preview_client.lua` refuses it now.
+- **A button drawn over a card is a stop of its own, also when it is a sibling of the card**: what counts is where it stands (`laid` in `GamepadStops.lua`). `Fixtures.reached` fails every preview with a control that the cross cannot reach.
+- **The picture of a head stands a level over the window**: on the same level as the window's ground it was not seen in the game. The cause is our reading of a screenshot, to be confirmed there.
 
 ## Cooking goes on with the fish (owner, 2027-01-01)
 
