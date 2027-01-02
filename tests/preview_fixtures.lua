@@ -4308,7 +4308,8 @@ function Fixtures.views(ui, client)
         end
     end
     -- `state` = { done = { quest = true }, taken = { quest = true }, held = { item =
-    -- count }, spells = { spell = true }, follow = the chosen one, buy = true }.
+    -- count }, spells = { spell = true }, follow = the chosen one, buy = true,
+    -- recipes = { spell = true } known, unread = true for recipes never read }.
     local function specialization(name, rows, state)
         local saved = {}
         local view
@@ -4316,7 +4317,7 @@ function Fixtures.views(ui, client)
             name = name,
             page = "rewardRecipeMaterials",
             -- `guided`: the window of Guidami in the place of the page.
-            root = state.guided and function()
+            root = state.guided and not state.ranks and function()
                 return ui.guidamiObjective
             end or nil,
             open = function()
@@ -4356,6 +4357,11 @@ function Fixtures.views(ui, client)
                 saved.enum = api.Enum
                 api.Enum = setmetatable({ SpellBookSpellBank = { Player = 0 } }, { __index = saved.enum })
                 core.settings.specializations = { [core.character] = { buy = state.buy } }
+                core.recipes.learning = function(_, recipe)
+                    if not state.unread then
+                        return state.recipes ~= nil and state.recipes[recipe.spell] == true
+                    end
+                end
                 if state.class then
                     local member = core.roster.members[core.character]
                     saved.class, saved.level = member.classID, member.level
@@ -4375,11 +4381,16 @@ function Fixtures.views(ui, client)
                 end
                 if state.guided then
                     view:setGuidamiActive(true, true)
-                    ui:toggle()
+                    if state.ranks then
+                        view:openChapter(1)
+                    else
+                        ui:toggle()
+                    end
                 end
                 client.settle()
             end,
             after = function()
+                core.recipes.learning = nil
                 core.profiles:localProfile(core.character).professions = saved.professions
                 api.C_QuestLog, api.C_Item.GetItemCount, api.C_SpellBook = saved.log, saved.count, saved.book
                 core.settings.specializations = saved.settings
@@ -4431,11 +4442,31 @@ function Fixtures.views(ui, client)
     -- Guidami with a recipe to get, pieces to make and an enemy to look for.
     for name, state in pairs({
         ricetta = { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith" },
+        leggi = { taken = taken, follow = "weaponsmith", unread = true },
+        crea = {
+            taken = taken,
+            held = { [3853] = 1, [3859] = 20 },
+            follow = "weaponsmith",
+            recipes = { [3496] = true },
+        },
+        -- The chapter of the ranks says what comes first.
+        salire = { taken = taken, follow = "weaponsmith", ranks = true },
         ordine = { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith", buy = true },
     }) do
         state.guided = true
         specialization("progressione-professioni-specializzazione-guidami-" .. name, { smith }, state)
     end
+    specialization(
+        "progressione-professioni-specializzazione-guidami-raccogli",
+        { smith, row(186, "Estrazione", 250) },
+        {
+            follow = "armorsmith",
+            done = { [2756] = true, [2757] = true, [2760] = true },
+            taken = { [2761] = true },
+            held = { [3860] = 25 },
+            guided = true,
+        }
+    )
     specialization(
         "progressione-professioni-specializzazione-guidami-nemici",
         { tanner },

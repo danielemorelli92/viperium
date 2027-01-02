@@ -68,6 +68,16 @@ function View:redraw()
     self.page:layout()
 end
 
+--- Where the joystick begins: on the advised path, then on the step to do.
+function View:begin()
+    if not self.key then
+        return self.choice.begin
+    end
+    local row = self.steps.rows[self.steps.next or 0]
+    local button = row and row.buttons[1]
+    return button and button:IsShown() and button or nil
+end
+
 --- Back to what was chosen: neither comparing nor on a special quest.
 function View:forget()
     self.choosing, self.special = nil, nil
@@ -103,6 +113,12 @@ end
 
 function run.craft(self, profession)
     self.core.recipes:openProfession(profession)
+end
+
+function run.gather(self, request)
+    if self.page.openGathering then
+        self.page.openGathering(request)
+    end
 end
 
 function run.order(self)
@@ -410,14 +426,18 @@ function View:draw(selected, width, top, wanted)
     for _, step in ipairs(guide.steps) do
         step.buttons = step.state ~= "done" and buttons(self, step) or nil
     end
-    local now = guide.next
+    local now, page = guide.next, self.page
+    if now and now.buttons and now.buttons[1] and page.guideToggle:IsShown() and not page.farmingEnabled then
+        -- One golden button on a page: «Guidami», until it is started.
+        now.buttons[1].quiet = true
+    end
     for _, step in ipairs(guide.steps) do
         -- The next step has its buttons under it, the others one on the side.
         if step ~= now and step.buttons then
             step.side, step.buttons = step.buttons[1], nil
         end
     end
-    local bottom = self.steps:draw(guide.steps, main, 0, top)
+    local bottom = self.steps:draw(guide.steps, main, 0, top, guide.at)
     if guide.text then
         Theme.setText(self.message, Names.prose(guide.text))
         self.message:Show()

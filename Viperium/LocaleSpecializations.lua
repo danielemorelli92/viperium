@@ -6,6 +6,8 @@ local L = addon.L
 L.specialization = {
     chapters = { "Salire di livello", "Specializzazione" },
     special = "Missione speciale",
+    -- On the ranks, while Guidami leads through the other chapter.
+    first = "Guidami porta prima a %s, poi torna qui",
     -- The kind of the step in the window of Guidami.
     guidami = "SPECIALIZZAZIONE · %d DI %d",
     -- On the card of a path, above its name.
@@ -23,6 +25,7 @@ L.specialization = {
     get = "Procurati %d %s",
     canMake = "Lo sai già creare",
     rankFor = "Si crea con %s a %d",
+    usePattern = "Usa la ricetta che hai nelle borse",
     trainer = "Ricetta dal maestro",
     trainerAt = "Ricetta da %s, %s",
     materials = "Materiali: %s",
@@ -80,6 +83,7 @@ L.specialization = {
         questsText = "%d, già fatte %d",
         make = "Oggetti da creare",
         gather = "Altri oggetti da portare",
+        dungeon = "Dungeon",
         mine = "L'hai già",
         none = "niente",
     },
@@ -149,7 +153,7 @@ L.specialization = {
     -- What to know before choosing, by path or by profession.
     notes = {
         [164] = "Armorsmith e Weaponsmith si escludono. Per cambiare si ricomincia la professione da capo.",
-        [165] = "Se ne può avere una sola e, per ora, non si cambia nemmeno ricominciando la professione: scegli bene.",
+        [165] = "Se ne può avere una sola e, per ora, non si cambia nemmeno ricominciando la professione.",
         [202] = "Gnomish e Goblin si escludono. Per cambiare si ricomincia la professione da capo.",
         gnomish = "La tessera che ricevi dura 14 giorni e serve solo per imparare ricette nuove dal maestro. Oglethorpe Obnoticus la rinnova per 2 monete d'oro.",
         goblin = "La tessera che ricevi dura 14 giorni e serve solo per imparare ricette nuove dal maestro. Nixx Sprocketspring la rinnova per 2 monete d'oro. Goblin Sapper Charge può usarla ogni ingegnere.",

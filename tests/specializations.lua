@@ -39,7 +39,9 @@ local function character(classID, level, skills)
         return { professions = { values = skills }, equipment = state.equipment }
     end
     core.recipes.learning = function(_, recipe)
-        return state.recipes[recipe.spell] == true
+        if not state.unread then
+            return state.recipes[recipe.spell] == true
+        end
     end
     core.roster.members[core.character].level = level
     core.roster.members[core.character].classID = classID
@@ -312,6 +314,31 @@ test("specializations: Guidami puts the chosen one first, and waits for the rank
     equal(Spec.task(young, 164), nil)
 end)
 
+test("specializations: a piece that waits for its rank leaves the turn to the next one", function()
+    local core, state = character(1, 46, { skill(164, 215) })
+    Spec.follow(core, "armorsmith")
+    for _, id in ipairs({ 2756, 2757, 2760, 2761, 2762, 2763, 2764 }) do
+        state.done[id] = true
+    end
+    state.taken[2771] = "active"
+    local guide, now, index = Spec.task(core, 164)
+    local first
+    for at, row in ipairs(guide.steps) do
+        first = first or row.state ~= "done" and at or nil
+    end
+    assert(guide.steps[first].blocked and first < index and now.need)
+    -- The page and Panoramica say what Guidami says.
+    local read = Spec.read(core, "armorsmith")
+    equal(read.at, index)
+    equal(read.next.title, now.title)
+    -- Once it is had nothing can be done: the first one missing, and the ranks go on.
+    state.held[now.item] = now.need.need
+    read = Spec.read(core, "armorsmith")
+    equal(read.at, nil)
+    equal(read.next.title, guide.steps[first].title)
+    equal(Spec.task(core, 164), nil)
+end)
+
 test("specializations: the step of Guidami is the one of the page", function()
     local core, state = character(8, 46, { skill(165, 240) })
     local row = { id = 165, name = "Fixture", rank = 240, maximum = 300 }
@@ -344,6 +371,100 @@ test("specializations: the step of Guidami is the one of the page", function()
     view:renewSpecialization()
     equal(view.guidamiState, ranks)
     assert(read)
+end)
+
+-- The window of Guidami for the first piece of Weaponsmith.
+local function pieceWindow(state, core, row)
+    local view = setmetatable(
+        { core = core, requestRouteItem = function() end },
+        { __index = addon.RewardRecipeMaterialsView }
+    )
+    state.taken[5302] = "active"
+    Spec.follow(core, "weaponsmith")
+    view:chooseGuided({ title = "ranks" }, row)
+    return view.guidamiState
+end
+
+test("specializations: a piece to make, from recipes never read to the crafting", function()
+    local row = skill(164, 232)
+    local core, state = character(1, 46, { row })
+    -- Never read: nobody knows whether the recipe is there.
+    state.unread = true
+    local now = pieceWindow(state, core, row)
+    local read = L.farmReadProfession:format(addon.Widgets.display(L.professionNames[164]))
+    equal(now.title, read)
+    equal(now.openProfession, true)
+    equal(#now.facts, 0)
+    equal(now.map, nil)
+    local sword = step(Spec.read(core, "weaponsmith"), "Moonsteel Broadsword")
+    equal(sword.actions[1][1], "craft")
+    assert(sword.meta:find(read, 1, true), sword.meta)
+    -- To learn: who gives it and where, before all, and no coordinates.
+    state.unread = nil
+    now = pieceWindow(state, core, row)
+    equal(now.facts[1][1], L.guidamiFacts.vendor)
+    equal(now.facts[2][1], L.guidamiFacts.zone)
+    equal(#now.facts, 2)
+    equal(#now.lines, 0)
+    assert(now.map.x)
+    -- Already bought.
+    state.held[12163] = 1
+    now = pieceWindow(state, core, row)
+    equal(now.facts[1], T.usePattern)
+    equal(now.map, nil)
+    -- Known: its materials, once.
+    state.recipes[sword.craft.spell] = true
+    now = pieceWindow(state, core, row)
+    equal(now.action, "craft")
+    equal(#now.facts, 0)
+    assert(now.lines[1].need > 0)
+end)
+
+test("specializations: a material the character gathers opens where to farm", function()
+    local smith = skill(164, 245)
+    local core, state = character(1, 46, { smith, skill(186, 245) })
+    local quests = { [2756] = true, [2757] = true, [2760] = true }
+    state.done = quests
+    local bars = step(Spec.read(core, "armorsmith"), "Mithril Bar")
+    equal(bars.gather.skill, 186)
+    equal(bars.actions[1][1], "gather")
+    assert(bars.gather.map)
+    -- Without Mining it is bought.
+    core, state = character(1, 46, { smith })
+    state.done = quests
+    bars = step(Spec.read(core, "armorsmith"), "Mithril Bar")
+    equal(bars.gather, nil)
+    equal(#bars.actions, 0)
+end)
+
+test("specializations: the ranks say what comes first, and a pair goes back to them", function()
+    local smith = skill(164, 232)
+    local core, state = character(1, 46, { smith })
+    local view = setmetatable({
+        core = core,
+        farmingEnabled = true,
+        selectedSkill = 164,
+        requestRouteItem = function() end,
+    }, { __index = addon.RewardRecipeMaterialsView })
+    view:chooseGuided({ title = "ranks" }, smith)
+    equal(view:guidedSpecial(), nil)
+    Spec.follow(core, "weaponsmith")
+    view:chooseGuided({ title = "ranks" }, smith)
+    equal(view:guidedSpecial(), Spec.name(Data.paths.weaponsmith))
+    view.selectedSkill = 186
+    equal(view:guidedSpecial(), nil)
+    -- At 300 and with the specialization, the page goes on with Mining.
+    state.done[5302], state.spells[9787] = true, true
+    view.guided, view.chapter = 164, 2
+    equal(view:joinedSkill({ skill(164, 300), skill(186, 40) }, 164), 186)
+    equal(view.chapter, nil)
+end)
+
+test("specializations: the masteries name their Dungeon", function()
+    local core = character(1, 55, { skill(164, 260) })
+    local rows = Spec.costs(core, Spec.read(core, "axesmith"))
+    equal(rows[#rows][1], T.costs.dungeon)
+    equal(rows[#rows][2], addon.DungeonCatalogue.name(core.platform, "lowerBlackrockSpire"))
 end)
 
 test("specializations: Cerca opens the chapter by its word and a path by its name", function()

@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- **Professioni › Specializzazione asks first which one you want**: the specializations stand side by side, with whom each is for, what only it makes and what is left to do. Once one is chosen the page becomes its guide, step by step; **Cambia scelta** goes back to the comparison at any time, also after it is learned. The choice is only about the guide: in the game it counts with the last quest. Each of the ten has its own painting.
+- **Professioni › Specializzazione asks first which one you want**: the specializations stand side by side, with whom each is for, what only it makes and what is left to do, the Dungeon of the masteries too. Once one is chosen the page becomes its guide, step by step; **Cambia scelta** goes back to the comparison at any time, also after it is learned. The choice is only about the guide: in the game it counts with the last quest. Each of the ten has its own painting.
 - The chapter appears when the profession has the points the game asks for (225 in Leatherworking, 200 in Blacksmithing and Engineering, 250 for the masteries of a Weaponsmith). The professions without a specialization no longer have it.
-- **Guidami puts the chosen specialization first**: who to talk to, which recipe to get, what to craft or gather, with **Portami qui**. When a step asks for a rank or a level you do not have yet, it goes back to levelling the profession and resumes by itself; once the specialization is taken it goes on with the profession. The same with the joystick. New files: close and open the game again. Not tried in the game yet.
+- **Guidami puts the chosen specialization first**: who to talk to, which recipe to get, what to craft or gather, with **Portami qui**. When a step asks for a rank or a level you do not have yet, it goes back to levelling the profession and resumes by itself; once the specialization is taken it goes on with the profession, and meanwhile **Salire di livello** says what comes first. What the character can gather opens **Dove farmare**; a recipe already in the bags is the one to use; a profession never read asks to be opened first. The same with the joystick. New files: close and open the game again. Not tried in the game yet.
 
 ## 3.155.0
 

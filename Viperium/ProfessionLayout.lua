@@ -330,6 +330,14 @@ function View:layout(width)
         strip = 8 + Theme.layoutChoices(self.chapters, width)
     end
     local top = self.bared and 0 or bannerHeight + strip + 10
+    local ahead = not special and chapter and self:guidedSpecial()
+    self.specialLead:SetShown(ahead ~= nil and ahead ~= false)
+    if ahead then
+        Theme.setLink(self.specialLead, L.specialization.first:format(ahead))
+        self.specialLead:ClearAllPoints()
+        self.specialLead:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -top)
+        top = top + 32
+    end
     if special then
         layoutSpecialization(self, width, top)
         return

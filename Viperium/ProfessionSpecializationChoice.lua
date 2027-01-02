@@ -29,7 +29,23 @@ function Choice.new(parent, core, act)
     self.back = Theme.actionButton(frame, "secondary", T.backToGuide, 170, function()
         act.back()
     end, 30)
+    -- B of the joystick goes back to the guide too.
+    self.back.leadsBack = "link"
     return self
+end
+
+-- The followed path and the advised one before the others: with more than a row
+-- of columns they are in sight at once.
+local function inOrder(view)
+    local first, others = {}, {}
+    for _, key in ipairs(view.keys) do
+        local ahead = key == view.following or not view.following and view.advised[key] ~= nil
+        table.insert(ahead and first or others, key)
+    end
+    for _, key in ipairs(others) do
+        first[#first + 1] = key
+    end
+    return first
 end
 
 local function text(parent, style, color)
@@ -158,6 +174,10 @@ function Choice:draw(view, width, top)
 
     local across = math.max(1, math.min(#keys, math.floor((width + gap) / (tightest + gap))))
     local wide = math.min(widest, math.floor((width - (across - 1) * gap) / across))
+    keys = across < #keys and inOrder(view) or keys
+    -- X of the joystick presses the golden button of the column it stands on.
+    local joystick = addon.GameWindows.gamepad(self.core.platform)
+    self.begin = nil
     for index = 1, math.max(#keys, #self.columns) do
         local key = keys[index]
         if key and not self.columns[index] then
@@ -203,7 +223,10 @@ function Choice:draw(view, width, top)
                     self.act.choose(key)
                 end
             end
-            local gold = mine or not changing and view.advised[key] ~= nil
+            local gold = joystick or mine or not changing and view.advised[key] ~= nil
+            if mine or not changing and view.advised[key] or not self.begin then
+                self.begin = column.picture
+            end
             for control, shown in pairs({ [column.gold] = gold, [column.plain] = not gold }) do
                 control:SetShown(shown)
                 control:SetWidth(inner)

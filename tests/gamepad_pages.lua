@@ -1962,20 +1962,35 @@ test("Specializzazione with the joystick: the choice, then its guide, and X star
     equal(view:head().chapter, "special")
     local page = mouse.specialization
     assert(page.choice.frame:IsShown() and not view:head().gold)
-    pad.page.read()
-    -- The stick reaches the button of each path, and A takes one.
-    local column = page.choice.columns[1]
-    local wanted = column.gold:IsShown() and column.gold or column.plain
-    for _ = 1, 12 do
-        if pad.page.chosen and pad.page.chosen.control == wanted then
-            break
-        end
-        pad.press("PADDDOWN")
-        pad.wait(0.2)
+    local function look()
+        pad.wait(0.5)
+        view:settle()
+        pad.wait(0.5)
     end
-    equal(pad.page.chosen.control, wanted)
-    pad.press("PAD1")
-    view:settle()
-    equal(page.key, addon.SpecializationData.order[165][1])
-    assert(mouse.guidamiState.special and view:head().gold)
+    look()
+    -- It begins on the advised path, and X takes the one it stands on.
+    local columns = page.choice.columns
+    equal(pad.page.chosen.control, page.choice.begin)
+    equal(pad.page.golden(), columns[1].gold)
+    pad.press("PADDRIGHT")
+    equal(pad.page.golden(), columns[2].gold)
+    pad.press("PAD3")
+    look()
+    local taken = addon.Specializations.followed(core, 165)
+    equal(page.key, taken)
+    assert(not page.advised[taken], "X took the advised path from another one")
+    assert(mouse.guidamiState.special == taken)
+    -- On the guide A does the step and X, from anywhere, starts Guidami.
+    equal(pad.page.chosen.control, page:begin())
+    equal(pad.page.chosen.control.kind, "secondary")
+    equal(pad.page.caption(pad.page.golden()), addon.L.farmToggleOff)
+    -- «Cambia scelta» compares them again; B goes back to the guide.
+    page.change:GetScript("OnClick")(page.change)
+    look()
+    assert(not page.key and not view:head().gold)
+    equal(pad.page.chosen.control, page.choice.begin)
+    pad.press("PAD2")
+    look()
+    equal(page.key, taken)
+    equal(pad.ui.page, "rewardRecipeMaterials")
 end)

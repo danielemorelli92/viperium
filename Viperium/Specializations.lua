@@ -224,9 +224,19 @@ local function professionName(id)
     return addon.L.professionNames[id]
 end
 
+-- Nil while the recipes of the profession were never read.
 local function learned(core, profession, craft)
-    return core.recipes ~= nil
-        and core.recipes:learning({ spell = craft.spell, profession = profession }) == true
+    if core.recipes then
+        return core.recipes:learning({ spell = craft.spell, profession = profession })
+    end
+end
+
+-- Whether a pattern is in the bags, where it can be used.
+local function inBags(core, id)
+    local api = core.platform.api
+    local count = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
+    local held = count and core.platform:read(count, id, false)
+    return addon.isInteger(held, 1, 10000000)
 end
 
 -- What is still to gather for `count` more pieces.
@@ -239,7 +249,7 @@ local function materials(core, craft, count)
     return addon.L.specialization.materials:format(table.concat(texts, ", "))
 end
 
--- Where a pattern comes from, and how to get there.
+-- Where a pattern comes from, how to get there, and the source itself.
 local function patternSource(core, craft)
     local source = addon.RecipeSources.of({ item = craft.pattern, spell = craft.spell }, core)
     if not source then
@@ -258,7 +268,7 @@ local function patternSource(core, craft)
     if action then
         action[3] = addon.L.specialization.recipeMap
     end
-    return addon.RecipeSources.text(source), action
+    return addon.RecipeSources.text(source), action, source
 end
 
 -- Who teaches a recipe that has no pattern, and how to get there.
@@ -271,12 +281,24 @@ local function recipeTrainer(core, path, craft)
     end
     local name = display(addon.GameNames.npc(place.npc))
     local zone = display(addon.ItemSources.zoneName(core, place.map) or "")
-    return T.trainerAt:format(name, zone), { "place", addon.ItemSources.withName(place, name), T.recipeMap }
+    return T.trainerAt:format(name, zone),
+        { "place", addon.ItemSources.withName(place, name), T.recipeMap },
+        { kind = "trainer", name = place.npc, place = zone }
 end
 
 local function price(core, id, count)
     local seen = core.prices and core.prices:auction(id)
     return seen and addon.L.specialization.auctionPrice:format(core.prices:money(seen.price * count)) or nil
+end
+
+-- Where the character can gather a material itself, for "Dove farmare".
+local function gathering(core, item)
+    local skill, from = addon.GatheringAdvisor.source(item)
+    if skill and addon.WorldGear.profession(core, skill) then
+        local advisor = addon.GatheringAdvisor
+        local zone = advisor.zones(core, advisor.goal(core, skill, nil, from))[1]
+        return zone and { skill = skill, item = from, map = zone.map } or nil
+    end
 end
 
 -- One thing a quest wants: how many there are, and how to get the others.
@@ -297,26 +319,40 @@ local function needStep(core, list, path, need, makes)
         local rank = own and own.rank or 0
         local parts, actions = {}, {}
         local ready = learned(core, path.profession, craft)
-        if ready then
+        local early = rank < craft.rank
+        local unread, source = ready == nil and not early, nil
+        if unread then
+            -- Known or not, only the window of the profession can tell.
+            parts[1] = L.farmReadProfession:format(display(professionName(path.profession)))
+            actions[1] = { "craft", path.profession, L.guideOpenProfession }
+        elseif ready then
             parts[1] = T.canMake
             actions[1] = { "craft", path.profession, L.guideOpenProfession }
         else
-            if rank < craft.rank then
+            if early then
                 parts[1] = T.rankFor:format(professionName(path.profession), craft.rank)
             end
-            if craft.pattern then
-                local text, action = patternSource(core, craft)
-                parts[#parts + 1] = text
-                actions[1] = action
+            local text, action
+            if craft.pattern and inBags(core, craft.pattern) then
+                text = T.usePattern
+            elseif craft.pattern then
+                text, action, source = patternSource(core, craft)
             elseif not craft.taught then
-                local text, action = recipeTrainer(core, path, craft)
-                parts[#parts + 1] = text
-                actions[1] = action
+                text, action, source = recipeTrainer(core, path, craft)
             end
+            parts[#parts + 1] = text
+            actions[1] = action
         end
         -- Nothing to do for it until the profession gets there.
-        step.blocked = not ready and rank < craft.rank
-        step.craft = { spell = craft.spell, ready = ready, missing = missing, materials = craft.materials }
+        step.blocked = not ready and early
+        step.craft = {
+            spell = craft.spell,
+            ready = ready,
+            unread = unread,
+            missing = missing,
+            materials = craft.materials,
+            source = source,
+        }
         step.source = not ready and parts[1] and table.concat(parts, " · ") or nil
         parts[1] = parts[1] and table.concat(parts, " · ") .. "\n" or ""
         step.meta = parts[1] .. materials(core, craft, missing)
@@ -339,6 +375,8 @@ local function needStep(core, list, path, need, makes)
         step.actions = { { "spots", { spots = need.spots, name = need.name }, T.enemyMap } }
     else
         step.meta = addon.joined(T.kinds[need.kind], price(core, need.item, missing))
+        step.gather = gathering(core, need.item)
+        step.actions = { step.gather and { "gather", step.gather, L.gatherMapOpen } or nil }
     end
 end
 
@@ -691,10 +729,21 @@ function Specializations.read(core, key)
         questSteps(core, list, path, quests, makes)
     end
     guide.total, guide.done = #list, 0
-    for _, step in ipairs(list) do
-        guide.done = guide.done + (step.state == "done" and 1 or 0)
-        guide.next = guide.next or step.state ~= "done" and step or nil
+    -- What can be done now, at the place `at`: a piece that waits for its rank
+    -- leaves the turn to another piece, never to a later quest. With nothing to do
+    -- the next step is the first one missing. The page, Panoramica and Guidami
+    -- all show this one.
+    local first, waits
+    for index, step in ipairs(list) do
+        if step.state == "done" then
+            guide.done = guide.done + 1
+        elseif not guide.at and not waits then
+            waits = step.gate or first and not step.need
+            guide.at = not waits and not step.blocked and index or nil
+            first = first or step
+        end
     end
+    guide.next = guide.at and list[guide.at] or first
     guide.finished = state == "learned"
     return guide
 end
@@ -726,13 +775,14 @@ function Specializations.costs(core, guide)
     if Specializations.makes(core) and path.plans and plansNeeded(core, path) then
         groups = { path.plans, path }
     end
-    local total, left, make, gather = 0, 0, 0, 0
+    local total, left, make, gather, dungeon = 0, 0, 0, 0, nil
     for _, group in ipairs(groups) do
         for _, quest in ipairs(group) do
             local _, over = version(core, quest)
             total = total + 1
             if not over then
                 left = left + 1
+                dungeon = dungeon or quest.dungeon
                 for _, need in ipairs(quest.needs or {}) do
                     local missing = math.max(0, need.count - addon.PieceCosts.held(core, need.item))
                     if need.craft then
@@ -750,6 +800,9 @@ function Specializations.costs(core, guide)
         { T.make, make > 0 and tostring(make) or T.none, make == 0 },
         { T.gather, gather > 0 and tostring(gather) or T.none, gather == 0 },
     }
+    if dungeon then
+        rows[#rows + 1] = { T.dungeon, display(addon.DungeonCatalogue.name(core.platform, dungeon) or "") }
+    end
     return rows
 end
 
@@ -899,18 +952,8 @@ end
 function Specializations.task(core, profession)
     local key = Specializations.followed(core, profession)
     local guide = key and Specializations.read(core, key)
-    if not guide or guide.state == "learned" or guide.state == "closed" then
+    if not guide or not guide.at or guide.state == "learned" or guide.state == "closed" then
         return nil
     end
-    local blocked = false
-    for index, step in ipairs(guide.steps) do
-        if step.state ~= "done" then
-            if step.gate or blocked and not step.need then
-                return nil
-            elseif not step.blocked then
-                return guide, step, index
-            end
-            blocked = true
-        end
-    end
+    return guide, guide.next, guide.at
 end

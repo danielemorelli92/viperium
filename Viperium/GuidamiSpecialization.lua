@@ -5,6 +5,7 @@ local _, addon = ...
 local L, Names, View = addon.L, addon.GameNames, addon.RewardRecipeMaterialsView
 local Spec = addon.Specializations
 local itemLabel = View.ui.itemLabel
+local display = addon.Widgets.display
 
 -- Who to talk to and where, then what the quest wants first or still lacks.
 local function questStep(state, step)
@@ -26,11 +27,40 @@ local function questStep(state, step)
     state.facts[#state.facts + 1] = step.extra and Names.prose(step.extra) or nil
 end
 
+-- Who gives a recipe, as the rows of the window.
+local function giver(source)
+    local labels = L.guidamiFacts
+    local label = labels[source.kind]
+    if not label or not source.name or source.rank then
+        return { addon.RecipeSources.fact(source) }
+    end
+    return {
+        { label, display(Names.npc(source.name, source.kind == "drop")) },
+        source.place and source.place ~= "" and { labels.zone, display(source.place) } or nil,
+    }
+end
+
 -- The pieces to make with what they take, or where the recipe is learned.
-local function craftStep(self, state, step)
+local function craftStep(self, state, step, skill)
     local craft = step.craft
     local name = itemLabel(self.core.platform, step.item)
+    if craft.unread then
+        state.goal, state.openProfession = nil, true
+        state.title = L.farmReadProfession:format(display(L.professionNames[skill.id]))
+        state.facts = {}
+        return
+    elseif not craft.ready then
+        state.goal = nil
+        state.title = L.professionNext.learn:format(name)
+        state.facts = craft.source and giver(craft.source)
+            or { step.source and Names.prose(step.source) or nil }
+        return
+    end
+    state.action, state.recipe, state.openProfession = "craft", craft.spell, true
+    state.title = L.professionStepTitles.craft:format(craft.missing, name)
     state.linesTitle = L.guidamiMaterials
+    -- The rows of the materials say it all.
+    state.facts = {}
     for id, each in craft.materials:gmatch("(%d+)x(%d+)") do
         id = tonumber(id)
         state.lines[#state.lines + 1] = {
@@ -39,14 +69,6 @@ local function craftStep(self, state, step)
             have = addon.PieceCosts.held(self.core, id),
             need = each * craft.missing,
         }
-    end
-    if craft.ready then
-        state.action, state.recipe, state.openProfession = "craft", craft.spell, true
-        state.title = L.professionStepTitles.craft:format(craft.missing, name)
-    else
-        state.goal = nil
-        state.title = L.professionNext.learn:format(name)
-        state.facts = { step.source and Names.prose(step.source) or nil }
     end
 end
 
@@ -70,6 +92,8 @@ local function placeStep(self, state, step)
                 spots = target.spots,
             }
         end
+    elseif name == "gather" then
+        state.action, state.gather, state.map = "gather", target, { map = target.map }
     end
 end
 
@@ -96,7 +120,7 @@ function View:specializationState(skill)
     else
         placeStep(self, state, step)
         if step.craft then
-            craftStep(self, state, step)
+            craftStep(self, state, step, skill)
         end
         if not state.facts and step.meta then
             state.facts = { Names.prose(step.meta) }
@@ -110,6 +134,15 @@ function View:specializationState(skill)
         end
     end
     return self:finishState(state, skill)
+end
+
+--- The name of the specialization Guidami leads through before the ranks of the
+--- profession on the page.
+function View:guidedSpecial()
+    local state = self.farmingEnabled and self.guidedRow and self.guidamiState
+    if state and state.special and self.guidedRow.id == self.selectedSkill then
+        return Spec.name(addon.SpecializationData.paths[state.special])
+    end
 end
 
 --- What Guidami follows: the specialization when there is something to do for

@@ -43,7 +43,10 @@ function View:joinedSkill(skills, id)
         successor = nil
     end
     if successor then
-        id = id == self.guided and successor or id
+        if id == self.guided then
+            -- From its ranks: the chapter open was of the other profession.
+            id, self.chapter = successor, nil
+        end
         self.guided, self.lastGuided = successor, successor
     end
     return id

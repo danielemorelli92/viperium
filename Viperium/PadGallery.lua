@@ -393,6 +393,18 @@ function Professions:show(chapter)
     self.mouse:openChapter(chapter == "special" and 2 or 1)
 end
 
+--- The choice, or another guide, begins where there is something to do.
+function Professions:settle()
+    Gallery.settle(self)
+    local page = self.inside and self.mouse.chapter == 2 and self.mouse.specialization
+    local seen = page and (page.key or "choice") or nil
+    if seen and seen ~= self.seen then
+        -- Read again: the golden button of the head is known only now.
+        addon.GameWindows.ui.frame.begin, addon.GamepadPage.settling = page:begin(), true
+    end
+    self.seen = seen
+end
+
 function Professions:head()
     local mouse = self.mouse
     local skill = mouse:shownSkill()
@@ -404,6 +416,10 @@ function Professions:head()
     local special = mouse:specialChapter()
     local second = special ~= nil and mouse.chapter == 2
     local starts = mouse.guideToggle:IsShown() and not mouse.farmingEnabled
+    -- Among the paths X chooses: no second golden button.
+    if second and mouse.specialization and not mouse.specialization.key then
+        starts = false
+    end
     return {
         title = entry.title,
         text = entry.lines[2],
