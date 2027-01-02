@@ -4,6 +4,15 @@
 
 - **Missioni › Fai spazio**: how many of the 40 places of the journal are taken, and what can be left to make room, whenever you want it: the quest that is worth the least first, with its zone, how much of it is done and its experience. **Abbandona** asks first and says what is lost, one quest at a time. Quests to be handed in are never in the list: a line says how many there are, because handing them in frees a place for nothing. A quest that opens others counts what those give too. Never there: class quests, keys, accesses, dungeons, professions, special bags and tools, useful rewards, a standing that is followed, those of the round under way and those you chose to keep. With the joystick it is the fourth chapter: X leads to the quest, A asks, and the red answer is held down. New files: close and open the game again. Not tried in the game.
 
+## 3.159.0
+
+- **Classe › Missioni di classe says where the book of Dire Maul is found**: the quests that begin from a book (the seal of every class, Quel'Serrar) have a first step, **Procurati il libro**, with who leaves it, the red books on the floor, the auction house and the three entrances on the map. It is done by itself when the book is in the bags or in the bank, or when the quest has begun.
+- **Cosa portare says where each thing comes from**, under its name and for every class: before it was only in the words that appear with the pointer on the picture. The same with the joystick and in the app for PC. Not tried in the game.
+- **The popup «Viperium has been blocked» with the joystick**: two more ways that can cause it are closed. With the joystick interface the windows of Viperium are no longer in the game's list for Escape, and **/vm** and **/viperium** are no longer commands of the chat's own list: they still work when written in the chat, after a line in which the game says it does not know them, but not inside a macro. Other addons found both causes; not seen in the game with Viperium yet. Nothing changes with mouse and keyboard.
+- With the joystick there is no button of Viperium inside the game's quest details, dressing room, mailbox and chat links. Turning the joystick interface on while playing asks for one `/reload`.
+- **Blocchi** now notes by itself when a value of the game gets the mark of Viperium, whatever was done, and which file of the game was running. `/viperiumlog` is gone: **/vm log** does the same.
+- **Blocchi** now notes by itself when a value of the game gets the mark of Viperium, whatever was done, which file of the game was running and what had just happened: loot, a loss of control, a death, a fight. `/viperiumlog` is gone: **/vm log** does the same.
+
 ## 3.158.0
 
 - **With the joystick the text is a little smaller and the pages breathe**, on every page: more fits on the screen and the rows stay as high as before. In Classe › Rotazione the whole rotation is seen without scrolling, and the cross begins from «Avanti».

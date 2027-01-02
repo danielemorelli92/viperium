@@ -34,6 +34,27 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.159.0",
+        {
+            "addon",
+            "fixed",
+            "Blocco con il joystick",
+            "Chiuse altre due strade che potevano causare l'avviso «has been blocked».",
+        },
+        {
+            "addon",
+            "better",
+            "/vm con il joystick",
+            "In chat funziona ancora, ma non dentro una macro. Esc della tastiera non chiude più Viperium.",
+        },
+        {
+            "classGuide",
+            "better",
+            "Missioni di classe",
+            "Nuovo passo «Procurati il libro» per i libri di Dire Maul. Cosa portare dice dove si trova ogni oggetto.",
+        },
+    },
+    {
         version = "3.158.0",
         {
             "addon",

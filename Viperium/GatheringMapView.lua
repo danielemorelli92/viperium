@@ -77,9 +77,8 @@ function Map.new(core)
     local frame = CreateFrame("Frame", title, UIParent)
     local self = setmetatable({ core = core, frame = frame, zones = {}, dots = {}, steps = {} }, Map)
     self.areas, self.tiles, self.rows = {}, {}, {}
-    local special = _G.UISpecialFrames
-    if title and type(special) == "table" then
-        special[#special + 1] = title
+    if title then
+        addon.GameWindows.closeOnEscape(title)
     end
     frame:Hide()
     frame:SetFrameStrata("DIALOG")

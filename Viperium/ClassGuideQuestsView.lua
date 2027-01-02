@@ -24,7 +24,9 @@ end
 -- Where a step leads now. In progress it is the objective still to do, which
 -- its map button opens too.
 function View:questGoal(state)
-    if state.state == "active" then
+    if not state.quest then
+        return nil
+    elseif state.state == "active" then
         return (addon.Navigation.questPlace(self.core.platform, state.quest))
     end
     return addon.QuestPlaces[state.state == "ready" and "finish" or "start"](state.quest)
@@ -72,7 +74,7 @@ function View.sizeOfQuest(row)
     row.steps, row.reading = path.steps, path.reading
     local mark = {}
     for index, state in ipairs(row.reading.states) do
-        mark[index] = state.state:sub(1, 2) .. state.quest
+        mark[index] = state.state:sub(1, 2) .. (state.quest or "")
     end
     row.mark = table.concat(mark, ",")
 end
@@ -108,7 +110,9 @@ function View:openQuest(id)
     self:showQuests()
     local row, way, step = Quests.find(self.classID, self:race(), id)
     if row then
-        self:chooseQuest(row.chain.id, way, step)
+        -- Before the quest there is its item to get: the page opens on what is to do now.
+        local before = row.paths[way].steps[step - 1]
+        self:chooseQuest(row.chain.id, way, not (before and before.get) and step or nil)
     end
 end
 
@@ -252,6 +256,9 @@ function View:questItem(id)
 end
 
 function View:questName(step, id)
+    if not id then
+        return display(step[2])
+    end
     local name = addon.NameCatalog.questName(self.core.platform, id)
     return display(name or addon.GameNames.quest(id, step[2]))
 end
@@ -318,7 +325,7 @@ function View:layoutQuestPanel()
     blocks:begin(self.bodyWidth)
     self:questHead(row)
     if chain.bring and row.reading.current then
-        self:questLine({ { L.classQuestBring, chain.bring } }, true)
+        self:questBring(chain.bring)
     end
     for index = 1, #row.steps do
         self:questStep(row, index)

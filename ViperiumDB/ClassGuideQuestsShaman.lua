@@ -640,10 +640,10 @@ addon.ClassGuideContent.addQuests(7, {
                 },
             },
             bring = {
-                { item = 18363, count = 1, "Boss e libri impolverati di Dire Maul, o casa d'aste." },
-                { item = 18249, count = 1, "Apre la porta della biblioteca. Si prende a Dire Maul est." },
+                addon.ClassGuideContent.libraryKey(),
             },
             steps = {
+                addon.ClassGuideContent.book(18363),
                 {
                     7505,
                     "Frost Shock and You",

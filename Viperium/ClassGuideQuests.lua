@@ -19,7 +19,7 @@ local _, addon = ...
 --            `races` when only some races receive it. Without `choice` it is
 --            always given, as the three of Sunken Temple on Forever
 --   bring    { { item = id, count = 10, "where to get it" } }: what is worth
---            having before leaving. Optional
+--            having before leaving, with its words on the page. Optional
 --   tips     { "sentence" }: mistakes to avoid. Optional
 --   steps    the quests in order, or
 --   paths    { { races = { 5 }, steps = {...} }, ... } when the races start
@@ -29,7 +29,9 @@ local _, addon = ...
 -- A step is one quest:
 --   { quest, "English name", "What to do, in Italian.", ... }
 --   quest    its ID, or a list of IDs that lead to the same place (letters of
---            different trainers): any of them counts
+--            different trainers): any of them counts. {} for a step that is no
+--            quest: `get` is then the item to have, in the bags or in the bank,
+--            and the name is in Italian (ClassGuideContent.book)
 --   parts    { "sentence", ... }: what to do inside this one quest, in order,
 --            when it has several moments. Start with "Facoltativo:" the ones
 --            that can be skipped. A part with one of the three answers below
@@ -152,7 +154,7 @@ function Quests.list(classID, race)
     return rows
 end
 
---- The quest IDs of a step.
+--- The quest IDs of a step; none when it is an item to get.
 function Quests.ids(step)
     return type(step[1]) == "table" and step[1] or { step[1] }
 end
@@ -181,6 +183,11 @@ end
 -- "done", "ready", "active" or nil, and the quest of the step it is about.
 local function stage(platform, step)
     local log, ids = platform.api.C_QuestLog, Quests.ids(step)
+    if step.get then
+        local items = platform.api.C_Item
+        local count = platform:read(items and items.GetItemCount or platform.api.GetItemCount, step.get, true)
+        return addon.isInteger(count, 1, 1000000) and "done" or nil
+    end
     for _, id in ipairs(ids) do
         if log and platform:read(log.IsQuestFlaggedCompleted, id) == true then
             return "done", id
@@ -198,7 +205,8 @@ end
 --- The states of a step that leads somewhere now.
 Quests.open = { offer = true, active = true, ready = true }
 
---- How far the player is: for each step { state, quest }, where the state is
+--- How far the player is: for each step { state, quest } (no quest when it is an
+--- item to get), where the state is
 --- "done", "ready" (to hand in), "active", "offer" (to take now), "level"
 --- (to take, at a higher level) or "waiting". Also how many are done and the
 --- first step to do now. A quest taken or finished proves the ones before.

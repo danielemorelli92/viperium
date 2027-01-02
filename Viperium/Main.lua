@@ -28,12 +28,7 @@ local core, ui, ticker
 
 local function suspend(required)
     addon.releaseBlocked = true
-    _G.SLASH_VIPERIUM1, _G.SLASH_VIPERIUM2, _G.SLASH_VIPERIUMLOG1 = nil, nil, nil
-    SlashCmdList.VIPERIUM, SlashCmdList.VIPERIUMLOG = nil, nil
-    local aliases = platform.api.hash_SlashCmdList
-    if type(aliases) == "table" then
-        aliases["/VM"], aliases["/VIPERIUM"], aliases["/VIPERIUMLOG"] = nil, nil, nil
-    end
+    addon.GameWindows.dropCommands()
     if ticker and ticker.Cancel then
         ticker:Cancel()
     end
@@ -186,14 +181,11 @@ local function installCommands()
             end
         end
     end
-    _G.SLASH_VIPERIUM1 = "/viperium"
-    _G.SLASH_VIPERIUM2 = "/vm"
-    SlashCmdList.VIPERIUM = function(input)
+    addon.GameWindows.commands(platform, function(input)
         if not addon.releaseBlocked then
-            addon.GameWindows.command(platform)
             addon.Commands.run(ui, input)
         end
-    end
+    end)
 end
 
 -- One beat: the services, the private readings, then what the pages show.

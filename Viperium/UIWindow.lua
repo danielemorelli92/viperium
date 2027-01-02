@@ -101,17 +101,7 @@ end
 local function buildFrame(self)
     local frame = CreateFrame("Frame", "ViperiumMainFrame", UIParent)
     self.frame = frame
-    -- The native Escape handler closes frames listed here.
-    local special = _G.UISpecialFrames
-    if type(special) == "table" then
-        local listed = false
-        for _, entry in ipairs(special) do
-            listed = listed or entry == "ViperiumMainFrame"
-        end
-        if not listed then
-            special[#special + 1] = "ViperiumMainFrame"
-        end
-    end
+    addon.GameWindows.closeOnEscape("ViperiumMainFrame")
     frame:HookScript("OnHide", function()
         if self.linkWindow then
             self.linkWindow.frame:Hide()

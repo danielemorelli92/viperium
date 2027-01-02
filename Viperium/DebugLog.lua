@@ -508,7 +508,3 @@ if type(api.CreateFrame) == "function" then
         end
     end)
 end
-if api.SlashCmdList then
-    api.SLASH_VIPERIUMLOG1 = "/viperiumlog"
-    api.SlashCmdList.VIPERIUMLOG = Log.command
-end

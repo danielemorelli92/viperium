@@ -69,6 +69,7 @@ function Exchange:openProfession(skill)
         return true
     end
     local clock = platform:time() or 0
+    addon.GameWindows.did(platform, "profession")
     local ok, opened = pcall(open, skill)
     if not ok or opened == false then
         self.openState = "failed"

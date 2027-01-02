@@ -32,6 +32,13 @@ end
 -- is not here: it wants a real click, and a timer would be refused.
 local windows = {
     {
+        "lists",
+        function(self)
+            self.found = addon.GameWindows.listed(self.core.platform)
+            return true
+        end,
+    },
+    {
         "map",
         function(self)
             local maps = self.core.platform.api.C_Map
@@ -160,7 +167,8 @@ function Sweep:next()
     local refusals = addon.GameWindows.refusals
     local opened = addon.guard(step[2], self)
     self.core.platform.api.C_Timer.After(step[3] or Sweep.pace, function()
-        local fresh = {}
+        local fresh = self.found or {}
+        self.found = nil
         for _, name in ipairs(addon.GameWindows.marks(self.core.platform)) do
             if not self.known[name] then
                 self.known[name] = true

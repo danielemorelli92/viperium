@@ -664,17 +664,17 @@ addon.ClassGuideContent.addQuests(8, {
                 },
             },
             tips = {
-                "Il libro si può scambiare e vendere: guarda anche all'asta.",
+                "Il libro si può scambiare e vendere: se non ti serve il {monile|Trinket}, mettilo all'asta.",
             },
             steps = {
+                addon.ClassGuideContent.book(18358),
                 {
                     7500,
                     "The Arcanist's Cookbook",
-                    "Trova il libro in Dire Maul o all'asta, usalo per avere la missione e portalo a Lorekeeper Kildrath, nella biblioteca di Dire Maul North.",
+                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Kildrath, nella biblioteca di Dire Maul North.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
-                        "Il libro lo lasciano alcuni boss delle tre ali; può essere anche nei Dusty Tome, i libretti rossi sparsi per il dungeon.",
                         "La biblioteca è in fondo a Dire Maul North, dietro due porte chiuse a chiave.",
                     },
                     items = { { 18358, 1 } },

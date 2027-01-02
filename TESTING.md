@@ -1503,6 +1503,15 @@ There are new files: close and open the game again. Automated: `tests/blocked_ac
 7. During **Prova a tappeto** change target a few times. The last line, **Dopo la prova**, says **OK**.
 8. Turn the gamepad interface off: menus, quests, map and whispers are as before.
 
+After 3.155.0 (the popup came back for a member with the gamepad; cause not seen in the game, taken from other addons). With the gamepad interface, after `/reload`:
+
+1. Open Viperium, close it, then open and close the menu of the game and the bags with the gamepad ten times, changing target in between: no popup. Do the same with the quick window of **Cerca gruppo** open.
+2. In the chat write **/vm** and **/vm ubrs**: the client says it does not know the command, and Viperium opens all the same. Change target: no popup. Inside a macro **/vm** does nothing with this interface: it is known.
+3. In a fight be feared or stunned, then loot and change target: no popup. Die with the window of Viperium open, release the spirit and change target: no popup. Then **Indossa** on a piece that binds, and an invitation to the party: no popup.
+4. Escape on the keyboard no longer closes Viperium; B, the wheel, the minimap button and the cross do. The quest details, the dressing room, the mailbox and a link of the chat have no button of Viperium.
+5. Turn the interface off without `/reload`: Escape and **/vm** work as always. Turn it on again: a line in the chat asks for `/reload`.
+6. **Prova a tappeto** has the new line **Tasto Esc e comandi in chat**, and it says **OK**. If a popup still comes, its line in **Blocchi** ends with «da» and a file of the client: send it.
+
 Not faults: the first time in a session, the window of a profession opened from Viperium may show its first recipe instead of the one asked for, because the game listens for the answer only after it has loaded that window. In combat some refusals are only a line in the chat, without an event: **Blocchi** cannot record them, so note that line by hand if it comes.
 
 ## Names in the menu at the first installation (owner, 2027-01-01)
@@ -1894,3 +1903,12 @@ Automated: `tests/crafting.lua` and `tests/crafting_pages.lua`. **NOT RUN** on F
 1. **Artigianato › Ordini** with an order cancelled more than three days ago: it is not in **Richiesti da me** nor in **Tutti**, and is not counted. One cancelled yesterday is still there.
 2. As an officer, **Registro**: both are there with the artisan they were for, and so are the direct orders asked of you. A direct order between two others is not.
 3. The same with the joystick. A member who is not an officer does not see **Registro**.
+
+## The book of Dire Maul and what to bring in Missioni di classe (owner, 2027-01-02)
+
+Automated: `tests/class_quests.lua` and the preview pages `missioni-classe-libro` and `missioni-classe-materiali`. **NOT RUN** on Forever:
+
+1. **Classe › Missioni di classe › Il sigillo di Eldre'Thalas** without the book: the first step is **Procurati il libro**, open, with the three entrances of Dire Maul on its map. **Mappa** opens the map of Feralas on one of them.
+2. With the book in the bags or in the bank the first step is done and the second is open. It stays done once the quest is in the journal.
+3. **Cosa portare**: each thing has where it comes from under its name, whole. Try the charger of the Paladin, which has eight.
+4. The same with the joystick.

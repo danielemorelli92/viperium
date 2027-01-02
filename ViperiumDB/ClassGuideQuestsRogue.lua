@@ -922,16 +922,17 @@ addon.ClassGuideContent.addQuests(4, {
                     "{Monile|Trinket} con {impatto|Hit}, e {potenza d'attacco|Attack Power} contro gli umanoidi.",
                 },
             },
+            bring = { addon.ClassGuideContent.libraryKey() },
             steps = {
+                addon.ClassGuideContent.book(18356),
                 {
                     7498,
                     "Garona: A Study on Stealth and Treachery",
-                    "Procurati il libro, usalo per avere la missione e portalo a Lorekeeper Kildrath, "
+                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Kildrath, "
                         .. "nella biblioteca di Dire Maul.",
                     where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
                     sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
-                        "Il libro esce dai boss e dai libri polverosi di Dire Maul. Si può anche comprare all'asta.",
                         "Entra in Dire Maul con il gruppo e raggiungi la biblioteca, l'Athenaeum.",
                     },
                     items = { { 18356, 1 } },

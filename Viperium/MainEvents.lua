@@ -140,7 +140,12 @@ local handlers = {
     ADDON_ACTION_BLOCKED = function(event, owner, method)
         addon.GameWindows.refused(event, platform:plain(owner), platform:plain(method))
     end,
+    -- From mouse and keyboard to the gamepad interface, or back.
+    INPUT_DEVICE_INTERFACE_TRANSITION = function(_, style)
+        addon.GameWindows.sync(platform, platform:plain(style))
+    end,
     PLAYER_ENTERING_WORLD = function(_, login, reload)
+        addon.GameWindows.sync(platform)
         rewardAccessChanged()
         if addon.DebugLog then
             addon.DebugLog.event("entering_world")
@@ -291,7 +296,17 @@ local handlers = {
         -- With the automatic collection the body may be empty when it opens.
         core.lootNight:opened()
     end,
+    PLAYER_CONTROL_LOST = function()
+        addon.GameWindows.happened("control")
+    end,
+    PLAYER_DEAD = function()
+        addon.GameWindows.happened("death")
+    end,
+    PLAYER_REGEN_DISABLED = function()
+        addon.GameWindows.happened("fight")
+    end,
     LOOT_OPENED = function(_, _, fromItem)
+        addon.GameWindows.happened("loot")
         core.fieldData:loot(platform:plain(fromItem))
         addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
         dungeonWalk("looted")
