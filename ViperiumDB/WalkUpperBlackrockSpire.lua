@@ -34,11 +34,11 @@ addon.DungeonWalkData.upperBlackrockSpire = {
             rooms = { dragonspire },
             over = { binding, eggs, stadium, furnace, throne },
             way = {
-                "A sinistra e su: porta con il Seal",
+                "A metà sala a sinistra, porta col Seal",
                 [dragonspire] = "Svuotate ogni stanza laterale",
             },
             path = {
-                way("373,222 373,160"),
+                way("268,256 373,256 373,160"),
                 [dragonspire] = way("373,222 373,150 352,118 334,112 333,96"),
             },
             quests = {

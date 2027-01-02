@@ -235,6 +235,19 @@ function Hud.sparse(drawing)
     return setmetatable({ tokens = tokens }, { __index = drawing })
 end
 
+-- How far a point is from a way, as a share of the drawing.
+local function away(x, y, way)
+    local least = math.huge
+    for index = 1, #way - 3, 2 do
+        local x1, y1, dx, dy =
+            way[index], way[index + 1], way[index + 2] - way[index], way[index + 3] - way[index + 1]
+        local long = dx * dx + dy * dy
+        local part = long > 0 and math.max(0, math.min(1, ((x - x1) * dx + (y - y1) * dy) / long)) or 0
+        least = math.min(least, (x - x1 - dx * part) ^ 2 + (y - y1 - dy * part) ^ 2)
+    end
+    return math.sqrt(least)
+end
+
 -- Puts a drawing in the window; `choose` answers a click on a boss.
 function Hud:draw(drawing, y, group, choose)
     local map, width = self.card.map, self.inner
@@ -340,7 +353,9 @@ function Hud:drawMap(plan, y)
             shapes[#shapes + 1] = { "ring", token[2], token[3], 82, 82, "gold" }
             goals[#goals + 1] = token
         end
-        if not absent[token.task or token[1]] then
+        -- Stairs that are not on the way would only look like a turn to take.
+        local aside = way and (token.turn or token[1] == "stairs") and away(token[2], token[3], way) > 0.08
+        if not aside and not absent[token.task or token[1]] then
             tokens[#tokens + 1] = token
         end
         tied[token[1]] = token.with

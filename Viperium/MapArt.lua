@@ -170,9 +170,47 @@ local function readFiles(files)
     return pieces
 end
 
+-- The part of some pieces between four sides, in pixels of the whole.
+local function within(pieces, left, top, right, bottom, into)
+    for _, piece in ipairs(pieces) do
+        local x1, x2 = math.max(piece.x, left), math.min(piece.x + piece.width, right)
+        local y1, y2 = math.max(piece.y, top), math.min(piece.y + piece.height, bottom)
+        if x2 > x1 and y2 > y1 then
+            local u, v = piece.u / piece.width, piece.v / piece.height
+            into[#into + 1] = {
+                file = piece.file,
+                x = x1,
+                y = y1,
+                width = x2 - x1,
+                height = y2 - y1,
+                u = (x2 - x1) * u,
+                v = (y2 - y1) * v,
+                fromU = (piece.fromU or 0) + (x1 - piece.x) * u,
+                fromV = (piece.fromV or 0) + (y1 - piece.y) * v,
+            }
+        end
+    end
+    return into
+end
+
+-- A map with some rectangles from others: the pieces lie side by side, never one over the other.
+local function patch(pieces, patches)
+    for _, row in ipairs(patches) do
+        local files, left, top, right, bottom = unpack(row)
+        local all = {}
+        within(pieces, 0, 0, 1002, top, all)
+        within(pieces, 0, bottom, 1002, 668, all)
+        within(pieces, 0, top, left, bottom, all)
+        within(pieces, right, top, 1002, bottom, all)
+        pieces = within(readFiles(files), left, top, right, bottom, all)
+    end
+    return pieces
+end
+
 --- The client's own map of a floor of a dungeon, as MapArt.read: { map = uiMapID or a
 --- name of ours, files = its twelve textures } or, for a place without a map, { map = a
---- number of ours, rooms = the rooms of the minimap }. False where the client has none.
+--- number of ours, rooms = the rooms of the minimap }. `patches` = { files, left, top, right,
+--- bottom } are rectangles of other floors, in pixels; `map` is then a name of ours. False where the client has none.
 --- Never by C_Map: Forever gives no picture for the maps of the dungeons.
 function MapArt.chart(platform, chart)
     local known = charts[platform] or {}
@@ -185,7 +223,7 @@ function MapArt.chart(platform, chart)
         elseif unpainted[platform:read(platform.api.GetLocale) or ""] then
             art = false
         else
-            art = { width = 1002, height = 668, pieces = readFiles(chart.files) }
+            art = { width = 1002, height = 668, pieces = patch(readFiles(chart.files), chart.patches or {}) }
         end
         known[key] = art
     end
@@ -253,7 +291,13 @@ function MapArt.drawPart(canvas, tiles, art, left, right, top, bottom, across, d
             end
             local u, v = piece.u / piece.width, piece.v / piece.height
             found = found + (tile:SetTexture(piece.file, nil, nil, "TRILINEAR") == false and 0 or 1)
-            tile:SetTexCoord((x1 - piece.x) * u, (x2 - piece.x) * u, (y1 - piece.y) * v, (y2 - piece.y) * v)
+            local fromU, fromV = piece.fromU or 0, piece.fromV or 0
+            tile:SetTexCoord(
+                fromU + (x1 - piece.x) * u,
+                fromU + (x2 - piece.x) * u,
+                fromV + (y1 - piece.y) * v,
+                fromV + (y2 - piece.y) * v
+            )
             tile:SetVertexColor(shade, shade, shade, alpha)
             tile:ClearAllPoints()
             tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", (x1 - x) * scaleX, (y - y1) * scaleY)

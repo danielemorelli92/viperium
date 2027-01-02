@@ -4784,6 +4784,24 @@ function Fixtures.views(ui, client)
         key = "sunkenTemple"
         moment("misura-arrivo-" .. look[1], "Lair of the Chosen", 2, size)
     end
+    -- Every step of the Spire, whose floors lie one over the other.
+    key = "lowerBlackrockSpire"
+    for steps = 0, 6 do
+        for _, look in ipairs({ { "larga", 460, 200 }, { "alta" } }) do
+            moment(
+                ("spire-%d-%s"):format(steps, look[1]),
+                steps > 0 and "Hordemar City" or "",
+                steps,
+                function()
+                    walk:resize(look[2], look[3])
+                end
+            )
+        end
+    end
+    key = "upperBlackrockSpire"
+    moment("spire-alta-larga", "", 0, function()
+        walk:resize(460, 200)
+    end)
     key = "sunkenTemple"
     moment("ingresso-piani", "", 0, function()
         walk.floor = "pit"

@@ -2767,3 +2767,11 @@ The owner asked for what is needed to do the quest, short and clear, prettier, a
 - In a low window the parts go in this order: reward and what comes after, what is done meanwhile, the map, the steps, the other things to do here (a line with how many), the large figure, the quest and what follows. What not to take becomes a line with the count, never nothing.
 - The figure is `PlayerModel:SetCreature` over an icon: if the client refuses or has not loaded it, the icon stays.
 - Instructions are written by hand, at most three steps and one warning, and only where creature, item and count do not say enough.
+
+## Floors one over the other in one map (owner, 2027-01-02)
+
+The owner did not find the way to Highlord Omokk clear, with a screenshot where the minimap could be compared.
+
+- A way that crosses floors within one step, without a name of a room to tell them apart, is drawn on one map made of rectangles of each floor (`PATCHES` in `scripts/generate_guide_charts.py`): all of it is seen at once and nobody has to press a button halfway. The other choice, one step for each floor, would have waited for a click.
+- The way is drawn with arrows that move, as the owner had asked for the maps of the guides.
+- Where the player stands cannot be shown: the client gives no position inside an instance. The green ring is where the way of the step starts.

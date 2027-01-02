@@ -161,12 +161,20 @@ end)
 
 test("dungeon maps: every drawing lies on its floor", function()
     local floors = 0
-    for _, data in pairs(addon.DungeonWalkData) do
+    for key, data in pairs(addon.DungeonWalkData) do
         for _, level in pairs(data.levels) do
             local chart = level.chart
             if chart and not chart.rooms then
                 floors = floors + 1
-                equal(#MapArt.chart(platform(nil), chart).pieces, 12)
+                local pieces, covered = MapArt.chart(platform(nil), chart).pieces, 0
+                equal(#pieces == 12, chart.patches == nil)
+                -- With rectangles of other floors too, all of the map is there and only once.
+                for _, piece in ipairs(pieces) do
+                    covered = covered + piece.width * piece.height
+                    assert((piece.fromU or 0) >= 0 and (piece.fromU or 0) + piece.u <= 1.0001, key)
+                    assert((piece.fromV or 0) >= 0 and (piece.fromV or 0) + piece.v <= 1.0001, key)
+                end
+                equal(covered, 1002 * 668)
                 assert(chart[1] >= 0 and chart[2] <= 1 and chart[3] >= 0 and chart[4] <= 1.02)
                 assert(level.plan)
             end

@@ -79,7 +79,10 @@ function Hud:actions(plan, y, subject, rows)
         if self.able.back then
             table.insert(main, 1, card.back)
         end
-        main[#main + 1] = card.guide
+        -- Beside a map there is no room for both signs: the guide opens from the steps too.
+        if not self.able.back or self.inner >= 230 then
+            main[#main + 1] = card.guide
+        end
         y = self:placeActions(y, main, plan.page and card.forward or card.done)
     elseif rows == 1 then
         main[#main + 1] = card.stepsSign
