@@ -569,6 +569,7 @@ function Core:tick()
         guard(self.lootNight.tick, self.lootNight, now)
         guard(addon.BagUpgrade.share, self, now)
         guard(addon.GearShare.tick, self, now)
+        guard(addon.EntryShare.tick, self, now)
         local silent = guard(addon.Silence.tick, self, now)
         if not silent then
             guard(self.sync.tick, self.sync, now)

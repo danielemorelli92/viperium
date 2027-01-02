@@ -126,6 +126,7 @@ local suites = {
     "upgrade_pages",
     "owned_gear",
     "guild_board",
+    "entry_share",
     "recruiting",
     "random_recruiting",
     "search_index",

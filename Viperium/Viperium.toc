@@ -519,6 +519,8 @@ PvpDraftView.lua
 HelpMatches.lua
 GearShare.lua
 Squads.lua
+RaidWeek.lua
+EntryShare.lua
 GuildRuns.lua
 GuildBoard.lua
 HelpView.lua

@@ -360,6 +360,9 @@ local handlers = {
             fightWon(platform:plain(encounter))
         end
     end,
+    UPDATE_INSTANCE_INFO = function()
+        addon.RaidWeek.arrived(core)
+    end,
     BOSS_KILL = function(_, encounter, title)
         dungeonWalk("ended", platform:plain(encounter), platform:plain(title), true)
         fightWon(platform:plain(encounter))
