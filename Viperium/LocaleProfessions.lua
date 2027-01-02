@@ -94,6 +94,7 @@ L.professionChips = {
     shared = "Percorso condiviso",
     rank = "Grado pronto",
     complete = "Completa",
+    specialization = "Specializzazione da scegliere",
 }
 L.professionPairs = {
     [164] = "{Forgiatura|Blacksmithing} {ed Estrazione|e Mining}",

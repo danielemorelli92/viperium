@@ -480,6 +480,57 @@ test("specializations: the masteries name their Dungeon", function()
     equal(rows[#rows][2], addon.DungeonCatalogue.name(core.platform, "lowerBlackrockSpire"))
 end)
 
+test("specializations: the rank reached is told once, and the chapter blinks until it is opened", function()
+    local Notice, skills = addon.SpecializationNotice, { skill(165, 224), skill(186, 300) }
+    local core, state = character(11, 57, skills)
+    local told = {}
+    core.verified = function()
+        return state.out == nil
+    end
+    core.notify = function(_, key, _, subject, _, page, entity)
+        told[#told + 1] = { key, subject, page, entity }
+    end
+    Notice.check(core)
+    equal(#told, 0)
+    equal(Notice.fresh(core, { 165 }), false)
+    skills[1].rank = 225
+    -- Out of the guild nothing is shown, and nothing is used up.
+    state.out = true
+    Notice.check(core)
+    state.out = nil
+    equal(#told, 0)
+    Notice.check(core)
+    Notice.check(core)
+    equal(#told, 1)
+    equal(
+        table.concat(told[1], " "),
+        "noticeSpecialization " .. L.professionNames[165] .. " rewardRecipeMaterials 165"
+    )
+    equal(addon.Notifications.page("noticeSpecialization", told[1][3]), "rewardRecipeMaterials")
+    equal(Notice.fresh(core, { 165, 393 }), true)
+    Notice.opened(core, { 165, 393 })
+    equal(Notice.fresh(core, { 165 }), false)
+    -- Opened before it was told, chosen here or taken in the game: silence.
+    for _, know in ipairs({
+        function(other)
+            Notice.opened(other, { 165 })
+        end,
+        function(other)
+            Spec.follow(other, "tribal")
+        end,
+        function(_, other)
+            other.spells[10660] = true
+        end,
+    }) do
+        local quiet, more = character(11, 57, { skill(165, 240) })
+        quiet.verified, quiet.notify = core.verified, core.notify
+        know(quiet, more)
+        Notice.check(quiet)
+        equal(#told, 1)
+        equal(Notice.fresh(quiet, { 165 }), false)
+    end
+end)
+
 test("specializations: Cerca opens the chapter by its word and a path by its name", function()
     local core = character(1, 50, { skill(164, 250), skill(171, 250) })
     local index = addon.SearchIndex.new(core)

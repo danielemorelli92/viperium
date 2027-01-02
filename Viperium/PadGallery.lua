@@ -415,6 +415,7 @@ function Professions:head()
     -- Started, the guide is stopped from «Altro»: X never undoes.
     local special = mouse:specialChapter()
     local second = special ~= nil and mouse.chapter == 2
+    local fresh = addon.SpecializationNotice.fresh(self.core, addon.Specializations.professions(skill))
     local starts = mouse.guideToggle:IsShown() and not mouse.farmingEnabled
     -- Among the paths X chooses: no second golden button.
     if second and mouse.specialization and not mouse.specialization.key then
@@ -425,7 +426,7 @@ function Professions:head()
         text = entry.lines[2],
         subject = entry.subject,
         fraction = entry.fraction,
-        chapters = special and { { "path", chapters[1] }, { "special", special } } or nil,
+        chapters = special and { { "path", chapters[1] }, { "special", special, fresh } } or nil,
         chapter = second and "special" or "path",
         gold = starts and {
             L.farmToggleOff,

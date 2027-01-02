@@ -45,6 +45,7 @@ Rehearsal.order = {
     "lootRecord",
     "recipeWanted",
     "craftReady",
+    "specializationNew",
     "order",
     "raceNew",
     "dungeonWalk",

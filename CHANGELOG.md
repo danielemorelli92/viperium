@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Specializzazione sbloccata**: when Leatherworking reaches 225, or Blacksmithing and Engineering 200, a notice says that the specialization can be chosen; a click opens it. Once for each character and profession, and never to who already has one or has chosen it. Until it is opened the first time, its chapter and the card of the profession blink. The same with the joystick. New file: close and open the game again. Not tried in the game yet.
+- **Opzioni › Avvisi**: «Ricette e attese» is now «Professioni e ricette».
+
 ## 3.168.0
 
 - **The arrow of Viperium takes one to far places**: when the place is in another zone and there is a quicker way than walking, it leads to the flight master, the ship or the zeppelin to take and says which one and where it leaves from. Before, for a place on another continent it only named the zone. In flight it says so, and after landing it goes on. The tooltip has the whole way. Only the arrow of Viperium: World of Tools' and TomTom's do as they always did. With its rehearsal in Diagnostica › Prove.

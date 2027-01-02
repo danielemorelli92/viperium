@@ -4748,11 +4748,17 @@ function Fixtures.views(ui, client)
                 end
                 if state.guided then
                     view:setGuidamiActive(true, true)
-                    if state.ranks then
-                        view:openChapter(1)
-                    else
+                    if not state.ranks then
                         ui:toggle()
                     end
+                end
+                if state.ranks then
+                    -- As before its first opening, unless a path is followed.
+                    core.settings.specializations[core.character].opened = nil
+                    view:openChapter(1)
+                elseif state.cards then
+                    core.settings.specializations[core.character].opened = nil
+                    view:openSkill(nil)
                 end
                 client.settle()
             end,
@@ -4839,6 +4845,9 @@ function Fixtures.views(ui, client)
         { tanner },
         { follow = "elemental", taken = { [5146] = true }, held = { [7077] = 2, [7079] = 1 }, guided = true }
     )
+    -- The rank just reached: the chapter blinks, and so does the card.
+    specialization("progressione-professioni-specializzazione-sbloccata", hides, { ranks = true })
+    specialization("progressione-professioni-specializzazione-sbloccata-elenco", hides, { cards = true })
     -- Nothing begun yet, with a special quest under the choice.
     specialization(
         "progressione-professioni-specializzazione-inizio",

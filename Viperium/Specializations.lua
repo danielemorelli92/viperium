@@ -126,6 +126,7 @@ local function choices(core, create)
     end
     return own
 end
+Specializations.choices = choices
 
 --- Whether the character makes what the quests ask for, or has it made.
 function Specializations.makes(core)
@@ -882,6 +883,11 @@ function Specializations.followed(core, profession)
         return nil
     end
     return mine
+end
+
+--- Whether the character has a specialization of a profession, or follows one.
+function Specializations.chosen(core, profession)
+    return Specializations.followed(core, profession) ~= nil or learnedOf(core, profession) ~= nil
 end
 
 function Specializations.follow(core, key)

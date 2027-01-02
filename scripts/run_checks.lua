@@ -314,6 +314,8 @@ local function loadSingle(path, ...)
         -- No specialization to show nor to follow.
         addon.Specializations = addon.Specializations
             or { any = function() end, task = function() end, professions = function() end }
+        addon.SpecializationNotice = addon.SpecializationNotice
+            or { fresh = function() end, opened = function() end, blink = function() end }
         chunk(name, addon)
         -- The addon always has its prices, and plans what is missing with them. A
         -- fixture that looks at that plan asks for them; none was ever read.

@@ -119,7 +119,11 @@ function View:summarizeSkills(skills, profile, faction, level)
             self.capital,
             captures and captures[skill.id == "combined" and 185 or skill.id]
         )
-        self.nextSteps[skill.id] = ok and { line = line, chip = chip } or nil
+        local fresh = addon.SpecializationNotice.fresh(self.core, addon.Specializations.professions(skill))
+        if fresh then
+            chip = { "gold", L.professionChips.specialization }
+        end
+        self.nextSteps[skill.id] = ok and { line = line, chip = chip, fresh = fresh } or nil
     end
 end
 
@@ -260,7 +264,9 @@ function View:presentSkills(skills)
     for index, skill in ipairs(skills) do
         local card = self.tabs[index] or newCard(self)
         self.tabs[index] = card
-        fillCard(card, skill, steps[skill.id] or {})
+        local step = steps[skill.id] or {}
+        fillCard(card, skill, step)
+        addon.SpecializationNotice.blink(card, step.fresh == true)
         card:SetShown(choosing)
     end
     for index = #skills + 1, #self.tabs do

@@ -1568,6 +1568,7 @@ New files: close and open the game again. Simulated only, **NOT RUN** on Forever
 15. Hand in the last quest: the card says **È la tua** and Guidami goes on with the ranks.
 16. With the joystick: LB RB change the chapter, A on a path chooses it, X starts Guidami on it.
 17. Guidami on a piece to make: with a recipe just learned at the trainer the step becomes the crafting at once, with its materials; with the pattern bought and still in the bags it says to use it; on a character whose profession was never opened it asks to open it. With Mining, **Mappa** on Mithril Bar opens where to farm.
+18. A character with the rank who never chose: after the login the notice **Specializzazione sbloccata** comes once and opens the chapter. Before opening it, the chapter and the card of the profession blink; after, never again, also after a reload. Diagnostica › Prove has «Specializzazione sbloccata».
 
 ## Rounded corners (owner, 2027-01-01)
 
@@ -1979,7 +1980,7 @@ The first thing to learn is whether `C_TradeSkillUI.GetRecipeCooldown` answers o
 1. With an alchemist or a tailor registered in Artigianato, make a transmute or a Mooncloth, leave the profession window open for two seconds and look at Artigianato › Cosa si può ordinare: under your name, «tra 2 giorni» or the hours. If nothing is there, send the diagnostics with the profession window open: the line `C_TradeSkillUI.GetRecipeCooldown`.
 2. Another member sees the same beside you, and «pronto» when it is over.
 3. When the wait ends: one notice, «Attesa finita», once, also if you were out of the game then.
-4. Opzioni › Avvisi, «Ricette e attese» turns it off. Diagnostica › Prove has «Creazione di nuovo pronta» and «Traguardi della gilda».
+4. Opzioni › Avvisi, «Professioni e ricette» turns it off. Diagnostica › Prove has «Creazione di nuovo pronta» and «Traguardi della gilda».
 
 ## Who can enter the next Raid (owner, 2027-01-02, NOT RUN on Forever)
 

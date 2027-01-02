@@ -652,6 +652,10 @@ L.rehearsalCases = {
         "Creazione di nuovo pronta",
         "Finisce l’attesa di giorni di una tua creazione, come una trasmutazione.",
     },
+    specializationNew = {
+        "Specializzazione sbloccata",
+        "Una tua professione arriva al grado in cui si sceglie la specializzazione.",
+    },
     order = {
         "Ordine di artigianato",
         "Cambia un ordine che ti riguarda.",

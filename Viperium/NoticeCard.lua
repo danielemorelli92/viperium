@@ -419,6 +419,12 @@ function facts.competitions(core, entity, at)
     return { detail = detail, picture = addon.Art.competitionPicture(event.kind) }
 end
 
+function facts.rewardRecipeMaterials(core, entity)
+    local profession = tonumber(entity)
+    local key = profession and addon.Specializations.first(core, { profession })
+    return { picture = key and addon.Art.specializationPicture(key, profession) or nil }
+end
+
 function facts.crafting(core, entity)
     local owner, id = entity:match("^([^/]+)/([^/]+)$")
     local order = owner and core.crafting:get(owner, id)

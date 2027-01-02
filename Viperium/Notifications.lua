@@ -33,6 +33,8 @@ local registry = {
     noticeRecipeFound = { "recipes", "low" },
     -- A craft with a wait of days can be made again.
     noticeCraftReady = { "recipes", "medium" },
+    -- A profession has reached its specializations.
+    noticeSpecialization = { "recipes", "medium" },
     -- Event reminders and changes for enrolled players.
     noticeCalendarDay = { "calendar", "high" },
     noticeCalendar60 = { "calendar", "high" },

@@ -402,6 +402,11 @@ function shown.tournaments(ui, notice)
     end
 end
 
+-- The chapter of the specializations of a profession.
+function shown.rewardRecipeMaterials(ui, notice)
+    ui:navigate("rewardRecipeMaterials", nil, { id = tonumber(notice.entity), specialization = true })
+end
+
 function shown.announcements(ui, notice)
     local at = ui.core.platform:serverTime()
     local row = at and ui.core.announcements:get(notice.entity, at)

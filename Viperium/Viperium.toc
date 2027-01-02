@@ -594,6 +594,7 @@ QuestLead.lua
 PictureCard.lua
 Guides.lua
 Specializations.lua
+SpecializationNotice.lua
 GuidesReaders.lua
 GuidesChoice.lua
 GuidePicker.lua

@@ -328,6 +328,14 @@ function View:layout(width)
     if chapter then
         Theme.setText(self.chapters.buttons[2].label, chapter)
         strip = 8 + Theme.layoutChoices(self.chapters, width)
+        local ids = addon.Specializations.professions(self:shownSkill())
+        if special then
+            addon.SpecializationNotice.opened(self.core, ids)
+        end
+        addon.SpecializationNotice.blink(
+            self.chapters.buttons[2],
+            addon.SpecializationNotice.fresh(self.core, ids)
+        )
     end
     local top = self.bared and 0 or bannerHeight + strip + 10
     local ahead = not special and chapter and self:guidedSpecial()

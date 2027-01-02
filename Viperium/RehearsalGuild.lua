@@ -44,6 +44,11 @@ add("notices", "craftReady", function(stage)
     stage.core:notify("noticeCraftReady", false, subject, "prova", "crafting")
 end)
 
+add("notices", "specializationNew", function(stage)
+    local subject = L.professionNames[165]
+    stage.core:notify("noticeSpecialization", false, subject, "prova", "rewardRecipeMaterials", "165")
+end)
+
 add("notices", "order", function(stage)
     stage.core:notify("noticeOrder", false, nil, "prova", "crafting")
 end)

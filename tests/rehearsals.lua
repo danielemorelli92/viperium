@@ -95,6 +95,7 @@ local expected = {
     dungeon = "toast",
     recipeWanted = "toast",
     craftReady = "toast",
+    specializationNew = "toast",
     raceNew = "toast",
     scaglie = "toast",
     order = "popup",
