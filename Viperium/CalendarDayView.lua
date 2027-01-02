@@ -93,7 +93,7 @@ function View:buildEntry(index)
     entry.action = Theme.actionButton(entry, "secondary", L.calendarDetails, 90, function()
         local row = self.sideVisible and self.sideVisible[index]
         if row and row.join then
-            self:result(self.service:respond(row.record, "C", row.join))
+            self:respond(row.record, "C", row.join)
         elseif row then
             self:openRow(row)
         end

@@ -1661,7 +1661,7 @@ Pages made for the joystick
 49. **Accessi da sbloccare**: each key opens on the step that comes next and X shows the right place on the map. «Altro» puts it in Panoramica.
 50. **Ricette**: «Altro» › «Apri» the profession opens its window without «has been blocked», and the list is right once it is read. X on a missing recipe asks for it, and the same row in «Altro» has «Ritira». With a copy in the bags, «Le tue» offers it with X and the sheet says who could use it.
 51. **Registro delle Scaglie** (who may see it): A on a character opens the movements, A on a movement all there is to know of it, and B goes back each time to the row it came from. The search is in «Altro».
-52. **Raid di gilda**: on «Le sere» X says that you can come and the choice stays on that evening; pressed again it does nothing. «Altro» gives up one of two evenings, and with one only offers just to leave the roster. With an event in the calendar X opens it and B comes back to the raid. An officer sees «Squadra», with A that opens the profile.
+52. **Raid di gilda**: on «Le tue sere» X says that you can come and the choice stays on that evening; taking it back is in «Altro». With an event in the calendar X opens it and B comes back to the roster. An officer sees «Squadra», with A that opens the profile.
 53. **Artigianato**: the page of an order you take, from «Prendi in carico» to the delivery. Less and more change how many, X records the step and, pressed twice at once, does not record the next one too. «Altro» cancels only after a question. In «Profilo artigiano» left and right register a profession, and A on the same one among «Le tue ricette» opens its window without «has been blocked».
 54. **Professioni** and **Scoperte**: a profession opened with X on «Guidami» leaves the screen to the game with the small window of the guide; back on the page «Altro» has «Smetti di guidarmi». On a bag or an object X leads there and the piece shows its card when the choice is on it.
 55. **Amministrazione** (administrator only): left and right on a rank or a permission change nothing; A opens the list, which begins on the present choice, and the new one reaches another player; A twice changes nothing. «Alza alla tua versione» and «Ripristina i gradi del roster» ask first, and the red button is held down. **Dati di chi è offline**: X on any row asks, and the line under «Cerca altre copie» says how it went. **Quadro** › «Altro» › Reclutamento: A on a campaign opens its numbers, B goes back to it.
@@ -1811,17 +1811,6 @@ Needs the app 0.3.16; the owner saw the notice in the game on 2027-01-01 (3.152.
 2. The same in full screen and in a window.
 3. With the game behind another window: the Windows notification at once, the notice when the game comes back in front.
 4. From the app 0.3.17: a click on the X closes it, the next key still moves the character, and a click on the rest of the notice reaches the game. Turning the view from elsewhere and ending over the X does not close it.
-
-## The roster of the raids (2027-01-01)
-
-Automated tests: `tests/raid_roster.lua` (records, forged and old ones, who decides, damaged data), `tests/raid_roster_page.lua` (the buttons of the page) and, with many clients, `tests/random_offers.lua`. Rehearsals **Roster dei Raid** and **Squadra raid, vista da un ufficiale**. **NOT RUN** on Forever. In game, with Viperium on two characters at least, one of an officer:
-
-1. **Raid di gilda** without a raid in the calendar: «Entra nel roster» is off until an evening is chosen. Choose one and enter: the name appears under its role with the letter of the evening lit. Within half a minute the other player sees it.
-2. Change the evenings, then the role in the profile: the other player sees both, without another click.
-3. The officer takes the name away with **Aggiungi o togli** and it leaves both pages; its player enters again with a click and is back on both.
-4. Close the game of the first player, open it on a third one: once the first is back, the third sees the name within a few minutes.
-5. **Metti in calendario** opens the form on the best evening. With the raid created each name has its answer, and who answers without being in the roster is under «Fuori dal roster».
-6. A member below 60 is under «In arrivo» with the level and is not counted in the evenings.
 
 ## Steps of Guidami that end with words (owner, 2027-01-01)
 
@@ -2029,6 +2018,23 @@ Close and open the game again: there are new files. Alone: Diagnostica › Prove
 3. Who you know to be well equipped is ready, who has just reached 60 with quest pieces is not. If not so, write down the build and the percentage of the row: the threshold is in `PreRaidData.enough`.
 4. With an event of more than ten places the word does not appear.
 5. With the joystick: Raid di gilda, the sheet of the Raid and the list Squadra say the same.
+
+## Rosters made by the officers (owner, 2027-01-02, NOT RUN on Forever)
+
+Automated tests: `tests/raid_roster.lua` (weeks, records, forged and old ones, who decides), `tests/raid_roster_page.lua` (the page, the form, the event, the question of two events), `tests/gamepad_forms.lua` (the joystick) and, with many clients, `tests/random_offers.lua`.
+
+Close and open the game again: there are new files. Alone: Diagnostica › Prove has «Roster dei Raid», «Nessun roster», «Nuovo roster», «Entrato nel roster» and «Squadra raid, vista da un ufficiale».
+
+1. An officer, Gilda › Raid di gilda: **Nuovo roster**, The Barrow Deeps, **Crea il roster**. With people in the roster of before, «Il roster di oggi (N)» is offered and they are in at once. The others read a notice within a minute; «Apri» leads there.
+2. A member clicks two evenings, changes the hours and presses **Mi propongo**. The officer sees a number on the entry of the menu, a row in Panoramica and «1 proposta» in the page, with what is missing or «può entrare».
+3. The officer presses **Accetta**: the member reads the notice and «Sei nel roster». With **Più avanti** the member reads nothing new and the officer finds the name below.
+4. The member presses **Esci** and asks again: it has to be accepted again.
+5. **Quando ci siamo**: the evenings with most people, in the order of who can. Click another one, and another day below: the names say who can. **Metti in calendario** opens the form with name, seats, day and hour of the roster. After saving, the page shows the date with the answers.
+6. A second roster for the same Raid: two cards on top. A raid made from Calendario asks «Per quale roster?».
+7. Two events at the same hours: «Ci sono» to the second asks which to keep; the other becomes «Non posso». In the other roster the name says «con …».
+8. Log out with the officer, enter with a third player who was offline: once somebody of the guild is there, the rosters arrive within a few minutes. A member who leaves while an officer is offline is out also for that officer, at the next login.
+9. After a week the evenings of always read «di solito» and Panoramica asks once: **Confermo**. Late in the evening, after the hour of the roster, «Quando ci siamo» does not propose today.
+10. In the smallest window and with the scale of Opzioni at its largest nothing is cut. With the joystick: LT and RT turn Raid, Le tue sere, Sere, Proposte, Roster, Squadra; X says an evening and never takes it back, which is in «Altro».
 
 ## Merchants of a feast (owner, 2027-01-02, NOT RUN on Forever)
 

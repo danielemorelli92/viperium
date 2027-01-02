@@ -93,13 +93,13 @@ end
 -- The form of a new event with this dungeon or raid already chosen. Who gives
 -- up goes back to the page they come from: `back`, or that page as it was. `day`
 -- is the one to start from, when the page knows a good one.
-local function planEvent(ui, key, back, day)
+local function planEvent(ui, key, back)
     local page = ui.page
     local calendar = ui:goTo("calendar")
     if calendar then
         calendar:plan(key, back or function()
             ui:navigate(page)
-        end, day)
+        end)
     end
 end
 
@@ -410,15 +410,15 @@ function makers.goals(ui, make)
         member = function(guid)
             ui:openMember(guid)
         end,
-        plan = function(key, day)
+        plan = function(wanted)
             local scroll = ui:viewOf("goals").scroll
             local offset = scroll and scroll:GetVerticalScroll()
-            planEvent(ui, key, function()
-                ui:navigate("goals", nil, key)
+            planEvent(ui, wanted, function()
+                ui:navigate("goals", nil, wanted.roster or wanted.content)
                 if scroll then
                     scroll:SetVerticalScroll(offset)
                 end
-            end, day)
+            end)
         end,
     })
 end

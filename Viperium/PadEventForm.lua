@@ -443,9 +443,9 @@ function View:openForm(record, day)
     end
 end
 
-function View:plan(key, back, day)
+function View:plan(wanted, back)
     self.planned = true
-    addon.CalendarView.plan(self, key, back, day)
+    addon.CalendarView.plan(self, wanted, back)
     self.planned = nil
     if self.screen == "form" then
         self.form:begin()

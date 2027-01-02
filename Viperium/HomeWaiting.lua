@@ -1,7 +1,7 @@
 local _, addon = ...
 -- What waits for the player, on top of Panoramica: an event to answer, the soft
--- reserves of a raid to choose, better
--- pieces already in the bags, a new version. One line each, and none when there
+-- reserves of a raid to choose, who asks to come into a roster, the own evenings of
+-- the week, better pieces already in the bags, a new version. One line each, and none when there
 -- is nothing to do.
 local L, Event, Words = addon.L, addon.CalendarEvent, addon.CalendarWords
 local display = addon.Widgets.display
@@ -118,8 +118,62 @@ function Waiting.shown(core, rows)
     settings.shownPieces[core.character] = names
 end
 
+--- The first roster with members who ask to come in and could, for who decides; how
+--- many they are.
+function Waiting.proposals(core)
+    local service = core.raidRoster
+    if not service:decides(nil, true) then
+        return nil
+    end
+    for _, entry in ipairs(service:list()) do
+        local now = #(service:proposals(entry.roster))
+        if now > 0 then
+            return entry.roster, now
+        end
+    end
+end
+
+--- Whether the usual evenings of the player wait for a word on this week: only of who is
+--- in a roster, or asks to be.
+function Waiting.week(core, at)
+    local service, Week = core.raidRoster, addon.RosterWeek
+    local first, week = service:list()[1], service:week(core.character)
+    return first ~= nil and first.standing ~= "out" and week.usual > 0 and Week.waits(week, Week.today(at))
+end
+
+-- What the rosters wait for.
+local function rosterRows(core, at, list)
+    local words = L.roster.home
+    local roster, count = Waiting.proposals(core)
+    if roster then
+        list[#list + 1] = {
+            icon = "members",
+            title = count == 1 and words.proposals[1]:format(display(roster.name))
+                or words.proposals[2]:format(display(roster.name), count),
+            button = words.see,
+            page = "goals",
+            target = roster.id,
+        }
+    end
+    if Waiting.week(core, at) then
+        local service = core.raidRoster
+        local today = addon.RosterWeek.today(at)
+        list[#list + 1] = {
+            icon = "check",
+            title = words.week,
+            meta = addon.RosterPage.nights(service:week(core.character), today),
+            button = words.confirm,
+            page = "goals",
+            run = function()
+                return service:confirm()
+            end,
+        }
+    end
+end
+
 --- The lines to show: { icon, title, meta, button, primary, page, target, open }.
---- `open` is called when the player follows one.
+--- `open` is called when the player follows one; `run` is what the button does in place,
+--- and the line leads to the page.
 function Waiting.list(core, at)
     local list = {}
     local record, key = Waiting.event(core, at)
@@ -150,6 +204,7 @@ function Waiting.list(core, at)
             target = { reserves = raidKey },
         }
     end
+    rosterRows(core, at, list)
     local pieces = Waiting.pieces(core)
     local first = pieces[1]
     if first then

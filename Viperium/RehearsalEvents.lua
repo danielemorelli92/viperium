@@ -313,17 +313,51 @@ end
 
 -- A squad seen by an officer: from who has the whole pre-raid list to who
 -- misses most of it, one still below 60 and one whose profile never arrived.
--- The invented members in the roster, each with some evenings and a role.
-local function fillRoster(stage, at)
+-- A roster of `content` with the invented members in it, four who ask to come in and, when
+-- `inside`, the player too. Each one with some evenings; the third one has said nothing.
+local function fillRoster(stage, at, content, inside, back)
+    local Week, Codec = addon.RosterWeek, addon.RosterWire
     local data, roles = stage.core.raidRoster:data(true), { "T", "H", "D", "DT", "D", "H", "D" }
+    local today = Week.today(at)
+    local id = Codec.id(at - back * 3600, stage.guests[1])
+    local roster = {
+        id = id,
+        changed = at - 3600,
+        content = content,
+        name = addon.RosterPage.contentName(stage.core, content),
+        seats = addon.RaidRoster.usualSeats(content),
+        leads = { stage.guests[1], stage.guests[2] },
+        state = "o",
+        decisions = {},
+        asks = {},
+        gone = {},
+    }
+    data.rosters[id] = roster
     for index = 1, 12 do
-        data.members[stage.guests[index]] = {
-            at = at - index,
-            changed = at - index,
-            evenings = index % 7 + 1,
-            roles = roles[index % #roles + 1],
-        }
+        local guid = stage.guests[index]
+        local word = data.words[guid]
+        if not word then
+            word = Week.new()
+            word.changed, word.week, word.roles = at - index, 0, roles[index % #roles + 1]
+            word.rosters = {}
+            if index % 3 ~= 0 then
+                word.usual = index % 2 == 0 and 112 or 48
+                if index % 5 ~= 0 then
+                    Week.confirm(word, today)
+                end
+            end
+            data.words[guid] = word
+        end
+        if index > 8 then
+            word.rosters[id] = { left = 0, asked = at - 1800 }
+        else
+            roster.decisions[guid] = { at = at - 1800, inside = true, role = word.roles:sub(1, 1) }
+        end
     end
+    if inside then
+        roster.decisions[me(stage)] = { at = at - 1800, inside = true }
+    end
+    return roster
 end
 
 -- What an invented member says of its accesses and of its raids of the week: some have
@@ -364,15 +398,34 @@ add("scenes", "accesses", function(stage)
     stage:openPage("rewardAccess", "onyxia")
 end, 16)
 
--- No raid in the calendar: the evenings, the best one and who wants to come.
+-- No raid in the calendar: two rosters, who asks to come in and the best evenings.
 add("scenes", "raidRoster", function(stage)
-    fillRoster(stage, clock(stage))
+    local at = clock(stage)
+    entries(stage)
+    local first = fillRoster(stage, at, "barrowDeeps", false, 48)
+    fillRoster(stage, at, "onyxiasLair", false, 24)
+    stage:openPage("goals", first.id)
+end, 12)
+
+-- No roster yet: the page of who makes the first one.
+add("scenes", "raidRosterNone", function(stage)
     stage:openPage("goals")
+end, 12)
+
+-- A new roster, and the word that one is in it.
+add("notices", "rosterNew", function(stage)
+    local roster = fillRoster(stage, clock(stage), "barrowDeeps", false, 0)
+    stage.core:notify("noticeRosterNew", false, roster.name, roster.id, "goals", roster.id)
+end, 12)
+
+add("notices", "rosterIn", function(stage)
+    local roster = fillRoster(stage, clock(stage), "barrowDeeps", true, 1)
+    stage.core:notify("noticeRosterIn", false, roster.name, roster.id, "goals", roster.id)
 end, 12)
 
 add("scenes", "raidSquad", function(stage)
     local at = clock(stage)
-    fillRoster(stage, at)
+    fillRoster(stage, at, "onyxiasLair", true, 24)
     local percents = { 100, 91, 84, 77, 72, 88, 63, 95, 81, 69 }
     local squads = addon.Squads.of(stage.core)
     stage:replace(squads, "advance", function()

@@ -136,6 +136,7 @@ LocaleReleases.lua
 LocaleNotices.lua
 LocaleSounds.lua
 LocaleGear.lua
+LocaleRoster.lua
 LocaleWishes.lua
 LocaleProfessions.lua
 LocaleSpecializations.lua
@@ -284,6 +285,8 @@ DesktopData.lua
 GuildLinks.lua
 Discord.lua
 Wishes.lua
+RosterWeek.lua
+RosterWire.lua
 RaidRoster.lua
 RaidReport.lua
 RaidCheck.lua
@@ -547,7 +550,13 @@ WishRoadView.lua
 BisGearView.lua
 BisView.lua
 GoalsEntry.lua
+RosterPage.lua
+GoalsWeek.lua
+GoalsProposals.lua
+GoalsEvenings.lua
 GoalsRoster.lua
+GoalsTabs.lua
+RosterForm.lua
 GoalsView.lua
 RecruitLooks.lua
 RecruitNumbers.lua
@@ -702,6 +711,7 @@ PadLog.lua
 PadRecruitBoard.lua
 PadCopies.lua
 PadAdmin.lua
+PadRosterForm.lua
 PadGoals.lua
 PadCompany.lua
 PadGroupForm.lua

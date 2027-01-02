@@ -1,249 +1,139 @@
 local _, addon = ...
--- Gilda › Raid di gilda, the roster (RaidRoster): the evenings of the player, which
--- evening most can come and everybody who wants to raid, by role. With a raid in
--- the calendar each name has whether it can enter and its answer in place of the
--- evenings, and each role how many are missing (GoalsEntry).
+-- Gilda › Raid di gilda, who is in the roster, by role, with one thing for each name:
+-- what one does on the evening chosen or, with a date, whether one can enter and the
+-- answer (GoalsEntry). Each role says how many are missing.
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, roleColors = Theme.colors, Theme.roleColors
-local Roster, Words = addon.RaidRoster, addon.CalendarWords
+local Roster, Page = addon.RaidRoster, addon.RosterPage
 local text = L.roster
 local Block = {}
 Block.__index = Block
 addon.GoalsRoster = Block
 
 local line = Theme.textLine
-local headHeight, inset, gap = 30, 14, 14
-local rowHeight, rowStep, captionHeight = 27, 30, 24
-local chipWidth, chipHeight, buttonHeight = 92, 28, 28
-local cardHeight, boxSize, boxStep, roleGap = 86, 12, 16, 10
--- From this width the strip of the player is one line, the columns side by side.
-local wide, abreast = 860, 700
-
-local function evening(index)
-    return Words.sentence(L.calendarWeekdayNames[Roster.evenings[index].weekday])
-end
-
-local function has(mask, index)
-    return math.floor(mask / Roster.evenings[index].bit) % 2 == 1
-end
+local headHeight, gap = 30, 14
+local rowHeight, rowStep, captionHeight, buttonHeight = 27, 30, 24, 28
+-- From this width the columns are side by side.
+local abreast = 700
+local captions = { [2] = text.coming, [3] = text.guests }
 
 local function width(region)
     return math.ceil(Theme.textWidth(region, 7)) + 2
 end
 
---- go = { say(mask), edit(), member(guid) }.
-function Block.new(parent, go)
+--- go = { edit(), member(guid) }; `links` are { text, run } beside the title, each shown
+--- while the page says so (Block.show).
+function Block.new(parent, go, links)
     local self = setmetatable({
         frame = CreateFrame("Frame", nil, parent),
         go = go,
-        draft = 0,
-        cards = {},
         heads = {},
         captions = {},
         rows = {},
+        links = {},
     }, Block)
-    self:buildOwn()
-    self.planTitle = Theme.blockTitle(self.frame, text.evenings)
-    self.planFor = line(self.frame, "meta", colors.muted)
-    self.planFor:SetJustifyH("RIGHT")
     self.title = Theme.blockTitle(self.frame, text.title)
     self.count = line(self.frame, "body", colors.muted)
     self.edit = Theme.actionButton(self.frame, "secondary", text.edit, 150, function()
         self.go.edit()
     end, buttonHeight)
     self.edit:SetWidth(width(self.edit.label) + 28)
+    for index, link in ipairs(links) do
+        self.links[index] = Theme.link(self.frame, link[1], link[2])
+    end
     self.note = Theme.text(self.frame, "body", colors.muted)
     self.note:SetWordWrap(true)
     return self
 end
 
--- The player: in or out, and the evenings.
-function Block:buildOwn()
-    local own = CreateFrame("Frame", nil, self.frame)
-    self.own = own
-    own.edges = select(2, Theme.roundBox(own, colors.surface, colors.divider))
-    own.words = line(own, "body", colors.text)
-    own.chips = {}
-    for index = 1, #Roster.evenings do
-        own.chips[index] = Theme.filterChip(own, evening(index), chipWidth, function()
-            self:toggle(index)
-        end, chipHeight)
-    end
-    own.action = Theme.actionButton(own, "secondary", "", 160, function()
-        if self.inside then
-            self.draft = 0
-            self.go.say(0)
-        else
-            self.go.say(self.draft)
+-- Every day of a member, for the pointer.
+local function days(row, today)
+    local lines = {}
+    for day = today, today + addon.RosterWeek.days - 1 do
+        local state, from, till = addon.RosterWeek.read(row.week, day)
+        local words = text.states[state]
+        if state == "can" or state == "usual" then
+            words = words .. ", " .. Page.hours(from, till)
         end
-    end, buttonHeight)
-end
-
-function Block:toggle(index)
-    local bit, mask = Roster.evenings[index].bit, self.inside and self.evenings or self.draft
-    mask = mask + (has(mask, index) and -bit or bit)
-    if self.inside then
-        self.go.say(mask)
-    else
-        self.draft = mask
-        self:drawOwn()
+        lines[#lines + 1] = ("%s: %s"):format(Page.shortDay(day, today), words)
     end
-end
-
-function Block:drawOwn()
-    local own, mask = self.own, self.inside and self.evenings or self.draft
-    local role = self.roles ~= "" and L.calendarRoles[self.roles:sub(1, 1)] or nil
-    local words = text.ask
-    if self.inside then
-        words = mask == 0 and text.choose or role and text.insideAs:format(role) or text.inside
-    end
-    Theme.setText(own.words, words)
-    local chosen = 0
-    for index in ipairs(own.chips) do
-        chosen = chosen + (has(mask, index) and 1 or 0)
-    end
-    for index, chip in ipairs(own.chips) do
-        local on = has(mask, index)
-        -- The last evening goes away with Esci.
-        Theme.allow(chip, not (self.inside and on and chosen == 1), text.last)
-        Theme.selectFilterChip(chip, on)
-    end
-    Theme.setText(own.action, self.inside and text.leave or text.enter)
-    Theme.styleButton(own.action, not self.inside and self.leads and "primary" or "secondary")
-    Theme.allow(own.action, self.inside or chosen > 0, text.pick)
-    Theme.setOutline(own.edges, self.inside and colors.divider or colors.gold)
-end
-
-function Block:card(index)
-    local card = self.cards[index]
-    if not card then
-        card = CreateFrame("Frame", nil, self.frame)
-        card:SetHeight(cardHeight)
-        card.edges = select(2, Theme.roundBox(card, colors.surface, colors.divider))
-        card.name = line(card, "bar", colors.text)
-        card.name:SetPoint("TOPLEFT", inset, -11)
-        card.name:SetText(evening(index))
-        card.total = line(card, "body", colors.text)
-        card.total:SetPoint("TOPRIGHT", -inset, -12)
-        card.seats = line(card, "meta", colors.secondary)
-        card.seats:SetPoint("TOPLEFT", inset, -40)
-        card.lacks = line(card, "meta", colors.muted)
-        card.lacks:SetPoint("BOTTOMLEFT", inset, 12)
-        card.lacks:SetPoint("BOTTOMRIGHT", -inset, 12)
-        card.boxes = {}
-        self.cards[index] = card
-    end
-    return card
-end
-
-local function lacking(lacks)
-    local people, total = Words.people(lacks)
-    if total == 0 then
-        return Words.sentence(L.goalsSeatsFull)
-    end
-    return (total == 1 and L.calendarMissingOne or L.calendarMissing):format(people)
-end
-Block.lacking = lacking
-
-function Block:drawPlan()
-    local shown = self.plan ~= nil and self.best ~= nil
-    self.planTitle:SetShown(shown)
-    self.planFor:SetShown(shown)
-    for index = 1, #Roster.evenings do
-        local card = self:card(index)
-        card:SetShown(shown)
-        local entry = shown and self.plan[index]
-        if entry then
-            local best, parts = entry == self.best, {}
-            card.entry = entry
-            for place, role in ipairs(Roster.order) do
-                parts[place] = ("%s %d/%d"):format(
-                    L.calendarRoles[role],
-                    entry.counts[role],
-                    self.seats[role]
-                )
-            end
-            Theme.setText(card.seats, table.concat(parts, "  "))
-            Theme.setText(card.total, text.ready:format(entry.total))
-            Theme.setText(card.lacks, lacking(entry.lacks))
-            card.lacks:SetTextColor(unpack(best and colors.goldTitle or colors.muted))
-            Theme.setOutline(card.edges, best and colors.gold or colors.divider)
-        end
-    end
-    if shown then
-        local seats = self.seats
-        Theme.setText(self.planFor, text.seats:format(seats.T + seats.H + seats.D, (Words.people(seats))))
-    end
-end
-
-local function member(row)
-    local control = CreateFrame("Button", nil, row)
-    control:SetHeight(rowHeight)
-    control.fill, control.edges = Theme.roundBox(control, colors.surface, colors.divider)
-    Theme.roundHover(control)
-    control.name = line(control, "body", colors.text)
-    control.name:SetPoint("LEFT", 10, 0)
-    control.level = line(control, "meta", colors.secondary)
-    control.state = line(control, "meta", colors.muted)
-    control.state:SetPoint("RIGHT", -10, 0)
-    control.letters = {}
-    for index = 1, #Roster.evenings do
-        local letter = line(control, "body", colors.text)
-        letter:SetPoint("CENTER", control, "RIGHT", -16 - (#Roster.evenings - index) * 18, 0)
-        letter:SetText(text.letters[index])
-        control.letters[index] = letter
-    end
-    return control
+    return lines
 end
 
 function Block:row(index)
     local control = self.rows[index]
     if not control then
-        control = member(self.frame)
+        control = CreateFrame("Button", nil, self.frame)
+        control:SetHeight(rowHeight)
+        control.fill, control.edges = Theme.roundBox(control, colors.surface, colors.divider)
+        Theme.roundHover(control)
+        control.name = line(control, "body", colors.text)
+        control.name:SetPoint("LEFT", 10, 0)
+        control.level = line(control, "meta", colors.secondary)
+        control.state = line(control, "meta", colors.muted)
+        control.state:SetPoint("RIGHT", -10, 0)
         control:SetScript("OnClick", function()
             self.go.member(control.entry.guid)
+        end)
+        Theme.hint(control, function()
+            local entry = control.entry
+            if entry.week then
+                return Widgets.memberName(entry.member), days(entry, self.today)
+            end
         end)
         self.rows[index] = control
     end
     return control
 end
 
--- A member of the roster with what there is to know before the raid, when there is one.
-local function fill(control, row, found)
+-- A member with what there is to know of the evening, or of the date.
+local function fill(control, row, shown)
     control.entry = row
     Theme.setText(control.name, Widgets.memberName(row.member))
     control.name:SetTextColor(unpack(Theme.classColor(row.member.classID)))
     Theme.setText(control.level, row.ready and "" or text.level:format(row.level))
     control.fill:SetShown(row.ready)
-    local answer = found and found.answers[row.guid]
-    local words, color = "", colors.muted
-    -- Who cannot come yet is not asked.
-    if found and (answer or row.ready) then
-        words, color = addon.GoalsEntry.line(found.raid, found.states[row.guid], answer, found.known)
-    end
+    local words, color = Block.state(row, shown)
     Theme.setText(control.state, words)
     control.state:SetTextColor(unpack(color))
-    for index, letter in ipairs(control.letters) do
-        letter:SetShown(not found)
-        letter:SetTextColor(unpack(has(row.evenings, index) and colors.goldBright or colors.placeholder))
+end
+
+--- The one thing to say of a member of the roster, and its color.
+function Block.state(row, shown)
+    local found, evening = shown.found, shown.evening
+    if found then
+        local answer = found.answers[row.guid]
+        -- Who cannot come yet is not asked.
+        if answer or row.ready then
+            return addon.GoalsEntry.line(found.raid, found.states[row.guid], answer, found.known)
+        end
+    elseif evening and evening.states[row.guid] then
+        return Page.state(evening.states[row.guid], shown.raid)
+    end
+    return "", colors.muted
+end
+
+-- How many come for a role and how many are missing, of the date or of the evening.
+local function placeOf(shown, role)
+    if shown.found then
+        return shown.found.places[role]
+    elseif shown.evening then
+        local quota = shown.roster.seats[role]
+        return {
+            count = shown.evening.counts[role],
+            quota = quota,
+            lack = shown.evening.lacks[role],
+        }
     end
 end
 
---- shown = { rows, own = { inside, evenings, roles }, plan, best, seats, entry, edits,
---- leads }. `entry` is what GoalsEntry.read has found of the next raid; `leads` lets the
---- gold button be the one that enters the roster.
+--- shown = what RosterPage.read says.
 function Block:draw(shown)
-    for _, key in ipairs({ "plan", "best", "seats", "entry", "edits", "leads" }) do
-        self[key] = shown[key]
-    end
-    local found = self.entry
-    self.inside, self.evenings, self.roles = unpack(shown.own, 1, 3)
-    self:drawOwn()
-    self:drawPlan()
-    local ready, unknown, used = 0, {}, 0
-    self.groups = {}
+    local found, rows = shown.found, shown.rows
+    local unknown, used = {}, 0
+    self.shown, self.today, self.groups, self.places = shown, shown.today, {}, {}
     for _, role in ipairs(Roster.order) do
-        self.groups[role] = { {}, {}, {} }
+        self.groups[role], self.places[role] = { {}, {}, {} }, placeOf(shown, role)
     end
     local function place(row, group)
         local answer = found and found.answers[row.guid]
@@ -254,36 +144,41 @@ function Block:draw(shown)
         end
         used = used + 1
         local control = self:row(used)
-        fill(control, row, found)
+        fill(control, row, shown)
         table.insert(self.groups[role][group], control)
     end
-    for _, row in ipairs(shown.rows) do
-        ready = ready + (row.ready and 1 or 0)
+    for _, row in ipairs(rows) do
         place(row, row.ready and 1 or 2)
     end
     for _, row in ipairs(found and found.guests or {}) do
         place(row, 3)
     end
-    self.used, self.empty = used, used == 0
-    local total = #shown.rows
-    -- The boxes above have already said how many they are.
-    local counts = total > 0 and not (found and found.boxes)
-    Theme.setText(self.count, counts and text.count:format(ready, total - ready) or "")
+    self.used = used
+    self.visible = shown.roster ~= nil or found ~= nil
+    self.frame:SetShown(self.visible)
+    local count = #rows > 0 and Widgets.counted(text.people, #rows) or ""
+    if shown.evening then
+        count = Page.summary(shown.evening)
+    elseif found and found.boxes then
+        -- The boxes above have already said how many they are.
+        count = ""
+    end
+    Theme.setText(self.count, count)
     local notes = {}
-    if total == 0 then
+    if #rows == 0 and shown.roster then
         notes[1] = text.nobody
     end
     if #unknown > 0 then
         notes[#notes + 1] = text.noRole:format(table.concat(unknown, ", "))
     end
-    if total > 0 then
-        notes[#notes + 1] = (found and text.away or text.shared):format(Roster.away)
+    if #rows > 0 then
+        notes[#notes + 1] = text.away:format(Roster.away)
     end
     if found and found.known then
         notes[#notes + 1] = L.raidEntry.shared
     end
     Theme.setText(self.note, table.concat(notes, "\n"))
-    self.edit:SetShown(shown.edits == true)
+    self.edit:SetShown(shown.edits and shown.roster ~= nil)
 end
 
 local function put(region, x, y, size)
@@ -294,76 +189,6 @@ local function put(region, x, y, size)
     end
     region:Show()
 end
-
-function Block:arrangeOwn(y, room)
-    local own = self.own
-    local words, across = width(own.words), #own.chips * (chipWidth + 6)
-    own.action:SetWidth(width(own.action.label) + 28)
-    local action = own.action:GetWidth()
-    local single = room >= wide and words + across + action + 4 * inset <= room
-    put(own, 0, y, room)
-    own:SetHeight(single and 48 or 82)
-    own.words:ClearAllPoints()
-    own.words:SetPoint("TOPLEFT", inset, single and -17 or -12)
-    own.words:SetWidth(single and words or room - 2 * inset)
-    local x = single and math.max(words + 2 * inset, math.floor(room * 0.37)) or inset
-    for _, chip in ipairs(own.chips) do
-        chip:ClearAllPoints()
-        chip:SetPoint("BOTTOMLEFT", x, 10)
-        x = x + chipWidth + 6
-    end
-    own.action:ClearAllPoints()
-    own.action:SetPoint("BOTTOMRIGHT", -12, 10)
-    return y + own:GetHeight()
-end
-
--- One square for each seat, where they stand on one line.
-function Block:arrangeBoxes(card, size)
-    local entry, x, used = card.entry, inset, 0
-    local needed = 2 * inset - roleGap
-    for _, role in ipairs(Roster.order) do
-        needed = needed + math.max(self.seats[role], entry.counts[role]) * boxStep + roleGap
-    end
-    local fits = needed <= size
-    card.seats:SetShown(not fits)
-    for _, role in ipairs(fits and Roster.order or {}) do
-        for place = 1, math.max(self.seats[role], entry.counts[role]) do
-            used = used + 1
-            local box = card.boxes[used] or Theme.swatch(card, roleColors[role], boxSize)
-            card.boxes[used] = box
-            Theme.setSwatch(box, roleColors[role], place > entry.counts[role])
-            box:ClearAllPoints()
-            box:SetPoint("TOPLEFT", x, -40)
-            box:Show()
-            x = x + boxStep
-        end
-        x = x + roleGap
-    end
-    for index = used + 1, #card.boxes do
-        card.boxes[index]:Hide()
-    end
-end
-
-function Block:arrangePlan(y, room)
-    if not self.planTitle:IsShown() then
-        return y
-    end
-    put(self.planTitle, 0, y)
-    self.planFor:ClearAllPoints()
-    self.planFor:SetPoint("TOPRIGHT", 0, -y - 4)
-    self.planFor:SetPoint("LEFT", self.planTitle, "RIGHT", 12, 0)
-    y = y + headHeight
-    local across = room >= abreast
-    local size = across and math.floor((room - 2 * gap) / 3) or room
-    for index, card in ipairs(self.cards) do
-        put(card, across and (index - 1) * (size + gap) or 0, y, size)
-        self:arrangeBoxes(card, size)
-        y = y + (across and 0 or cardHeight + 8)
-    end
-    return y + (across and cardHeight or -8) + 22
-end
-
-local captions = { [2] = text.coming, [3] = text.guests }
 
 -- The names of a role, one under the other. Returns where they end.
 function Block:arrangeRole(index, x, y, size)
@@ -377,7 +202,7 @@ function Block:arrangeRole(index, x, y, size)
         self.heads[index] = head
     end
     put(head, x, y)
-    local place = self.entry and self.entry.places[role]
+    local place = self.places[role]
     head.count:SetShown(place ~= nil)
     head.lack:SetShown(place ~= nil)
     if place then
@@ -400,7 +225,7 @@ function Block:arrangeRole(index, x, y, size)
         end
         for _, control in ipairs(list) do
             put(control, x, y, size)
-            local right = self.entry and width(control.state) or #Roster.evenings * 18
+            local right = width(control.state)
             local level = (control.level:GetText() or "") ~= "" and width(control.level) + 8 or 0
             local name = math.min(width(control.name), size - right - level - 28)
             control.name:SetWidth(math.max(20, name))
@@ -412,18 +237,28 @@ function Block:arrangeRole(index, x, y, size)
     return y
 end
 
---- Lays everything out in `room`; the height it takes. `between(y)` puts who is
---- missing from the raid after the player's strip and returns where it ends.
-function Block:arrange(room, between)
+--- Lays everything out in `room`; the height it takes.
+function Block:arrange(room)
+    if not self.visible then
+        return 0
+    end
     self.frame:SetWidth(room)
-    local y = between(self:arrangeOwn(0, room) + 20)
-    y = self:arrangePlan(y, room)
+    local y, edge = 0, 0
     put(self.title, 0, y)
+    for _, control in ipairs({ self.edit, unpack(self.links) }) do
+        if control:IsShown() then
+            control:ClearAllPoints()
+            control:SetPoint("TOPRIGHT", -edge, control == self.edit and 5 or 3)
+            edge = edge + control:GetWidth() + 16
+        end
+    end
+    -- What is said of the evening stands beside the title, or under it.
+    local title, words = width(self.title) + 14, width(self.count)
+    local beside = title + words + edge <= room
     self.count:ClearAllPoints()
-    self.count:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
-    self.edit:ClearAllPoints()
-    self.edit:SetPoint("TOPRIGHT", 0, -y + 5)
-    y = y + headHeight
+    self.count:SetPoint("TOPLEFT", beside and title or 0, beside and -4 or -headHeight)
+    self.count:SetWidth(math.min(words, room))
+    y = y + headHeight + ((beside or words < 4) and 0 or 20)
     for index = self.used + 1, #self.rows do
         self.rows[index]:Hide()
     end
@@ -433,8 +268,8 @@ function Block:arrange(room, between)
         head.count:Hide()
         head.lack:Hide()
     end
-    -- With a raid to come who is missing is said also when nobody has entered yet.
-    if not self.empty or self.entry then
+    -- Who is missing is said also when nobody has entered yet.
+    if self.used > 0 or self.places.T then
         local across, bottom = room >= abreast, y
         local size = across and math.floor((room - 2 * gap) / 3) or room
         for index in ipairs(Roster.order) do

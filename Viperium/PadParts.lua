@@ -209,9 +209,13 @@ function Parts.writeAnswers(self, entry, x, y)
 end
 
 --- «Ci sono» for an event, as what X does: only with one role to come with,
---- otherwise the choice is of the player, on the page of the event.
+--- otherwise the choice is of the player, on the page of the event. So it is for who
+--- already comes to another one at the same hours.
 function Parts.coming(core, record, done)
-    local role = "D"
+    local role, at = "D", core.platform:serverTime()
+    if at and core.raidRoster:clash(record, at) then
+        return nil
+    end
     if addon.CalendarEvent.asksRole(record.current) then
         local mine, own = core.groups:myRoles(), {}
         for _, known in ipairs(addon.SignalModel.roles) do
