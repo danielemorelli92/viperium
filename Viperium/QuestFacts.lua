@@ -56,3 +56,63 @@ function Facts.worth(id, level, quest, told)
     local xp = math.floor(full * share + 0.5)
     return told and math.min(told, xp) or xp, share
 end
+
+-- The quests the addon itself sends the player to, whatever experience they give,
+-- with the last level at which they serve: the keys and the accesses, the bags, the
+-- tools and the toys, what opens a rank or a specialization of a profession.
+local serving
+local function readServing()
+    local found = {}
+    local function put(id, last)
+        if id then
+            found[id] = math.max(found[id] or 0, last or 60)
+        end
+    end
+    for _, entry in ipairs(addon.SpecialQuestData) do
+        for _, step in ipairs(entry.steps) do
+            put(step[1], entry.maximum)
+            put(step[7], entry.maximum)
+        end
+    end
+    for _, route in pairs(addon.RewardKeysData.routes) do
+        for _, step in ipairs(route.steps) do
+            for _, id in ipairs({ step.ready or 0, step.taken or 0, unpack(step.quests or {}) }) do
+                put(id)
+            end
+        end
+    end
+    for _, route in pairs(addon.RewardAccessData.routes) do
+        for _, quest in ipairs(route) do
+            put(quest.id)
+        end
+    end
+    for _, route in pairs(addon.RewardDalaranData.routes) do
+        for _, quest in ipairs(route.quests) do
+            put(quest.id)
+        end
+    end
+    for _, path in pairs(addon.SpecializationData.paths) do
+        for _, quests in ipairs({ path, path.plans or {} }) do
+            for _, quest in ipairs(quests) do
+                for _, id in ipairs(quest.ids) do
+                    put(id)
+                end
+            end
+        end
+    end
+    for _, ranks in pairs(addon.ProfessionAdviceData.ranks) do
+        for _, rank in pairs(ranks) do
+            put(rank.quest)
+            put(rank.lead)
+        end
+    end
+    return found
+end
+
+--- Whether a quest serves something else than experience at a level: one of the
+--- addon's own lists names it, or it is only for who has a profession.
+function Facts.serves(id, level)
+    serving = serving or readServing()
+    local needs = addon.QuestNeedsData[id]
+    return needs ~= nil and needs.skill ~= nil or serving[id] ~= nil and level <= serving[id]
+end

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Missioni › Fai spazio**: how many of the 40 places of the journal are taken, and what can be left to make room, whenever you want it: the quest that is worth the least first, with its zone, how much of it is done and its experience. **Abbandona** asks first and says what is lost, one quest at a time. Quests to be handed in are never in the list: a line says how many there are, because handing them in frees a place for nothing. Never there: class quests, keys, accesses, dungeons, useful rewards, those of the round under way and those you chose to keep. With the joystick it is the fourth chapter: X leads to the quest, A asks, and the red answer is held down. New files: close and open the game again. Not tried in the game.
+- **Missioni › Fai spazio**: how many of the 40 places of the journal are taken, and what can be left to make room, whenever you want it: the quest that is worth the least first, with its zone, how much of it is done and its experience. **Abbandona** asks first and says what is lost, one quest at a time. Quests to be handed in are never in the list: a line says how many there are, because handing them in frees a place for nothing. A quest that opens others counts what those give too. Never there: class quests, keys, accesses, dungeons, professions, special bags and tools, useful rewards, a standing that is followed, those of the round under way and those you chose to keep. With the joystick it is the fourth chapter: X leads to the quest, A asks, and the red answer is held down. New files: close and open the game again. Not tried in the game.
 
 ## 3.158.0
 

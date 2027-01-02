@@ -85,7 +85,8 @@ function Page:about(mission)
         zone and display(zone),
         part,
         mission.share < 1 and words.reduced:format(math.floor(mission.share * 100 + 0.5)) or nil,
-        mission.elite and texts.groupElite or nil
+        mission.elite and texts.groupElite or nil,
+        (mission.ahead or 0) > 0 and words.leads or nil
     )
 end
 
@@ -108,6 +109,13 @@ function Page:ask(mission)
     end
     if items[1] then
         lines[#lines + 1] = texts.confirmItems:format(display(table.concat(items, ", ")))
+    end
+    if mission.gift then
+        lines[#lines + 1] = words.gift:format(display(mission.gift))
+    end
+    if (mission.ahead or 0) > 0 then
+        local after = addon.NameCatalog.questName(platform, mission.after)
+        lines[#lines + 1] = after and words.after:format(display(after)) or words.leads .. "."
     end
     lines[#lines + 1] = texts.confirmNone
     local at = platform:time() or 0

@@ -526,14 +526,19 @@ function Tours:places()
     local platform = self.core.platform
     local log = platform.api.C_QuestLog
     local limit = platform:read(log and log.GetMaxNumQuestsCanAccept)
-    return #(addon.NameCatalog.quests(platform) or {}),
+    -- The number the journal itself shows; the quests read when it is not told.
+    local taken = log
+        and platform:read(function()
+            return select(2, log.GetNumQuestLogEntries())
+        end)
+    return addon.isInteger(taken, 0, 500) and taken or #(addon.NameCatalog.quests(platform) or {}),
         addon.isInteger(limit, 10, 200) and limit or Plan.places
 end
 
 -- What is lost by leaving a quest: its experience, more when part of it is done,
--- less when it takes a group.
+-- less when it takes a group, and that of the quests it leads to.
 local function cost(mission)
-    return (mission.xp or 0) * (1 + mission.part) * (mission.elite and 0.5 or 1)
+    return ((mission.xp or 0) * (1 + mission.part) + (mission.ahead or 0)) * (mission.elite and 0.5 or 1)
 end
 
 --- What can be left to make room, the one that is worth the least first, without
@@ -607,7 +612,11 @@ local function choose(platform, id, act)
         log.SetSelectedQuest(id)
         log.SetAbandonQuest()
         local right = platform:plain(log.GetAbandonQuest()) == id
-        local result = right and act(log)
+        -- Whatever happens, what was chosen before is put back.
+        local ok, result
+        if right then
+            ok, result = pcall(act, log)
+        end
         if addon.Profile.id(asked) and asked ~= id and platform:plain(log.IsOnQuest(asked)) == true then
             log.SetSelectedQuest(asked)
             log.SetAbandonQuest()
@@ -615,7 +624,7 @@ local function choose(platform, id, act)
         if type(before) == "number" and before > 0 and before ~= id then
             log.SetSelectedQuest(before)
         end
-        return result
+        return ok and result or nil
     end)
 end
 
@@ -647,11 +656,14 @@ function Tours:drop(mission)
     if platform:inCombat() then
         return false, addon.L.why.combat
     end
-    local done = addon.Navigation.questStage(platform, mission.id) == "active"
-        and self:canAbandon(mission.id)
-        and self:abandon(mission.id)
+    local stage = addon.Navigation.questStage(platform, mission.id)
+    local done = stage == "active" and self:canAbandon(mission.id) and self:abandon(mission.id)
+    local said = done and texts.abandoned
+        or stage == "ready" and texts.abandonReady
+        or not stage and texts.abandonGone
+        or texts.abandonFailed
     touch(self)
-    return done, (done and texts.abandoned or texts.abandonFailed):format(name)
+    return done, said:format(name)
 end
 
 -- Where the player is ------------------------------------------------------------

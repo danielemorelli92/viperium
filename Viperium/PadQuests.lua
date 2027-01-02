@@ -291,7 +291,7 @@ function View:spaceEntry(mission)
         name = display(mission.name),
         text = self.space:about(mission),
         value = self.space.worth(mission),
-        file = ui.signs.active[1],
+        icon = "quest",
         primary = {
             L.tours.lead,
             function()
@@ -303,6 +303,8 @@ function View:spaceEntry(mission)
             self.space:ask(mission)
         end,
         sheet = function()
+            -- The same experience in the sheet as in the row.
+            local told = setmetatable({ xp = mission.xp }, { __index = quest })
             local place, stage = placeOf(self, quest)
             return {
                 title = display(mission.name),
@@ -312,7 +314,7 @@ function View:spaceEntry(mission)
                     place and { L.experiencePlace[stage or "offer"], place } or nil,
                 },
                 note = (self.space.ready or 0) > 0 and self.space:hint() or L.tours.space.protected,
-                parts = rewardsOf(self, quest),
+                parts = rewardsOf(self, told),
             }
         end,
     }

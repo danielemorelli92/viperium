@@ -881,7 +881,7 @@ test("room in the journal is made with what is worth the least, and never with w
     assert(words:find("2875", 1, true) and words:find("4289", 1, true), words)
     for index = 2, #rows do
         local function cost(row)
-            return row.xp * (1 + row.part) * (row.elite and 0.5 or 1)
+            return (row.xp * (1 + row.part) + (row.ahead or 0)) * (row.elite and 0.5 or 1)
         end
         assert(cost(rows[index - 1]) <= cost(rows[index]), words)
     end
@@ -912,6 +912,91 @@ test("room in the journal is made with what is worth the least, and never with w
     equal(tours:drop({ id = 1690, name = "Wastewander Justice" }), false)
     game.fighting = true
     equal(select(2, tours:drop({ id = 1690, name = "Wastewander Justice" })), addon.L.why.combat)
+end)
+
+-- The quests of a full journal, each with one thing still to do.
+local function carried(level, ...)
+    local journal = {}
+    for index, id in ipairs({ ... }) do
+        journal[index] = {
+            id = id,
+            title = "Quest " .. id,
+            level = (Facts.read(id) or {}).level,
+            objectives = { { type = "item", text = "Thing", numFulfilled = 0, numRequired = 10 } },
+        }
+    end
+    return crater(journal, { level = level })
+end
+
+local function left(game)
+    local ids = {}
+    for index, mission in ipairs(game.core.tours:space()) do
+        ids[index] = mission.id
+    end
+    return table.concat(ids, " ")
+end
+
+test("what the addon itself sends the player to is never to be left", function()
+    -- A key, two accesses, a bag, a specialization, what teaches it, a rank of
+    -- cooking; 4289 only gives experience.
+    local game = carried(57, 5096, 98325, 545, 2681, 5301, 2761, 6610, 4289)
+    game.settle()
+    equal(left(game), "4289")
+    -- A small bag serves the first levels only.
+    equal(Facts.serves(791, 10), true)
+    equal(Facts.serves(791, 40), false)
+    equal(Facts.serves(4289, 57), false)
+end)
+
+test("a reward still to be loaded and a standing that is followed keep their quest", function()
+    local game = carried(54, 4289, 1690)
+    local loaded, api = false, game.api
+    api.C_Item = api.C_Item or {}
+    api.C_Item.IsItemDataCachedByID = function()
+        return loaded
+    end
+    api.GetNumQuestLogRewards = function(id)
+        return id == 4289 and 1 or 0
+    end
+    api.GetQuestLogRewardInfo = function(_, id)
+        return "Piece", 1, 1, 3, true, id == 4289 and 11908 or nil
+    end
+    game.settle()
+    equal(left(game), "1690")
+    loaded = true
+    game.changed()
+    game.settle()
+    equal(left(game), "1690 4289")
+    -- Wastewander Justice is among the quests of Gadgetzan.
+    local guides, ids = addon.Guides.of(game.core), addon.Guides.ids
+    addon.Guides.ids = function()
+        return { "reputation:369" }
+    end
+    game.changed()
+    game.settle()
+    addon.Guides.ids = ids
+    equal(guides ~= nil and left(game), "4289")
+end)
+
+test("a quest that opens others is worth what comes after it too", function()
+    -- Divine Retribution gives little and is the first of a long chain.
+    local game = carried(48, 3441, 2875)
+    game.settle()
+    equal(left(game), "2875 3441")
+    local rows = game.core.tours:space()
+    equal(rows[2].xp < rows[1].xp, true)
+    equal(rows[2].ahead > rows[1].xp, true)
+    equal(rows[2].after ~= nil, true)
+end)
+
+test("a quest finished or gone before the answer is not abandoned, and it says so", function()
+    local game = carried(54, 4289, 1690)
+    game.settle()
+    local texts, tours = addon.L.tours, game.core.tours
+    game.finish(4289)
+    equal(select(2, tours:drop({ id = 4289, name = "Apes" })), texts.abandonReady:format("Apes"))
+    game.drop(1690)
+    equal(select(2, tours:drop({ id = 1690, name = "Justice" })), texts.abandonGone:format("Justice"))
 end)
 
 -- Whether a line of a round is there, by its kind and quest: "take4292".
