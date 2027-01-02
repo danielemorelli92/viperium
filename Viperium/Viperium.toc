@@ -738,6 +738,7 @@ RecruitHud.lua
 Pointer.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
+RaidElsewhere.lua
 QuestTourSheet.lua
 QuestTourCard.lua
 DungeonShare.lua

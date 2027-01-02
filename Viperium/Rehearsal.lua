@@ -429,6 +429,7 @@ function Rehearsal:hide()
     end
     ui.pointer:clear()
     ui.entrance:finish()
+    ui.raidElsewhere:close()
     ui.tourCard:close()
     ui.dungeonShare:rest()
     ui.dungeonWalk:leave()
@@ -568,6 +569,7 @@ function Rehearsal:visible()
         ui.pointer and ui.pointer.card,
         ui.dungeonWalk.card,
         ui.entrance.card and ui.entrance.card.frame,
+        ui.raidElsewhere.card,
         ui.tourCard.frame,
         ui.dungeonShare.card and ui.dungeonShare.card.frame,
         ui.groupHud and ui.groupHud.card,

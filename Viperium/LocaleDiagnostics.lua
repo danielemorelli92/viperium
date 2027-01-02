@@ -538,6 +538,10 @@ L.rehearsalCases = {
         "Davanti a un dungeon con la chiave",
         "Il riquadro che appare appena fuori quando hai premuto Portami qui: prima Scholomance, poi The Drowned City.",
     },
+    raidElsewhere = {
+        "Davanti a un Raid con un altro gruppo",
+        "Il riquadro che avvisa prima di entrare in un Raid con chi non è della gilda, se in settimana lo stesso Raid è in calendario. «Ho capito» lo chiude, «Vedi l’evento» apre la pagina.",
+    },
     dungeonShare = {
         "Missioni da condividere nel dungeon",
         "Sei a Maraudon con due compagni a cui mancano missioni che hai tu. «Condividi» qui non invia nulla.",

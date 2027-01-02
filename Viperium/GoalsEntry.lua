@@ -53,8 +53,8 @@ function Entry.line(raid, state, answer, known)
     return L.roster.silent, colors.goldTitle
 end
 
--- "oggi", "sabato", or "sabato 23 gennaio" from a week on.
-local function evening(start, at)
+--- "oggi", "sabato", or "sabato 23 gennaio" from a week on.
+function Entry.evening(start, at)
     local day = Date.midnight(Date.toRome(start))
     local away = (day - Date.midnight(Date.toRome(at))) / Date.day
     if away >= 0 and away < 7 then
@@ -139,7 +139,7 @@ function Entry.read(core, entry, rows, at)
         place.lack = math.max(0, place.quota - place.count)
     end
     if found.known then
-        found.title = texts.title:format(evening(event.start, at))
+        found.title = texts.title:format(Entry.evening(event.start, at))
         found.count = counted(tally, ready, #found.guests)
         found.boxes = boxesOf(raid, tally)
     end

@@ -925,7 +925,21 @@ L.raidEntry = {
     steps = { "amuleto: %d passo su %d", "amuleto: %d passi su %d" },
     unknown = "accesso non noto",
     shared = "L’accesso e la settimana si conoscono solo di chi usa Viperium.",
-    unknownCount = "Non si sa",
+}
+
+-- At the door of a raid with a group of others, in the week of the one of the guild.
+L.raidElsewhere = {
+    title = "%s c’è con la gilda",
+    text = "Se uccidi un boss con questo gruppo, %s non potrai entrare con noi.",
+    days = { "Manca 1 giorno", "Mancano %d giorni" },
+    answers = {
+        C = "sei tra chi viene",
+        R = "sei di riserva",
+        U = "hai risposto «Forse»",
+        none = "non hai ancora risposto",
+    },
+    done = "Ho capito",
+    see = "Vedi l’evento",
 }
 
 -- The probe labels join the stat tables the comparison views read.

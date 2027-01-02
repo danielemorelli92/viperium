@@ -172,6 +172,7 @@ local function run(id)
                 and stage.ui.recruitHud.lineWindow
                 and stage.ui.recruitHud.lineWindow.frame,
             entrance = stage.ui.entrance.card and stage.ui.entrance.card.frame,
+            elsewhere = stage.ui.raidElsewhere.card,
             tour = stage.ui.tourCard.frame,
             share = stage.ui.dungeonShare.card and stage.ui.dungeonShare.card.frame,
             wish = stage.ui.wishCard and stage.ui.wishCard.toast,
@@ -239,6 +240,7 @@ end
 local wanted = {
     pointer = { "pointer" },
     entrance = { "entrance" },
+    raidElsewhere = { "elsewhere" },
     dungeonShare = { "share" },
     questTour = { "tour" },
     dungeonWalk = { "walk" },

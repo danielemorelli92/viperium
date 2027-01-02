@@ -5719,6 +5719,18 @@ function Fixtures.views(ui, client)
             ui.entrance:show(asked)
         end)
     end
+    floating("raid-altro-gruppo", function()
+        return ui.raidElsewhere.card
+    end, function()
+        local at, me = core.platform:serverTime(), core.character
+        local event = { start = at + 3 * 86400, owner = me, id = ("c"):rep(16) }
+        ui.raidElsewhere:show({
+            key = "sample",
+            raid = "onyxiasLair",
+            event = event,
+            record = { current = event, responses = { [me] = { status = "C" } } },
+        }, at, true)
+    end)
     -- The window of a round: a stop under way, what to leave, where to go next, while
     -- it is not known yet and when there is nowhere to go.
     for name, kind in pairs({

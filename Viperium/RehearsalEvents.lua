@@ -122,6 +122,26 @@ add("notices", "raidReserves", function(stage)
     reservedRaid(stage, clock(stage) + 4400, stage.guests[1])
 end)
 
+-- At the door of Onyxia with a group of others, three days before the one of the guild.
+add("notices", "raidElsewhere", function(stage)
+    local at = clock(stage)
+    local record = calendarEvent(stage, 1, at + 3 * 86400, {
+        kind = "raid",
+        title = "Onyxia's Lair",
+        location = "Onyxia's Lair",
+        duration = 120,
+        capacity = addon.CalendarEvent.raidSizes[1],
+    })
+    record.responses[me(stage)] = { actor = me(stage), status = "C", role = "D", at = at - 60, revision = 1 }
+    local event = record.current
+    stage.ui.raidElsewhere:show({
+        key = addon.CalendarEvent.key(event.owner, event.id),
+        event = event,
+        record = record,
+        raid = "onyxiasLair",
+    }, at, true)
+end)
+
 -- The player comes and has still to choose: the rows before the raid, and the line on
 -- Panoramica.
 add("scenes", "raidReady", function(stage)

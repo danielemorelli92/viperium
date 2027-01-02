@@ -59,6 +59,186 @@ test("accesses: «Cerca insieme» opens the form with the dungeon and sends noth
     Game.fixtures.noEntries()
 end)
 
+-- A raid of strangers at the door of Onyxia, two days before the one of the guild.
+local function atTheDoor()
+    local game = Game.start(addon, World, { guild = true })
+    local run, core, api = game.runtime, game.core, game.core.platform.api
+    local at, me = core.platform:serverTime(), core.character
+    core.roster.members[me].level = 60
+    local group = { me }
+    for index = 2, 10 do
+        group[index] = ("Player-9-%08X"):format(index)
+    end
+    local function number(unit)
+        return tonumber(tostring(unit):match("^raid(%d+)$"))
+    end
+    api.IsInGroup = function()
+        return true
+    end
+    api.IsInRaid = api.IsInGroup
+    api.UnitExists = function(unit)
+        return number(unit) ~= nil and group[number(unit)] ~= nil
+    end
+    local guid = api.UnitGUID
+    api.UnitGUID = function(unit)
+        if number(unit) then
+            return group[number(unit)]
+        end
+        return guid(unit)
+    end
+    api.GetUnitName = function(unit)
+        return "Stranger" .. ("abcdefghijk"):sub(number(unit) or 1, number(unit) or 1)
+    end
+    -- The week ends in five days.
+    api.C_DateAndTime = setmetatable({
+        GetSecondsUntilWeeklyReset = function()
+            return 5 * 86400
+        end,
+    }, { __index = api.C_DateAndTime })
+    local owner
+    for _, member in ipairs(core.roster.namedMembers) do
+        owner = owner or member.guid ~= me and member.guid
+    end
+    local event = {
+        id = ("e"):rep(16),
+        owner = owner,
+        actor = owner,
+        kind = "raid",
+        title = "Onyxia's Lair",
+        location = "",
+        description = "",
+        created = at - 90,
+        changed = at - 90,
+        revision = 1,
+        start = at + 2 * 86400,
+        cutoff = at + 2 * 86400,
+        duration = 120,
+        capacity = 20,
+        minimum = 0,
+        maximum = 0,
+        tanks = 2,
+        healers = 5,
+        damage = 13,
+        cancelled = false,
+    }
+    local key = run.CalendarEvent.key(owner, event.id)
+    local record = { origin = event, current = event, responses = {}, decisions = {} }
+    for other in pairs(core.calendar:data(true)) do
+        core.calendar:data(true)[other] = nil
+    end
+    core.calendar:data(true)[key] = record
+    -- At the door, and then far from it.
+    local place = { point = run.DungeonEntrance.data("onyxiasLair").doors[1][1] }
+    run.Pointer.worldPoint = function(_, map, x, y)
+        return { north = -y * 10, west = -x * 10, continent = map }
+    end
+    run.Pointer.playerPoint = function()
+        local point = place.point
+        return { north = -point.y * 10 + (place.away or 0), west = -point.x * 10, continent = point.map }
+    end
+    local elsewhere = game.ui.raidElsewhere
+    local function look()
+        elsewhere.lookAt = 0
+        elsewhere:tick()
+        return elsewhere:shown()
+    end
+    return game, look, { event = event, record = record, group = group, place = place, me = me, key = key }
+end
+
+test("at the door of a raid with others: said once, with the evening and the answer", function()
+    local game, look, now = atTheDoor()
+    local elsewhere, L = game.ui.raidElsewhere, game.runtime.L
+    equal(look(), true)
+    local card = elsewhere.card
+    equal(card.raid:GetText(), "Onyxia's Lair")
+    equal(card.title:GetText():find("c’è con la gilda", 1, true) ~= nil, true)
+    equal(card.state:GetText(), "Mancano 2 giorni · " .. L.raidElsewhere.answers.none)
+    -- It waits for the end of a fight, and for who walks some steps away.
+    local combat = game.core.platform.inCombat
+    game.core.platform.inCombat = function()
+        return true
+    end
+    equal(look(), false)
+    game.core.platform.inCombat = combat
+    now.place.away = 150
+    equal(look(), true)
+    card.done:Click()
+    equal(elsewhere:shown(), false)
+    equal(look(), false)
+    -- «Vedi l’evento» opens it.
+    elsewhere.core.private:record().raidElsewhere = nil
+    now.place.away = 0
+    equal(look(), true)
+    -- With the joystick LT + View gives it the buttons.
+    local board = game.runtime.GamepadBoards.first(game.ui)
+    equal(board.frame, elsewhere.card)
+    equal(board.pad().PAD1[1], L.raidElsewhere.done)
+    board.pad().PAD3[2]()
+    equal(game.ui.page, "calendar")
+    equal(look(), false)
+end)
+
+test("at the door of a raid with others: silent when it would be of no use", function()
+    local game, look, now = atTheDoor()
+    local core, run, elsewhere = game.core, game.runtime, game.ui.raidElsewhere
+    local function silent(why, change, back)
+        change()
+        equal(look() and why, false)
+        back()
+        elsewhere.core.private:record().raidElsewhere = nil
+    end
+    local function set(target, field, value)
+        local before = target[field]
+        return function()
+            target[field] = value
+        end, function()
+            target[field] = before
+        end
+    end
+    silent("far from the door", set(now.place, "away", 400))
+    silent("who cannot come", set(now.record.responses, now.me, { actor = now.me, status = "N" }))
+    silent("the week after", set(now.event, "start", core.platform:serverTime() + 6 * 86400))
+    silent("the raid is gathering", set(now.event, "start", core.platform:serverTime() + 1800))
+    silent("cancelled", set(now.event, "cancelled", true))
+    silent("another raid", set(now.event, "title", "Hyjal Summit"))
+    silent("the group of who leads it", set(now.group, 2, now.event.owner))
+    silent(
+        "already begun",
+        set(run.RaidWeek, "own", function()
+            return { onyxiasLair = { til = core.platform:serverTime() + 86400 } }
+        end)
+    )
+    silent(
+        "no reminders",
+        set(core.calendar, "reminderMode", function()
+            return "off"
+        end)
+    )
+    -- Half of the group of the guild.
+    local others = {}
+    for _, member in ipairs(core.roster.namedMembers) do
+        if member.guid ~= now.me and member.guid ~= now.event.owner then
+            others[#others + 1] = member.guid
+        end
+    end
+    local before = { unpack(now.group) }
+    silent("with the guild", function()
+        for index = 1, 4 do
+            now.group[index + 1] = others[index]
+        end
+    end, function()
+        for index = 1, 10 do
+            now.group[index] = before[index]
+        end
+    end)
+    equal(look(), true)
+    -- The group becomes the one of the guild: it goes.
+    for index = 1, 4 do
+        now.group[index + 1] = others[index]
+    end
+    equal(look(), false)
+end)
+
 test("accesses: the next quest of a chain is the first one not done before it", function()
     local world = World.new()
     local player = world:player("Member", 1)

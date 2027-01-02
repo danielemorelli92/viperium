@@ -33,6 +33,7 @@ Rehearsal.order = {
     "eventStart",
     "eventChanged",
     "raidReserves",
+    "raidElsewhere",
     "lootReserved",
     "lootFree",
     "lootWatched",
