@@ -2158,9 +2158,12 @@ function Fixtures.views(ui, client)
         end
     end
     -- The next raid with who signed up and how close each one is to the list.
-    local function squad(officer)
+    local function squad(officer, known)
         return function()
             local addon, core = Fixtures.context.addon, ui.core
+            if known then
+                Fixtures.entries(core)
+            end
             local at, me = core.platform:serverTime(), core.character
             local event = {
                 id = ("c"):rep(16),
@@ -2468,6 +2471,8 @@ function Fixtures.views(ui, client)
     page("bis-manca", "bisRoad", { road })
     page("obiettivi-squadra", "goals", { roster(), squad(false) })
     page("obiettivi-squadra-ufficiale", "goals", { roster(), squad(true) })
+    page("obiettivi-entrata", "goals", { roster(), squad(true, true) })
+    list[#list].after = Fixtures.noEntries
     -- The board of who leads the guild, with a guild larger than the fixtures'.
     local function quadro(days, change)
         return function()

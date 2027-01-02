@@ -35,6 +35,8 @@ local function entry(core, raid, go)
             local route = addon.Guides.of(core):read(addon.Guides.id("access", key)) or {}
             if carried == nil then
                 lacks[#lacks + 1] = text.unknown:format(name)
+            elseif addon.EntryShare.owned(core.platform, key) then
+                lacks[#lacks + 1] = text.inBank:format(name)
             elseif (route.done or 0) < (route.total or 0) then
                 lacks[#lacks + 1] = text.steps:format(name, route.done, route.total)
             else
@@ -51,6 +53,22 @@ local function entry(core, raid, go)
         open = go.access and function()
             go.access(key)
         end,
+    }
+end
+
+-- The raid of the player, when it has already begun it with others and would not enter.
+local function week(core, raid, start, at)
+    local said = addon.EntryShare.of(core, core.character)
+    local weeks = addon.RaidWeek.own(core, said and said.weeks, at)
+    local busy = weeks and weeks[raid]
+    if not busy or busy.guild or busy.til <= start then
+        return nil
+    end
+    local Entry = addon.GoalsEntry
+    return {
+        name = text.week,
+        text = Words.sentence(text.weekBusy:format(Entry.begun(raid), Entry.day(busy.til))),
+        icon = "ring",
     }
 end
 
@@ -120,8 +138,9 @@ function View:readyRows(record, board, at)
     local raid, go, rows = board.rules.raid, self.go, {}
     if raid then
         rows[1] = entry(core, raid, go)
+        rows[2] = week(core, raid, event.start, at)
         if board.rules.count > 0 then
-            rows[2] = reserve(self, record, board, at)
+            rows[#rows + 1] = reserve(self, record, board, at)
         end
     end
     rows[#rows + 1] = pieces(core, go)

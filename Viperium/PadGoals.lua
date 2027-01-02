@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Mouse, Parts, Squads = addon.GoalsView, addon.PadParts, addon.Squads
-local Roster, Words = addon.RaidRoster, addon.CalendarWords
+local Roster, Words, Entry = addon.RaidRoster, addon.CalendarWords, addon.GoalsEntry
 local colors, display, text, words = Theme.colors, Widgets.display, L.roster, L.padGoals
 
 -- Raid di gilda with the joystick: LT and RT turn the raids, the evenings of the
@@ -64,22 +64,13 @@ end
 
 -- The raids -----------------------------------------------------------------------------
 
-local function seatsOf(team)
-    local facts = {}
+-- What the next raid misses: who can enter, the places and the slots of the squad.
+local function teamSheet(team, found, facts)
     for _, role in ipairs(Roster.order) do
-        local quota, count = team.quotas[role], team.roles[role]
-        facts[#facts + 1] = {
-            L.calendarRoles[role],
-            quota > 0 and L.goalsOf:format(count, quota) or tostring(count),
-        }
+        facts[#facts + 1] = { L.calendarRoles[role], addon.joined(Entry.place(found.places[role])) }
     end
-    return facts
-end
-
--- What the next raid misses: the places and the slots of the squad.
-local function teamSheet(team, facts)
-    for _, fact in ipairs(seatsOf(team)) do
-        facts[#facts + 1] = fact
+    for _, box in ipairs(found.boxes or {}) do
+        facts[#facts + 1] = { Words.sentence(box[2]), tostring(box[1]) }
     end
     if team.average then
         facts[#facts + 1] = { words.ready, L.goalsAverage:format(team.average) }
@@ -131,14 +122,16 @@ local function raidEntry(self, key, entry, at)
                 facts[1] = { words.leads, Widgets.memberName(owner) }
                 facts[2] = { words.seats, tostring(entry.event.capacity) }
                 if self.team and self.entry == entry then
-                    parts = teamSheet(self.team, facts)
+                    parts = teamSheet(self.team, self.found, facts)
                 end
             end
             return {
                 title = name,
                 text = when,
                 subject = subjectOf(self, key),
-                note = not entry and self.hint or nil,
+                note = not entry and self.hint
+                    or self.entry == entry and self.found and self.found.count
+                    or nil,
                 facts = facts,
                 parts = parts,
             }
@@ -230,17 +223,21 @@ local function rolesOf(row)
     return table.concat(names, ", ")
 end
 
-local function memberEntry(self, row, answers)
+local function memberEntry(self, row)
     local member, roles = row.member, rolesOf(row)
     local name, color = Widgets.memberName(member), Theme.classColor(member.classID)
-    local answer = answers[row.guid]
+    local found = self.found
     local level = row.ready and words.ready60 or text.level:format(row.level)
+    local answer, state = found and found.answers[row.guid], nil
+    if found and (answer or row.ready) then
+        state = Entry.line(found.raid, found.states[row.guid], answer, found.known)
+    end
     return {
         name = name,
         color = color,
         classID = member.classID,
         online = member.presence == "memberStatusOnline",
-        text = addon.joined(roles, eveningsOf(row)),
+        text = addon.joined(roles, state or eveningsOf(row)),
         value = not row.ready and level or nil,
         verb = L.padMembers.profile,
         open = function()
@@ -251,15 +248,13 @@ local function memberEntry(self, row, answers)
                 title = name,
                 color = color,
                 text = addon.ProfileView.memberStatus(member),
+                note = found and found.known and L.raidEntry.shared or nil,
                 subject = subjectOf(self, self.raid),
                 facts = {
                     { words.role, roles ~= "" and roles or words.noRole },
                     { text.evenings, eveningsOf(row) },
                     { words.level, level },
-                    self.entry and {
-                        words.nextRaid,
-                        answer and L.calendarStates[answer.status] or text.silent,
-                    } or nil,
+                    state and { words.nextRaid, state } or nil,
                 },
             }
         end,
@@ -343,9 +338,10 @@ function View:refresh()
     if self.team then
         self.squads:request(self.team)
     end
-    local rows, answers = roster:rows(), {}
-    for _, seat in ipairs(self.entry and core.calendar:lineup(self.entry.record, at) or {}) do
-        answers[seat.guid] = seat
+    local rows = roster:rows()
+    self.found = self.entry and Entry.read(core, self.entry, rows, at) or nil
+    if self.found then
+        Entry.request(core, rows)
     end
     self.inside, self.evenings = roster:of(core.character)
     local seats = addon.CalendarPlan.seats[self.raid]
@@ -393,7 +389,7 @@ function View:refresh()
                     if squad then
                         return squadEntry(self, row)
                     end
-                    return memberEntry(self, row, answers)
+                    return memberEntry(self, row)
                 end,
             }
         end

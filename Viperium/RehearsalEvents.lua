@@ -250,9 +250,8 @@ add("scenes", "raidSquad", function(stage)
                 and lacking(build, percent, percent == 100 and 0 or math.ceil((100 - percent) / 4))
             or { state = index == 11 and "level" or "profile" }
     end
-    profiles(stage, function()
-        return { combat = { observedAt = at }, equipment = {} }
-    end)
+    -- Who can enter: some without the amulet, two already in with others.
+    entries(stage, 2)
     local record = calendarEvent(stage, 1, at + 4 * 86400, {
         kind = "raid",
         title = "Onyxia's Lair",

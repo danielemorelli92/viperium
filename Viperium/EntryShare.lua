@@ -211,7 +211,7 @@ function Share.state(core, guid, raid, start)
     end
     local key = Share.personal[raid]
     local access = key and entry.access[key]
-    if key and (not access or access.has == nil) then
+    if key and (not access or access.has == nil) or not key and not weeks then
         return { state = "unknown", weeks = weeks }
     elseif key and not access.has then
         return { state = "lacks", done = access.done, total = access.total, weeks = weeks }

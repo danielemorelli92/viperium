@@ -772,7 +772,7 @@ L.rehearsalCases = {
     },
     raidSquad = {
         "Squadra raid, vista da un ufficiale",
-        "Raid di gilda con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
+        "Raid di gilda con una data per Onyxia: in alto chi può entrare, chi non ha l’amuleto e chi l’ha già uccisa con un altro gruppo. Sotto, per ruolo, quanti vengono e quanti ne mancano.",
     },
     accesses = {
         "Accessi di tutti",

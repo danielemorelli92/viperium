@@ -814,10 +814,10 @@ L.rewardDungeonBossDrop = "Lo lascia un boss del dungeon, non sempre."
 L.rewardMissingExternalEvidence = "Su questa ricompensa non abbiamo ancora dati certi."
 
 -- Raid di gilda: readiness for the raids.
-L.goalsKicker = "Obiettivo della gilda"
+L.goalsKicker = "Prossimo raid"
 L.goalsKickerNone = "Raid di gilda"
 L.goalsNoDate = "Nessuna uscita in calendario"
-L.goalsWhen = "%s · squadra di %d, la guida %s"
+L.goalsWhen = "%s · raid da %d, lo guida %s"
 L.goalsGuide = "Guida del raid"
 L.goalsEvent = "Vedi l’evento"
 L.goalsPlan = "Metti in calendario"
@@ -845,7 +845,6 @@ L.goalsOwnState = {
 L.goalsTotal = "Dove si può migliorare di più"
 L.goalsOf = "%d su %d"
 L.goalsLack = "manca a %d su %d"
-L.goalsMissing = "Chi manca"
 L.goalsSeatsOne = "ne manca 1"
 L.goalsSeatsMissing = "ne mancano %d"
 L.goalsSeatsFull = "al completo"
@@ -899,6 +898,34 @@ L.roster = {
     add = "aggiungi",
     remove = "nel roster, togli",
     refused = "Ora non si può cambiare il roster. Riprova tra poco.",
+}
+
+-- Who can enter the next raid: GoalsEntry.lua.
+L.raidEntry = {
+    title = "Chi può entrare %s",
+    ready = "%d nel roster al 60",
+    guests = "%d nel roster al 60 e %d da fuori",
+    no = { "uno non viene", "%d non vengono" },
+    silent = { "di uno non si sa ancora", "di %d non si sa ancora" },
+    free = { "può entrare", "possono entrare" },
+    freeBoth = "con l’accesso e la settimana libera",
+    freeItem = "con l’accesso",
+    freeWeek = "con la settimana libera",
+    lacks = "senza l’amuleto",
+    lacksInfo = "Drakefire Amulet ancora da prendere",
+    items = "con il Brooch",
+    itemsInfo = "ne basta uno, per i boss finali",
+    busy = { "già impegnato", "già impegnati" },
+    busyInfo = {
+        onyxiasLair = "Onyxia già uccisa con un altro gruppo",
+        other = "Raid già iniziato con un altro gruppo",
+    },
+    begun = { onyxiasLair = "già uccisa", other = "già iniziato" },
+    untilDay = "%s, fino a %s",
+    steps = { "amuleto: %d passo su %d", "amuleto: %d passi su %d" },
+    unknown = "accesso non noto",
+    shared = "L’accesso e la settimana si conoscono solo di chi usa Viperium.",
+    unknownCount = "Non si sa",
 }
 
 -- The probe labels join the stat tables the comparison views read.

@@ -6,9 +6,10 @@ local Squads, Words, Date = addon.Squads, addon.CalendarWords, addon.CalendarDat
 -- that needs the fewest people.
 local smallest = "barrowDeeps"
 
--- Gilda › Raid di gilda: the next raid, who is missing from it (GoalsSeats), who
--- wants to come to the raids and on which evenings (GoalsRoster) and how far the equipment of its squad is from the best one available before the
--- raids. Everybody sees the totals, member by member is for the officers.
+-- Gilda › Raid di gilda: the next raid, who can enter it (GoalsEntry), who wants to
+-- come to the raids and on which evenings (GoalsRoster) and how far the equipment of its
+-- squad is from the best one available before the raids. Everybody sees the totals,
+-- member by member is for the officers.
 local View = {}
 View.__index = View
 addon.GoalsView = View
@@ -66,7 +67,7 @@ function View.new(core, frame, heading, go)
     self.scroll:SetPoint("TOPLEFT", 0, -heroHeight - 14)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
-    self.seats = addon.GoalsSeats.new(content)
+    self.entering = addon.GoalsEntry.new(content)
     self.squadTitle = title(content, L.goalsSquad)
     self.squadCounts = {}
     for index, color in ipairs({ colors.goldTitle, colors.secondary }) do
@@ -193,7 +194,6 @@ function View:drawTeam(at)
     for index, row in ipairs(self.totals) do
         row:SetShown(index <= self.slotCount)
     end
-    self.seats:draw(team)
 end
 
 -- After a click on the roster: the page again, or why nothing happened.
@@ -238,25 +238,13 @@ function View:drawRoster(at)
     local core, entry, me = self.core, self.entry, self.core.character
     local roster = core.raidRoster
     local rows = roster:rows()
-    local answers, guests, plan, best
+    local found, plan, best
     self.goodDay, self.hint = nil, nil
     local seats = addon.CalendarPlan.seats[self.named or smallest]
     seats = { T = seats[2], H = seats[3], D = seats[4] }
     if entry then
-        answers, guests = {}, {}
-        local listed = {}
-        for _, row in ipairs(rows) do
-            listed[row.guid] = true
-        end
-        for _, seat in ipairs(core.calendar:lineup(entry.record, at)) do
-            answers[seat.guid] = seat
-            local member = core.roster.members[seat.guid]
-            -- Who says no from outside the roster is of no use here.
-            if member and not listed[seat.guid] and seat.status ~= "N" then
-                guests[#guests + 1] =
-                    { guid = seat.guid, member = member, evenings = 0, roles = seat.role or "", ready = true }
-            end
-        end
+        found = addon.GoalsEntry.read(core, entry, rows, at)
+        addon.GoalsEntry.request(core, rows)
     else
         plan, best = addon.RaidRoster.plan(rows, seats)
         if best then
@@ -269,14 +257,14 @@ function View:drawRoster(at)
             )
         end
     end
+    self.entering:draw(found)
     self.roster:draw({
         rows = rows,
         own = { roster:of(me) },
         plan = plan,
         best = best,
         seats = seats,
-        answers = answers,
-        guests = guests,
+        entry = found,
         edits = roster:decides(nil, true),
         -- One gold button: the one of the raid comes first.
         leads = not self.main:IsShown(),
@@ -522,11 +510,11 @@ function View:arrange()
     )
     put(self.roster.frame, 0, 0)
     local y = self.roster:arrange(width, function(top)
-        if not self.team then
+        if not self.entering.found then
             return top
         end
-        put(self.seats.frame, 0, top)
-        return top + self.seats:arrange(width) + 22
+        put(self.entering.frame, 0, top)
+        return top + self.entering:arrange(width) + 22
     end) + 26
     if self.team then
         y = arrangeSlots(self, put, arrangeSquad(self, put, y, width), width)

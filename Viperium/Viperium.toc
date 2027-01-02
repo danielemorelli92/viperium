@@ -540,7 +540,7 @@ BisDetailView.lua
 WishRoadView.lua
 BisGearView.lua
 BisView.lua
-GoalsSeats.lua
+GoalsEntry.lua
 GoalsRoster.lua
 GoalsView.lua
 RecruitLooks.lua
