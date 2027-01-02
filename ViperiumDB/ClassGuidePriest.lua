@@ -465,7 +465,11 @@ local discipline = {
         { spells.flash, "Emergenza" },
     },
     rules = {
-        { spells.shield, "Lo scudo si dà prima", "Dopo un colpo è già tardi. Poi 15 secondi di attesa." },
+        {
+            spells.shield,
+            "Lo scudo si dà prima",
+            "Dopo un colpo è già tardi. Poi 15 secondi di attesa, meno se lo curi.",
+        },
         { spells.penance, "Penance ogni 12 secondi", "La più veloce, la più forte, e costa poco." },
         {
             spells.infusion,
@@ -500,7 +504,11 @@ local discipline = {
     },
     rotations = { { "Un esempio", disciplineRotation } },
     priority = {
-        { spells.shield, "Su chi sta per prendere danni.", from = 6 },
+        {
+            spells.shield,
+            "Su chi sta per prendere danni. {Guerrieri|Warrior} e {orsi|Bear} ricevono la {rabbia|Rage} lo stesso.",
+            from = 6,
+        },
         { spells.penance, "Appena serve.", from = 30 },
         { spells.flash, "Se qualcuno sta morendo.", from = 20 },
         { spells.greater, "Sul tank, quando hai tempo.", from = 40 },
@@ -532,8 +540,8 @@ local discipline = {
     mistakes = {
         {
             spells.shield,
-            "Scudo su un {Guerriero|Warrior} che non ne ha bisogno.",
-            "I colpi assorbiti non gli danno {rabbia|Rage}.",
+            "Scudo a tutti prima di ogni scontro.",
+            "Basta al tank e a chi è in pericolo: il resto è mana perso.",
         },
         { spells.flash, "Flash Heal su tutti.", "Il mana finisce: Renew su chi può aspettare." },
         { spells.fade, "Aspettare che il tank se ne accorga.", "Usa Fade appena un nemico ti guarda." },

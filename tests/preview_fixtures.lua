@@ -7954,15 +7954,23 @@ function Fixtures.views(ui, client)
         end,
     }
     local wheel = addon.GamepadWheel
-    for face = 1, 2 do
+    for index, name in ipairs({ "1", "2", "bassa" }) do
+        local face = index == 2 and 2 or 1
+        local available = addon.pageAvailable
         list[#list + 1] = {
-            name = "joystick-ruota-" .. face,
+            name = "joystick-ruota-" .. name,
             page = "home",
             open = function()
                 gamepad(true)
                 ui:navigate("home")
                 wheel.ui = ui
+                if name == "bassa" then
+                    addon.pageAvailable = function(page)
+                        return page ~= "bisRoad" and available(page)
+                    end
+                end
                 wheel.open()
+                addon.pageAvailable = available
                 if face == 2 then
                     wheel.press("PADRSHOULDER")
                 end

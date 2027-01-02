@@ -595,9 +595,13 @@ test("Percorso BIS is there from level 56, and nowhere before", function()
         squads.upcoming = nil
         local rows = files.CalendarView.readyRows({ core = core, go = {} }, record, { rules = {} }, at)
         equal(#rows, open and 1 or 0)
-        -- Its place in the wheel stays empty: nothing lights up or opens there.
+        -- Its place in the wheel says from when: nothing lights up or opens there.
         joystick.open()
-        equal(wheel.frame.segments[2].label:IsShown(), open)
+        equal(
+            wheel.frame.segments[2].label:GetText(),
+            open and "Percorso BIS" or "Percorso BIS\ndal livello 56"
+        )
+        equal(wheel.frame.segments[2].icon:GetAlpha(), open and 1 or 0.3)
         joystick.push(0.8, 0.8)
         equal(wheel.chosen, open and 2 or nil)
         joystick.push(0, 0)
