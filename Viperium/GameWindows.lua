@@ -107,7 +107,7 @@ end
 function Windows.start(core, ui)
     Windows.core, Windows.ui, Windows.known = core, ui, {}
     Windows.last, Windows.pending, Windows.checking = nil, nil, nil
-    Windows.seen, Windows.beats, Windows.keyboard = {}, 0, nil
+    Windows.seen, Windows.events, Windows.beats, Windows.keyboard = {}, {}, 0, nil
 end
 
 -- Escape and the commands ------------------------------------------------------
@@ -259,6 +259,32 @@ local function callers(api)
     return table.concat(found, ",")
 end
 
+--- What happened in the game, for the record: a mark can come from the client's
+--- own answer to it. A loss of control closes its windows, and so does a death.
+function Windows.happened(what)
+    local now = Windows.core and Windows.core.platform:time() or 0
+    if Windows.events then
+        Windows.events[what] = now
+    end
+end
+
+-- The things of the last minute, the nearest first: "control:3,loot:20".
+local function events(now)
+    local found = {}
+    for what, at in pairs(Windows.events or {}) do
+        if now - at <= 60 then
+            found[#found + 1] = { what, math.floor(now - at) }
+        end
+    end
+    table.sort(found, function(left, right)
+        return left[2] < right[2] or left[2] == right[2] and left[1] < right[1]
+    end)
+    for index, entry in ipairs(found) do
+        found[index] = entry[1] .. ":" .. entry[2]
+    end
+    return table.concat(found, ",")
+end
+
 -- One line for each thing that went wrong, however often it repeats: the client
 -- may refuse the same call thousands of times in a row.
 local function record(event, method)
@@ -286,6 +312,7 @@ local function record(event, method)
     row.at, row.version, row.count = platform:serverTime(), addon.version, 1
     row.marks = table.concat(Windows.marks(platform), ",")
     row.from = event ~= "marked" and callers(platform.api) or ""
+    row.events = events(now)
     Windows.known[key] = row
     if type(settings) == "table" then
         local saved = type(settings.blockedActions) == "table" and settings.blockedActions or {}

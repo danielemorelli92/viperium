@@ -296,7 +296,17 @@ local handlers = {
         -- With the automatic collection the body may be empty when it opens.
         core.lootNight:opened()
     end,
+    PLAYER_CONTROL_LOST = function()
+        addon.GameWindows.happened("control")
+    end,
+    PLAYER_DEAD = function()
+        addon.GameWindows.happened("death")
+    end,
+    PLAYER_REGEN_DISABLED = function()
+        addon.GameWindows.happened("fight")
+    end,
     LOOT_OPENED = function(_, _, fromItem)
+        addon.GameWindows.happened("loot")
         core.fieldData:loot(platform:plain(fromItem))
         addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
         dungeonWalk("looted")

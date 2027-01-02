@@ -319,6 +319,8 @@ L.blockedDetail = {
     marked = "Dopo: %s · valore toccato: %s · pagina %s · %s",
 }
 L.blockedFrom = "%s · da %s"
+L.blockedEvents = "%s · poco prima: %s"
+L.blockedHappened = { control = "controllo perso", death = "morte", fight = "combattimento", loot = "loot" }
 L.blockedActions = {
     none = "nessuna azione",
     map = "Mappa",

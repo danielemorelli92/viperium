@@ -17,7 +17,7 @@ List.__index = List
 addon.PadList = List
 
 local share, between = 0.46, 28
-local headHeight, rowHeight, rowGap, footHeight = 46, 62, 7, 26
+local headHeight, rowHeight, rowGap, footHeight = 52, 72, 9, 26
 local artHeight, portrait, padding = 150, 76, 26
 
 -- The rows ---------------------------------------------------------------------
@@ -31,14 +31,14 @@ local function buildRow(self, row)
     local front = CreateFrame("Frame", nil, row)
     front:SetAllPoints()
     front:SetFrameLevel((card:GetFrameLevel() or 1) + 2)
-    row.avatar = Theme.roundAvatar(front, 40)
+    row.avatar = Theme.roundAvatar(front, 46)
     row.avatar:SetPoint("LEFT", 12, 0)
     row.picture = front:CreateTexture(nil, "ARTWORK")
-    row.picture:SetSize(38, 38)
+    row.picture:SetSize(44, 44)
     row.picture:SetPoint("LEFT", 13, 0)
-    row.around = Theme.pictureEdge(front, row.picture, colors.frame, 38)
-    row.icon = Theme.icon(front, "members", 30, colors.goldTitle)
-    row.icon:SetPoint("CENTER", front, "LEFT", 32, 0)
+    row.around = Theme.pictureEdge(front, row.picture, colors.frame, 44)
+    row.icon = Theme.icon(front, "members", 34, colors.goldTitle)
+    row.icon:SetPoint("CENTER", front, "LEFT", 35, 0)
     row.name = line(front, "padHead", colors.text)
     row.text = line(front, "padNote", colors.secondary)
     row.value = line(front, "padHead", colors.text)
@@ -93,11 +93,11 @@ local function drawRow(row, entry)
     row:SetHeight(rowHeight - rowGap)
     writePicture(row, entry)
     Theme.setText(row.value, entry.value or "")
-    local width = (row:GetWidth() or 0) - 66 - 16
+    local width = (row:GetWidth() or 0) - 72 - 16
     local value = entry.value and math.ceil(Theme.textWidth(row.value, 9)) + 12 or 0
     local text = entry.text and entry.text ~= ""
-    row.name:SetPoint("LEFT", 66, text and 11 or 0)
-    row.text:SetPoint("LEFT", 66, -12)
+    row.name:SetPoint("LEFT", 72, text and 12 or 0)
+    row.text:SetPoint("LEFT", 72, -14)
     row.name:SetTextColor(unpack(entry.color or colors.text))
     for region, written in pairs({ [row.name] = entry.name, [row.text] = entry.text or "" }) do
         region:SetWidth(width - value)

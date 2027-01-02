@@ -471,17 +471,25 @@ local function buildWheel()
     frame.emblem:SetPoint("CENTER", frame.disc, "CENTER", 0, 10)
     frame.home = Theme.text(frame, "meta", colors.goldTitle)
     frame.home:SetPoint("CENTER", frame.disc, "CENTER", 0, -32)
-    frame.title = Theme.text(frame, "bar", colors.text)
-    frame.title:SetPoint("BOTTOM", frame, "TOP", 0, 25)
+    -- The names of both faces, each on the side of its key: with the one in sight
+    -- alone nobody knew that there was another.
     local top = piece(frame, "gamepad-radial-menu-toptext", 487, 75, -1, true)
-    top:SetPoint("TOP", frame.title, "BOTTOM", 0, 4)
-    frame.dots, frame.shoulders = {}, {}
+    top:SetPoint("TOP", frame, "TOP", 0, 29)
+    frame.names, frame.dots, frame.shoulders = {}, {}, {}
     for face = 1, 2 do
         local side = face == 1 and -1 or 1
         frame.dots[face] = piece(frame, "gamepad-radialgamemenu-cursorbg-inactive", 15, 15, 3)
-        frame.dots[face]:SetPoint("TOP", frame.title, "BOTTOM", 10 * side, -24)
+        frame.dots[face]:SetPoint("TOP", frame, "TOP", 10 * side, 1)
+        local name = Theme.text(frame, "bar", colors.text)
+        frame.names[face] = name
         frame.shoulders[face] = piece(frame, "gamepad-xbox1-trigger-lb-normal", 26, 26, 3)
-        frame.shoulders[face]:SetPoint("CENTER", frame.dots[face], "CENTER", 28 * side, -2)
+        frame.shoulders[face]:SetPoint(
+            face == 1 and "RIGHT" or "LEFT",
+            name,
+            face == 1 and "LEFT" or "RIGHT",
+            10 * side,
+            0
+        )
     end
     local bottom = piece(frame, "gamepad-radial-menu-bottomtext", 570, 151, -1, true)
     bottom:SetPoint("CENTER", frame, "BOTTOM", 0, -5)
@@ -560,7 +568,8 @@ local function light()
     drawCard()
 end
 
--- An entry that the character does not have yet leaves its place empty.
+-- An entry that the character does not have yet keeps its place, dimmed, and says
+-- from which level it opens: empty it looked like a fault.
 local function missing(index)
     local entry = Wheel.faces[Wheel.face][index]
     return not addon.pageAvailable(entry.page or groups[entry.group].pages[1])
@@ -568,24 +577,48 @@ end
 
 local function draw()
     local frame = Wheel.frame
-    frame.title:SetText(L.gamepadWheel.faces[Wheel.face])
     frame.home:SetText(sign("PAD1") .. " " .. Shell.caption(groups.home))
-    frame.help:SetText(L.gamepadWheel.help:format(sign("PAD4"), sign("PAD2"), sign("PADFORWARD")))
+    local turns = sign(Wheel.face == 1 and "PADRSHOULDER" or "PADLSHOULDER")
+    frame.help:SetText(
+        L.gamepadWheel.help:format(
+            turns,
+            L.gamepadWheel.faces[3 - Wheel.face],
+            sign("PAD4"),
+            sign("PAD2"),
+            sign("PADFORWARD")
+        )
+    )
     for face = 1, 2 do
-        local shown = face == Wheel.face and "neutral" or "inactive"
+        local here = face == Wheel.face
+        frame.names[face]:SetText(L.gamepadWheel.faces[face])
+        frame.names[face]:SetTextColor(unpack(here and colors.goldBright or colors.secondary))
+        local shown = here and "neutral" or "inactive"
         frame.dots[face]:SetAtlas("gamepad-radialgamemenu-cursorbg-" .. shown)
         local button = face == 1 and "PADLSHOULDER" or "PADRSHOULDER"
         frame.shoulders[face]:SetAtlas(Keys.atlas(Wheel.ui.core.platform, button))
     end
+    -- The two names together stand in the middle, whichever is the longer.
+    local aside = (Theme.textWidth(frame.names[1]) - Theme.textWidth(frame.names[2])) / 2
+    for face, name in ipairs(frame.names) do
+        name:ClearAllPoints()
+        name:SetPoint(
+            face == 1 and "BOTTOMRIGHT" or "BOTTOMLEFT",
+            frame,
+            "TOP",
+            aside + (face == 1 and -20 or 20),
+            25
+        )
+    end
     for index, segment in ipairs(frame.segments) do
         local entry = Wheel.faces[Wheel.face][index]
         local group = groups[entry.group]
-        segment.label:SetText(group and Shell.caption(group) or L[entry.page])
+        local open = not missing(index)
+        local name = group and Shell.caption(group) or L[entry.page]
+        segment.label:SetText(open and name or L.gamepadWheel.later:format(name, addon.BisRoad.level))
         Theme.setIcon(segment.icon, group and group.icon or entry.icon, colors.goldTitle)
         Theme.setCountBadge(segment.badge, count(group))
-        local shown = not missing(index)
-        segment.label:SetShown(shown)
-        segment.icon:SetShown(shown)
+        segment.label:SetAlpha(open and 1 or 0.6)
+        segment.icon:SetAlpha(open and 1 or 0.3)
     end
     light()
 end

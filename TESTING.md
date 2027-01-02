@@ -1507,7 +1507,7 @@ After 3.155.0 (the popup came back for a member with the gamepad; cause not seen
 
 1. Open Viperium, close it, then open and close the menu of the game and the bags with the gamepad ten times, changing target in between: no popup. Do the same with the quick window of **Cerca gruppo** open.
 2. In the chat write **/vm** and **/vm ubrs**: the client says it does not know the command, and Viperium opens all the same. Change target: no popup. Inside a macro **/vm** does nothing with this interface: it is known.
-3. Die with the window of Viperium open, release the spirit and change target: no popup. Then **Indossa** on a piece that binds, and an invitation to the party: no popup.
+3. In a fight be feared or stunned, then loot and change target: no popup. Die with the window of Viperium open, release the spirit and change target: no popup. Then **Indossa** on a piece that binds, and an invitation to the party: no popup.
 4. Escape on the keyboard no longer closes Viperium; B, the wheel, the minimap button and the cross do. The quest details, the dressing room, the mailbox and a link of the chat have no button of Viperium.
 5. Turn the interface off without `/reload`: Escape and **/vm** work as always. Turn it on again: a line in the chat asks for `/reload`.
 6. **Prova a tappeto** has the new line **Tasto Esc e comandi in chat**, and it says **OK**. If a popup still comes, its line in **Blocchi** ends with «da» and a file of the client: send it.
@@ -1667,6 +1667,7 @@ Pages made for the joystick
 55. **Amministrazione** (administrator only): left and right on a rank or a permission change nothing; A opens the list, which begins on the present choice, and the new one reaches another player; A twice changes nothing. «Alza alla tua versione» and «Ripristina i gradi del roster» ask first, and the red button is held down. **Dati di chi è offline**: X on any row asks, and the line under «Cerca altre copie» says how it went. **Quadro** › «Altro» › Reclutamento: A on a campaign opens its numbers, B goes back to it.
 56. **Opzioni › Suoni**: left and right on a row change the sound and it is heard at once; X plays it again, A opens the list and B closes it without a change. «Altro» has «Ripristina i suoni iniziali» only after a change. **Avvisi**: X shows a notice at the foot of the page, and after closing the window the notices come where and as large as chosen. **Scoperte › Feste del gioco**: LB and RB turn the chapters, LT and RT lead to the special items. **A quest of a dungeon** (A on it in the chapter Missioni): X is the next step, LT and RT the other quests, B the list.
 57. **After the first real game with the joystick.** Professioni, a step: the cross goes down into «Dove farmare» and the other buttons, and they are in «Altro». Missioni › In gruppo: icons and «esp.» whole. Classe, Professioni: the picture is seen behind the title. Equipaggiamento on the stronger ring: the choices for the other one, and no row cut at the bottom. The wheel opened from a page closes it; B then leaves the game, and the key of the window (LT + View) brings back the same page.
+58. **The smaller text with the joystick**: from where one plays, the notes under the names in a list are read without effort; Classe › Rotazione and Talenti stand whole on the screen.
 
 ## Fishing and Cooking, and every material with its merchant (owner, 2027-01-01)
 

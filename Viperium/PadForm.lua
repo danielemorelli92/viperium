@@ -26,7 +26,7 @@ Form.__index = Form
 addon.PadForm = Form
 
 local share, between, padding = 0.37, 30, 22
-local rowHeight, rowGap, titleHeight, footHeight = 50, 6, 42, 62
+local rowHeight, rowGap, titleHeight, footHeight = 58, 8, 50, 62
 -- The room of what is chosen, with the arrows that change it at its two sides.
 local valueShare, arrow = 0.56, 30
 

@@ -381,11 +381,13 @@ test("a mark that comes by itself is found by the beat, and a refusal says from 
     Windows.start(cores[2], window)
     Windows.sync(cores[2].platform)
     marks.fallThroughCatcherActive = "Viperium"
+    Windows.happened("loot")
     for _ = 1, 3 * Windows.every do
         Windows.tick()
     end
     equal(#Windows.list(), 1)
     equal(Windows.list()[1].event .. " " .. Windows.list()[1].method, "marked fallThroughCatcherActive")
+    equal(Windows.list()[1].events, "loot:0")
     api.debugstack = function()
         return "[Interface/AddOns/Viperium/Main.lua]:9: in function <x>\n[C]: in function 'SetPreferredGamepadInteractTarget'\n"
             .. "[Interface/AddOns/Blizzard_GamepadActionBars/MainActionBarFrame.lua]:373: in function 'UpdateInteractIcons'\n"

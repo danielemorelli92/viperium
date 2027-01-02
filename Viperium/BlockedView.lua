@@ -43,6 +43,8 @@ end
 -- With the place in the code of the client, when it was told.
 local function detail(row)
     local text = addon.ReportList.blocked(row.method, row.event, row.page, row.after, row.gamepad)
+    local near = type(row.events) == "string" and L.blockedHappened[row.events:match("^%a+")]
+    text = near and L.blockedEvents:format(text, near) or text
     local from = type(row.from) == "string" and row.from:match("^[^,]+")
     return from and L.blockedFrom:format(text, from) or text
 end

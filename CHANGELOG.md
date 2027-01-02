@@ -4,7 +4,13 @@
 
 - **The popup «Viperium has been blocked» with the joystick**: two more ways that can cause it are closed. With the joystick interface the windows of Viperium are no longer in the game's list for Escape, and **/vm** and **/viperium** are no longer commands of the chat's own list: they still work when written in the chat, after a line in which the game says it does not know them, but not inside a macro. Other addons found both causes; not seen in the game with Viperium yet. Nothing changes with mouse and keyboard.
 - With the joystick there is no button of Viperium inside the game's quest details, dressing room, mailbox and chat links. Turning the joystick interface on while playing asks for one `/reload`.
-- **Blocchi** now notes by itself when a value of the game gets the mark of Viperium, whatever was done, and which file of the game was running. `/viperiumlog` is gone: **/vm log** does the same.
+- **Blocchi** now notes by itself when a value of the game gets the mark of Viperium, whatever was done, which file of the game was running and what had just happened: loot, a loss of control, a death, a fight. `/viperiumlog` is gone: **/vm log** does the same.
+
+## 3.158.0
+
+- **With the joystick the text is a little smaller and the pages breathe**, on every page: more fits on the screen and the rows stay as high as before. In Classe › Rotazione the whole rotation is seen without scrolling, and the cross begins from «Avanti».
+- **Class guides, advice of Classic that Forever changed**: the Discipline Priest no longer says to spare the shield on a Warrior, because absorbed hits give Rage all the same, to Warriors and Bears; the mistake is now to shield everyone before every fight. Healing who has the shield shortens the wait for the next one. Trueshot Aura, Windfury Totem and the resistance auras of the Paladin reach the whole raid, and Shield Wall says that its four minutes need the talent. The other advice of the nine classes, PvE and PvP, was compared with the changes of Forever and stays. Also in the app per PC.
+- **The wheel of the joystick says that it has two faces**: both names stand over it, each beside its key, and the line below says which key leads to the other. **Percorso BIS** before level 56 is dimmed with «dal livello 56», where there was an empty place.
 
 ## 3.157.0
 

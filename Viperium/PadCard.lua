@@ -16,7 +16,7 @@ local Card = {}
 Card.__index = Card
 addon.PadCard = Card
 
-local share, between, height, gap, padding = 0.36, 30, 46, 8, 22
+local share, between, height, gap, padding = 0.36, 30, 50, 11, 24
 
 -- The controls of the answers, each kind in a pool of its own.
 local makers = {}
