@@ -2846,3 +2846,12 @@ Owner, on a list of nine functions: "Mi piacciono tutti tranne il 9 che poi lo g
 - **Enough is a different share for each build** (`PreRaidData.enough`), our choice: ordinary pieces of level 50 to 60 are worth from 30% to 90% of the pre-raid list depending on the build, so one number for all would call every healer druid unready. Estimated offline (REFERENCES.md, "Enough for a raid"); to be corrected with the real numbers of the guild.
 - **What is not known is never missing**: a third state, counted apart.
 - Shown only for events of at most ten places: the owner decided nothing for the larger Raids.
+
+## Merchants of a feast (owner, 2027-01-02)
+
+Owner, at 290 in Leatherworking, an hour after Winter Veil: the merchant the guide sent to was nowhere to be found. Our reading, not a request in words: the guide must not advise what nobody sells today.
+
+- What exists only during a feast is in `season` of each guide of `WorldEventGuides.lua`: merchants by name, items, quests and containers. A merchant's name is enough, because patterns unknown to our data come from the windows members open and keep only who sold them.
+- While the feast runs the recipe competes like the others, and the page and the window say until when. Once it is over the price seen stays saved but counts for nothing: another recipe is advised, unless somebody auctions the pattern. A step already begun gives way too, as long as its recipe is not learned.
+- Supplies sold only there (Holiday Spices, Holiday Spirits) have no merchant out of the feast, so their dishes need the auction house.
+- Without the time of the realm a feast counts as over: a trip for nothing is worse than a recipe less.

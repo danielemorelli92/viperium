@@ -256,6 +256,11 @@ function Prices:heard(kind, id)
 end
 
 function Prices:vendor(id)
+    -- A merchant of a feast is gone with it, whatever price was seen.
+    local sale = addon.WorldEvents.sale(self.platform, id)
+    if sale and not sale.finish then
+        return nil
+    end
     local store = self:store()
     local price = store and store.vendors[id]
     if isPrice(price) then

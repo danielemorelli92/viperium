@@ -16,6 +16,9 @@ local add = addon.WorldEventContent.add
 --   start = { map, x, y } }. `place` is where the quest is done; `start` who
 --   gives it and QuestPlaceData who takes it back, when they are elsewhere.
 -- `away` and `home` keep a block for one place of the Darkmoon Faire.
+-- `season` is what exists only while the event runs, for the professions:
+-- { sellers = names, goods = recipe and supply items sold by them alone,
+-- quests = IDs, containers = names of RecipeSourceData }.
 
 local orgrimmar, thunderBluff, alterac = 1454, 1456, 1416
 local searingGorge, tanaris, stranglethorn = 1427, 1446, 1434
@@ -32,6 +35,23 @@ add("winterVeil", {
     name = "{Vigilia di Grande Inverno|Feast of Winter Veil}",
     cover = "RepFrostwolf",
     summary = "Un regalo per ogni livello, ricette e 375 punti reputazione con i goblin",
+    season = {
+        sellers = {
+            "Penney Copperpinch",
+            "Kaymard Copperpinch",
+            "Nardstrum Copperpinch",
+            "Jaycrue Copperpinch",
+            "Seersa Copperpinch",
+            "Whulwert Copperpinch",
+            "Wulmort Jinglepocket",
+            "Khole Jinglepocket",
+        },
+        -- Gingerbread Cookie, Egg Nog, Green and Red Winter Clothes, Winter
+        -- Boots; Holiday Spices and Holiday Spirits.
+        goods = { 17200, 17201, 34261, 34262, 34319, 17194, 17196 },
+        quests = { 8769 },
+        containers = { "Smokywood Pastures Special Gift" },
+    },
     intro = "La festa d'inverno di Azeroth: a Orgrimmar compare l'albero, con Great-father Winter e i suoi venditori. Fai le missioni dei biscotti, salva i dolci rubati dal Greench e apri i regali.",
     rewards = {
         {
@@ -471,6 +491,7 @@ add("darkmoonFaire", {
     name = "{Fiera di Lunacupa|Darkmoon Faire}",
     cover = "EventTrophy",
     summary = "Un potenziamento di due ore, biglietti per una borsa da 14 e i mazzi di carte",
+    season = { sellers = { "Gelvas Grimegate" }, goods = { 22729 }, quests = { 9249 } },
     intro = "Una fiera itinerante che torna ogni mese per una settimana. Fatti predire il futuro da Sayge per un potenziamento, consegna materiali in cambio di biglietti e spendili in premi.",
     rewards = {
         {
@@ -866,6 +887,17 @@ add("lunarFestival", {
     name = "{Celebrazione della Luna|Lunar Festival}",
     cover = "RepNightclaw",
     summary = "Gli anziani danno monete e reputazione, Omen una benedizione",
+    season = {
+        sellers = { "Fariel Starsong", "Valadar Starsong" },
+        goods = { 21722, 21723, 21738 },
+        quests = { 8876, 8877, 8878, 8879, 8880, 8881, 8882 },
+        containers = {
+            "Small Rocket Recipes",
+            "Large Rocket Recipes",
+            "Cluster Rocket Recipes",
+            "Large Cluster Rocket Recipes",
+        },
+    },
     intro = "Si onorano gli anziani sparsi per Azeroth: ognuno dona una moneta, da spendere a Moonglade in abiti, razzi e ricette. Con la gilda si può affrontare Omen.",
     rewards = {
         {

@@ -35,6 +35,7 @@ local function lessonFacts(self, recipe, npc, zone)
         facts[#facts + 1] =
             { recipe.source == "auction" and labels.auction or labels.cost, prices:money(cost) }
     end
+    facts[#facts + 1] = self:seasonFact(recipe, npc)
     facts[#facts + 1] = self:marketFact(recipe)
     return facts
 end
