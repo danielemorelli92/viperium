@@ -411,6 +411,38 @@ test("equipment pages: a better piece of the bags is put on from the page", func
     kept.owned, kept.place = nil, place
     board:render()
     assert(visible(board.guide) and visible(board.effort))
+    -- Its chips never reach "Cosa cambia", whatever they say and at any width.
+    local mark, effort = kept.bis, kept.effort
+    local function box(region)
+        local _, _, _, x, y = region:GetPoint(1)
+        return x, y, x + region:GetWidth()
+    end
+    local beside, under
+    for _, words in ipairs({ "now", "short", "long", "guild" }) do
+        for _, list in ipairs({ false, "pre", "raid", "both" }) do
+            kept.effort, kept.bis = words, list or nil
+            board:render()
+            for width = 300, 900, 20 do
+                board:arrangeChosen(width)
+                local _, titleTop = box(board.getTitle)
+                local split = width - 18 >= 460 and #board.changed > 0
+                local limit = split and box(board.changes) or width
+                local right = 0
+                for _, chip in ipairs({ board.effort, board.bis }) do
+                    if visible(chip) then
+                        local x, y, finish = box(chip)
+                        assert(finish <= limit, ("%s %s %d"):format(words, tostring(list), width))
+                        assert(x >= right or y < titleTop - 15)
+                        right = finish
+                        beside, under = beside or y > titleTop - 15, under or y < titleTop - 15
+                    end
+                end
+            end
+        end
+    end
+    assert(beside and under)
+    kept.bis, kept.effort = mark, effort
+    board:render()
     -- And so has everything where an addon may not put pieces on.
     local go = board.go.wear
     board.go.wear = nil

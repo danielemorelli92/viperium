@@ -371,10 +371,11 @@ function View:drawTitle(race, width)
     Theme.setChip(chips[4], "grey", L.competitionKinds[row.kind])
     chips[4]:Show()
     local timer = self:drawTimer(race)
-    -- The state, and that the scores are hidden, always show; the other
-    -- chips leave when they do not fit.
+    -- The state, and that the scores are hidden, always show, and a long title
+    -- is cut for them; the other chips leave when they do not fit.
+    local kept = chips[1]:GetWidth() + (concealed and chips[2]:GetWidth() + 6 or 0) + 14
     self.heroTitle:SetWidth(0)
-    local titleWidth = math.min(math.ceil(Theme.textWidth(self.heroTitle, 10)) + 2, width - timer - 90)
+    local titleWidth = math.min(math.ceil(Theme.textWidth(self.heroTitle, 10)) + 2, width - timer - kept)
     self.heroTitle:SetWidth(math.max(60, titleWidth))
     local x, room = titleWidth + 14, width - timer
     for index, chip in ipairs(chips) do

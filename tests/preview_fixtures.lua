@@ -3523,7 +3523,7 @@ function Fixtures.views(ui, client)
             client.tick(1)
         end
     end
-    -- The mark of the pre-raid list, on the choice and in its row.
+    -- The mark of the pre-raid list, on a choice still to get and in its row.
     page("progressione-equipaggiamento-bis", "upgrades", {
         function()
             local board = ui.upgrades.board
@@ -3531,9 +3531,9 @@ function Fixtures.views(ui, client)
             for _, choice in ipairs(row.choices) do
                 choice.bis = nil
             end
-            row.choices[1].bis, row.choices[2].bis = "raid", "both"
+            row.choices[1].bis, row.choices[3].bis = "raid", "pre"
             board:select("BackSlot")
-            board.picked, board.pickedID = row.choices[2].link, row.choices[2].id
+            board.picked, board.pickedID = row.choices[3].link, row.choices[3].id
             board:render()
         end,
     }, upgradesReady)

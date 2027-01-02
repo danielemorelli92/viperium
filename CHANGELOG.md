@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Equipaggiamento, the chosen piece**: «Impegno» and «Bis pre-raid» together no longer cover «Cosa cambia». When they do not both fit beside «Come prenderlo» they go on the line under it, at every width of the window and with the joystick too.
+- **Gare**: a race with a long title and hidden scores no longer pushes «Nascosta» over the time left. Not tried in the game.
+
 ## 3.165.0
 
 - **Raid di gilda, «Chi può entrare»**: with a date, how many of the roster can enter that evening, who lacks the amulet of Onyxia, how many have the Brooch for The Barrow Deeps, and who has already begun that Raid with another group. Who began it with the guild is not busy. Each role says how many come and how many are missing. Who has an earlier version is counted apart, never among those who cannot.

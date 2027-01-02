@@ -799,6 +799,21 @@ function Board:arrangeStrip(width, columns)
     return height
 end
 
+-- The chips of the chosen piece: beside the title, whose line ends at `y`, when
+-- its column has room for all of them, else under it. Returns the height they add.
+function Board:arrangeChips(top, y, width)
+    local chips, title = { self.effort, self.bis }, math.ceil(Theme.textWidth(self.getTitle, 9)) + 12
+    local taken = title - 6
+    for _, chip in ipairs(chips) do
+        taken = taken + (chip:IsShown() and chip:GetWidth() + 6 or 0)
+    end
+    if taken <= width then
+        addon.PageParts.flowChips(chips, pad + title, -top + 1, width - title)
+        return 0
+    end
+    return addon.PageParts.flowChips(chips, pad, -(y + 6), width) + 6
+end
+
 -- The chosen piece in a column `width` wide; the height it takes.
 function Board:arrangeChosen(width)
     if not self.chosen then
@@ -821,15 +836,7 @@ function Board:arrangeChosen(width)
     local split = width - pad >= 460 and #self.changed > 0
     local how = split and math.floor((width - pad - 28) * 0.56) or width - pad
     local y = top + math.max(20, put(self.getTitle, pad, top))
-    self.effort:ClearAllPoints()
-    self.effort:SetPoint("LEFT", self.getTitle, "RIGHT", 12, 0)
-    self.bis:ClearAllPoints()
-    if self.effort:IsShown() then
-        self.bis:SetPoint("LEFT", self.effort, "RIGHT", 8, 0)
-    else
-        self.bis:SetPoint("LEFT", self.getTitle, "RIGHT", 12, 0)
-    end
-    y = y + 6
+    y = y + self:arrangeChips(top, y, how) + 6
     y = y + put(self.place, pad, y, how) + 8
     if self.facts:IsShown() then
         self.facts:ClearAllPoints()

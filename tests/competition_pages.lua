@@ -1043,3 +1043,20 @@ page("a page that nobody touches is drawn once a second, and at once for the pla
     ui:refresh(nil, true)
     equal(drawn, 1)
 end)
+
+page("a long title leaves room for the state, 'Nascosta' and the time left", function(core, ui)
+    local key, record = race(core, "a", { hidden = true, title = ("Gara lunga "):rep(6) })
+    core.guild.competitions = { [key] = record }
+    local view = open(ui, "competitions", key)
+    for _, width in ipairs({ 360, 480, 640, 800 }) do
+        local state = view:raceState(record, core.platform:serverTime())
+        local room = width - view:drawTimer(state)
+        view:drawTitle(state, width)
+        for index = 1, 2 do
+            local chip = view.cardChips[index]
+            local _, _, _, x = chip:GetPoint(1)
+            equal(chip:IsShown(), true)
+            assert(x + chip:GetWidth() <= room, ("%d: %d of %d"):format(width, x + chip:GetWidth(), room))
+        end
+    end
+end)
