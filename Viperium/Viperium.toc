@@ -741,6 +741,7 @@ DungeonShare.lua
 DungeonShareCard.lua
 WishCard.lua
 GainTooltip.lua
+MakersTooltip.lua
 WishCapture.lua
 GatheringMapView.lua
 PadMap.lua

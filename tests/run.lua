@@ -58,6 +58,7 @@ local suites = {
     "random_events",
     "raid_reserves",
     "gain_tooltip",
+    "makers_tooltip",
     "loot_roll",
     "loot_night",
     "random_loot",

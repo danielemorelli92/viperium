@@ -2806,3 +2806,9 @@ Owner, from the page of a map: "Comunque da qui come vado indietro?". The pictur
 - **What is no step**: the menu and the tabs are a new beginning. Going up the path or to a page already walked goes back to it and forgets what came after, so Guida and Bottino never make the way longer. A page holds one thing at a time: what it had before is not there to go back to.
 - **The path**: gold is what leads to a page. The name and its list are two buttons, so the entry "Vai a" of the list is gone.
 - **The tab of the open page** works while something is open inside: who came from Panoramica straight to an event would otherwise have no way to the calendar.
+
+## Four small functions from the list of what was missing (owner, 2027-01-02)
+
+Owner, on a list of nine functions: "Mi piacciono tutti tranne il 9 che poi lo gestiremo a parte". These are 5, 6, 8 and 4; no new page for any of them.
+
+- **Who can make an item** (`MakersTooltip`): everybody whose shared recipes make it, not only the registered artisans, as Cerca does: the line says who knows, and how to ask is between them. Read a slice at a time and at most every twenty seconds, because at the login the profiles come one after the other. It never asks anybody for a profile.

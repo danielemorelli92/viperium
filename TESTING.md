@@ -1955,3 +1955,9 @@ Close and open the game again: there is a new file.
 5. Eventi › Nuovo evento, Gare › Nuova gara, Compagni › Crea un gruppo: **Indietro** leaves the form, and nothing else says «Indietro» in the page.
 6. Make the window as small as it goes: the button is an arrow, and the words «Indietro» come with the pointer.
 7. With the joystick interface: no button, B as before, also after the mouse was used.
+
+## Who can make an item (owner, 2027-01-02, NOT RUN on Forever)
+
+1. Hold the pointer on something a member of the guild can make, in the bags, in a link of the chat and at the auction house: «Lo fanno» with the names, in green who is online. The first time it may come a moment later.
+2. On something nobody makes there is no line.
+3. Opzioni › «Chi può farlo nel riquadro degli oggetti» turns it off.
