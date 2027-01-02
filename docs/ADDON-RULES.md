@@ -37,7 +37,11 @@ With the **gamepad interface** this happens easily: the client keeps the window 
 - open a menu of the client: use `addon.ChoiceList.dropdown`;
 - open the chat (`ChatFrameUtil.SendTell`, `OpenChat`): the mark stays on which chat line is active, and every later use of the chat spreads it until a `/reload`. Seen in the game on 2027-01-01. Use `GameWindows.whisper`;
 - call `SetFocus` on a field of ours: it takes the keyboard from the chat, whose code then runs inside ours. Use `Theme.focus(field)`; `check_restricted_functions.py` refuses the direct call;
-- create a frame inside a window of the client: create it outside, then `SetParent`.
+- put anything of ours inside a window of the client: its navigation looks at every button and mouse script there. The buttons on the quest details, the dressing room, the mailbox and under a chat link are not shown with this interface. Where a plain frame must be there, create it outside, then `SetParent`;
+- add a name to `UISpecialFrames`, the list that Escape closes: the client reads it each time it leaves one of its menus, and its code goes on with our mark. Other addons found it in the log of the game ([Myslot](https://github.com/tg123/myslot/pull/158), [Polestar](https://github.com/Polestar-Guides/polestar/pull/151)). Use `GameWindows.closeOnEscape(name)`;
+- register a slash command: the chat runs it and then closes itself inside our code. Use `GameWindows.commands`: with this interface the command is not in the client's list, and it is heard after the client says that it does not know it.
+
+The last two change with the interface, at the login and at `INPUT_DEVICE_INTERFACE_TRANSITION` (`GameWindows.sync`). `check_restricted_functions.py` refuses both lists in any other file. Many addons have the same popup with the gamepad: [WoWUIBugs 896](https://github.com/Stanzilla/WoWUIBugs/issues/896).
 
 `GameWindows.gamepad(platform)` tells whether that interface is on. After opening anything of the client call `GameWindows.did(platform, action)`: a mark is then recorded at the action that left it.
 

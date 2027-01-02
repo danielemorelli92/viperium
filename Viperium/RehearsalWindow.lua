@@ -86,10 +86,7 @@ end
 
 local function buildWindow(self)
     local window = CreateFrame("Frame", "ViperiumRehearsalFrame", UIParent)
-    local special = _G.UISpecialFrames
-    if type(special) == "table" then
-        special[#special + 1] = "ViperiumRehearsalFrame"
-    end
+    addon.GameWindows.closeOnEscape("ViperiumRehearsalFrame")
     window:SetFrameStrata("DIALOG")
     window:SetClampedToScreen(true)
     window:SetMovable(true)

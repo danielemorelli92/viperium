@@ -163,7 +163,7 @@ function UI:attachMailbox()
     end
     local platform = self.core.platform
     local mailbox = platform.api.MailFrame
-    if not mailbox or platform:inCombat() then
+    if not mailbox or platform:inCombat() or addon.GameWindows.gamepad(platform) then
         return
     end
     if not self.mailOrder then

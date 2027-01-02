@@ -90,9 +90,8 @@ local function build(self)
     -- the real.
     local name = not self.core.rehearsal and "ViperiumGroupQuickFrame" or nil
     local card = CreateFrame("Frame", name, UIParent)
-    local special = _G.UISpecialFrames
-    if name and type(special) == "table" then
-        special[#special + 1] = name
+    if name then
+        addon.GameWindows.closeOnEscape(name)
     end
     card:Hide()
     card:SetFrameStrata("HIGH")

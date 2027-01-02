@@ -382,11 +382,11 @@ local function fire(event, ...)
 end
 fire("ADDON_LOADED", "Viperium")
 mainUi = game.ui
-equal(env.SLASH_VIPERIUM1, "/viperium")
-equal(env.SLASH_VIPERIUM2, "/vm")
 env.ViperiumDB["local"].guildHash = string.rep("a", 64)
 player.combat, player.registerCode = true, 2
 fire("PLAYER_ENTERING_WORLD")
+equal(env.SLASH_VIPERIUM1, "/viperium")
+equal(env.SLASH_VIPERIUM2, "/vm")
 -- Deaths and counts are heard only while a hunt is open.
 assert(root.events.PARTY_KILL and not root.events.UNIT_DIED and not root.events.CRITERIA_UPDATE)
 runtime.activeCore.competitions.watchDeaths(true)
