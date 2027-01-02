@@ -112,6 +112,7 @@ local function boot(saved)
     -- Shared observations are covered by tests/field_data.lua and inert here.
     core.fieldData = {loot = noop, cast = noop, catch = noop, moved = noop, fishing = noop}
     core.lootNight = {opened = noop, closed = noop, slotCleared = noop}
+    core.raidReport = {looted = noop}
     addon.DataWatch = {window = noop}
     core.competitions = addon.Competitions.new(core)
     core.competitions.transport = transport

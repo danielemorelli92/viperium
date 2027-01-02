@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Raid di gilda, «Chi può entrare»**: with a date, how many of the roster can enter that evening, who lacks the amulet of Onyxia, how many have the Brooch for The Barrow Deeps, and who has already begun that Raid with another group. Who began it with the guild is not busy. Each role says how many come and how many are missing. Who has an earlier version is counted apart, never among those who cannot.
+- **At the door of a Raid with another group**, when the guild goes there in the same week: a window says so once for each event, before a boss falls. It does nothing to the group. In «Prima del raid» the row **La tua settimana** says a Raid already begun.
+- **Dungeon › Accessi da sbloccare, who in the guild is where**: at your same step, at the others, and who has the key. **Cerca insieme** opens the group search with that step already chosen.
+- **The evening of a Raid, «Resoconto»**: a second tab of the event with the bosses, a square for each try, who was there, the loot you have seen and the boss to look at again, with its guide. Whoever was there writes it by itself and tells the guild once out of the Raid. No damage, no healing. Once the evening is over it takes the place of Soft reserve and Regole.
+- **Before a Raid, bags and repairs**: from the day before, the event says how many potions, elixirs and foods for your role are in your bags and how worn the worst piece is. In the last hour the list of who comes says how many have everything; what each one lacks is for who organizes. One notice half an hour before, only to who lacks something, with its entry in Avvisi and in Suoni.
+- All of it with the joystick too, and in Diagnostica › Prove. New files: close and open the game again. Not tried in the game.
+
 ## 3.163.0
 
 - **On every item, who in the guild can make it**: «Lo fanno» and up to three names, in green who is online, then how many others. It comes from the recipes members already share; nothing new is sent. Nothing is written when nobody can. Opzioni turns it off. Not tried in the game.

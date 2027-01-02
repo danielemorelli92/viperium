@@ -311,9 +311,9 @@ local handlers = {
         core.fieldData:loot(platform:plain(fromItem))
         addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
         dungeonWalk("looted")
-        core.raidReport:looted(addon.GatheringSource.creatures(platform))
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
         core.lootNight:opened()
+        core.raidReport:looted(addon.GatheringSource.creatures(platform))
     end,
     LOOT_SLOT_CLEARED = function(_, slot)
         addon.LootEvidence.clear(core.competitions, slot)
