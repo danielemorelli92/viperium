@@ -2,7 +2,7 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
 local Squads, Words, Page = addon.Squads, addon.CalendarWords, addon.RosterPage
-local says = L.roster
+local says, Ready = L.roster, addon.RaidReady
 
 -- Gilda › Raid di gilda: the rosters of the guild (RosterPage). Of the one open: its raid,
 -- the line of the player (GoalsWeek), who asks to come in (GoalsProposals), the evenings
@@ -71,7 +71,7 @@ function View.new(core, frame, heading, go)
     self:buildBlocks(content)
     self.squadTitle = title(content, L.goalsSquad)
     self.squadCounts = {}
-    for index, color in ipairs({ colors.goldTitle, colors.secondary }) do
+    for index, color in ipairs({ colors.successText, colors.goldTitle, colors.secondary }) do
         self.squadCounts[index] = line(content, "body", color)
     end
     self.squadBar = meter(content, 12)
@@ -293,8 +293,14 @@ function View:drawTeam(at)
     if team then
         self.squads:request(team)
     end
+    self.prepared = team and Ready.team(self.core, date, team)
+    Theme.setText(
+        self.shared,
+        self.prepared and L.raidPrepared.about .. " " .. L.goalsShared or L.goalsShared
+    )
     local texts = team
             and {
+                self.prepared and team.rows[1] and Ready.count(self.prepared) or "",
                 team.average and L.goalsAverage:format(team.average) or "",
                 L.goalsRead:format(team.read, #team.rows),
             }
@@ -435,6 +441,11 @@ function View:drawMembers()
                 or fit.percent < 100 and L.goalsMemberNear
                 or L.goalsMemberDone
         end
+        if self.prepared then
+            local found = self.prepared.byGuid[entry.guid]
+            -- Of who has told nothing the sentence says why.
+            text = (fit or found.lacks[1]) and addon.joined(Ready.line(found), fit and text) or text
+        end
         Theme.setText(row.name, Widgets.memberName(entry.member))
         row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))
         Theme.setText(row.role, L.calendarRoles[entry.role] or "")
@@ -449,10 +460,17 @@ end
 -- The squad: how many come and how ready they are on the average.
 local function arrangeSquad(self, put, y, width)
     put(self.squadTitle, 0, y)
+    local sizes, room = {}, width - math.ceil(Theme.textWidth(self.squadTitle, 8)) - 12
+    for index, text in ipairs(self.squadCounts) do
+        local size = (text:GetText() or "") ~= "" and math.ceil(Theme.textWidth(text, 7)) + 2 or 0
+        -- In a narrow window the last ones give way.
+        size = size <= room and size or 0
+        sizes[index], room = size, room - size - 18
+        text:SetShown(size > 0)
+    end
     local x = 0
     for index = #self.squadCounts, 1, -1 do
-        local text = self.squadCounts[index]
-        local size = (text:GetText() or "") ~= "" and math.ceil(Theme.textWidth(text, 7)) + 2 or 0
+        local text, size = self.squadCounts[index], sizes[index]
         text:ClearAllPoints()
         text:SetPoint("TOPRIGHT", self.scroll.content, "TOPLEFT", width - x, -y - 3)
         x = x + size + (size > 0 and 18 or 0)

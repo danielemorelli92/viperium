@@ -2020,6 +2020,14 @@ Close and open the game again: there are new files. Alone: Diagnostica › Prove
 7. A quarter of an hour after the beginning the list is the one of always.
 8. If **Riparazioni** never appears, send the diagnostics: the client does not give `GetInventoryItemDurability`.
 
+## Who is ready for a Raid of ten (owner, 2027-01-02, NOT RUN on Forever)
+
+1. Calendar: a Raid of ten (The Barrow Deeps) with some answers «Ci sono». Gilda › Raid di gilda, section Squadra: **Pronti: N su M**, and «non noti» for who has an earlier version or no profile yet.
+2. As an officer, the detail of the squad: each name says **Pronto** or **Manca** with level, access or equipment.
+3. Who you know to be well equipped is ready, who has just reached 60 with quest pieces is not. If not so, write down the build and the percentage of the row: the threshold is in `PreRaidData.enough`.
+4. With an event of more than ten places the word does not appear.
+5. With the joystick: Raid di gilda, the sheet of the Raid and the list Squadra say the same.
+
 ## Merchants of a feast (owner, 2027-01-02, NOT RUN on Forever)
 
 Needs a character who met a merchant of the feast, or a guild that did.

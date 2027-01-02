@@ -5,7 +5,9 @@ local _, addon = ...
 local Ready = {}
 addon.RaidReady = Ready
 
-local Squads = addon.Squads
+local L, Squads = addon.L, addon.Squads
+-- The size of the raids the rule was decided for.
+Ready.size = 10
 
 --- The share of the pre-raid list that is enough for a build, nil without a list.
 function Ready.enough(build)
@@ -59,4 +61,32 @@ function Ready.tally(core, rows, raid)
         tally.byGuid[row.guid] = found
     end
     return tally
+end
+
+--- The same for the squad of an event (Squads:team), nil for a raid of more people:
+--- the rule is the one of a raid of ten.
+function Ready.team(core, entry, team)
+    if not team or entry.event.capacity > Ready.size then
+        return nil
+    end
+    return Ready.tally(core, team.rows, entry.raid)
+end
+
+--- "Pronti: 6 su 8, non noti: 1".
+function Ready.count(tally)
+    local words = L.raidPrepared
+    local text = words.count:format(tally.ready, tally.total)
+    return tally.unknown > 0 and addon.joined(text, words.unknown:format(tally.unknown)) or text
+end
+
+--- Of one member: ready, what is missing or what was not told.
+function Ready.line(found)
+    local words, names = L.raidPrepared, {}
+    if found.state == "ready" then
+        return words.ready
+    end
+    for index, what in ipairs(found.lacks[1] and found.lacks or found.unknown) do
+        names[index] = words.parts[what]
+    end
+    return (found.lacks[1] and words.lacks or words.untold):format(table.concat(names, ", "))
 end

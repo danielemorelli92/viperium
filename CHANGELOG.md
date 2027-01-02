@@ -7,6 +7,7 @@
 - **Dungeon › Accessi da sbloccare, who in the guild is where**: at your same step, at the others, and who has the key. **Cerca insieme** opens the group search with that step already chosen.
 - **The evening of a Raid, «Resoconto»**: a second tab of the event with the bosses, a square for each try, who was there, the loot you have seen and the boss to look at again, with its guide. Whoever was there writes it by itself and tells the guild once out of the Raid. No damage, no healing. Once the evening is over it takes the place of Soft reserve and Regole.
 - **Before a Raid, bags and repairs**: from the day before, the event says how many potions, elixirs and foods for your role are in your bags and how worn the worst piece is. In the last hour the list of who comes says how many have everything; what each one lacks is for who organizes. One notice half an hour before, only to who lacks something, with its entry in Avvisi and in Suoni.
+- **Who is ready for a Raid of ten**, in the squad of Raid di gilda: level 60, what opens the Raid and equipment that is enough for the build, not perfect. Everybody sees how many are ready, the officers what each one lacks. What an earlier version does not tell counts as not known, never as missing.
 - All of it with the joystick too, and in Diagnostica › Prove. New files: close and open the game again. Not tried in the game.
 
 ## 3.164.0

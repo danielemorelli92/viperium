@@ -2267,7 +2267,7 @@ function Fixtures.views(ui, client)
         end
     end
     -- The next raid with who signed up and how close each one is to the list.
-    local function squad(officer, known)
+    local function squad(officer, known, ten)
         return function()
             local addon, core = Fixtures.context.addon, ui.core
             if known then
@@ -2279,8 +2279,8 @@ function Fixtures.views(ui, client)
                 owner = me,
                 actor = me,
                 kind = "raid",
-                title = "Onyxia's Lair",
-                location = "Onyxia's Lair",
+                title = ten and "The Barrow Deeps" or "Onyxia's Lair",
+                location = ten and "The Barrow Deeps" or "Onyxia's Lair",
                 description = "",
                 created = at - 90000,
                 changed = at - 90000,
@@ -2288,12 +2288,12 @@ function Fixtures.views(ui, client)
                 start = at + 4 * 86400,
                 cutoff = at + 4 * 86400,
                 duration = 180,
-                capacity = 20,
+                capacity = ten and 10 or 20,
                 minimum = 0,
                 maximum = 0,
                 tanks = 2,
-                healers = 5,
-                damage = 13,
+                healers = ten and 2 or 5,
+                damage = ten and 6 or 13,
                 cancelled = false,
             }
             local record, index = { origin = event, current = event, responses = {}, decisions = {} }, 0
@@ -2315,8 +2315,15 @@ function Fixtures.views(ui, client)
             policy.displayModerates = function()
                 return officer
             end
-            ui:viewOf("goals"):choose(nil)
-            ui:viewOf("goals").refresh = function() end
+            local view = ui:viewOf("goals")
+            view:choose(nil)
+            if ten and view.squadTitle then
+                -- The squad is under the roster.
+                client.settle()
+                local _, _, _, _, top = view.squadTitle:GetPoint(1)
+                view.scroll:SetVerticalScroll(-top)
+            end
+            view.refresh = function() end
             addon.Squads.of(core).fits = {}
             policy.displayModerates = nil
             core.calendar:data(true)[key] = nil
@@ -2578,6 +2585,8 @@ function Fixtures.views(ui, client)
     Fixtures.goals = {
         dated = rosters({ "onyxiasLair" }, "in", true),
         squad = squad(true),
+        ready = squad(true, false, true),
+        ten = rosters({ "barrowDeeps" }, "in", true),
         plain = rosters({ "barrowDeeps", "dungeon" }, "in", true),
         none = rosters({}, nil, true),
     }
@@ -2626,6 +2635,7 @@ function Fixtures.views(ui, client)
     page("bis-manca", "bisRoad", { road })
     page("obiettivi-squadra", "goals", { rosters({ "onyxiasLair" }, "in", false), squad(false) })
     page("obiettivi-squadra-ufficiale", "goals", { rosters({ "onyxiasLair" }, "in", true), squad(true) })
+    page("obiettivi-pronti", "goals", { rosters({ "barrowDeeps" }, "in", true), squad(true, false, true) })
     page("obiettivi-entrata", "goals", { rosters({ "onyxiasLair" }, "in", true), squad(true, true) })
     list[#list].after = Fixtures.noEntries
     -- The board of who leads the guild, with a guild larger than the fixtures'.
@@ -3140,6 +3150,8 @@ function Fixtures.views(ui, client)
                 end
                 view.key = key
                 if options.home then
+                    -- Made here when no page of the calendar came before.
+                    view.pane:Hide()
                     ui.dashboard:refresh(true)
                     ui.dashboard.refresh = function() end
                     return finish()
@@ -8623,6 +8635,7 @@ function Fixtures.views(ui, client)
         { "obiettivi-orari", "goals", form = "goalsHours" },
         { "obiettivi-roster", "goals", form = "goalsRoster" },
         { "obiettivi-squadra", "goals", form = "goalsSquad" },
+        { "obiettivi-pronti", "goals", form = "goalsReady" },
         { "accessi", "rewardAccess" },
         { "accessi-gilda", "rewardAccess", form = "accessGuild" },
         { "ricette", "recipeExchange", form = "recipes" },
@@ -9337,6 +9350,7 @@ for name, scene in pairs({
     goalsProposals = { "proposals", "plain" },
     goalsRoster = { "roster", "plain" },
     goalsSquad = { "squad", "dated" },
+    goalsReady = { "squad", "ten" },
     goalsForm = {
         "raids",
         "plain",
@@ -9368,6 +9382,8 @@ for name, scene in pairs({
         end
         if scene[2] == "dated" then
             Fixtures.goals.squad()
+        elseif scene[2] == "ten" then
+            Fixtures.goals.ready()
         else
             view:choose()
         end

@@ -534,6 +534,7 @@ L.padGoals = {
     lists = { raids = "Raid" },
     leads = "Guida",
     seats = "Posti",
+    gear = "Equipaggiamento",
     ready = "Pronti",
     leave = "Esci dal roster",
     best = "È la sera migliore per adesso.",

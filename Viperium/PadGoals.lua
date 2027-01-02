@@ -180,15 +180,20 @@ end
 -- The rosters and the raids ------------------------------------------------------------------
 
 -- What a date misses: who can enter, the places and the slots of the squad.
-local function teamSheet(team, found, facts)
+local function teamSheet(self, date, found, facts)
+    local team = date.raid and self.squads:team(date, self.at)
+    local prepared = team and addon.RaidReady.team(self.core, date, team)
     for _, role in ipairs(Roster.order) do
         facts[#facts + 1] = { L.calendarRoles[role], addon.joined(Entry.place(found.places[role])) }
     end
     for _, box in ipairs(found.boxes or {}) do
         facts[#facts + 1] = { Words.sentence(box[2]), tostring(box[1]) }
     end
+    if prepared and team.rows[1] then
+        facts[#facts + 1] = { words.ready, L.goalsOf:format(prepared.ready, prepared.total) }
+    end
     if team and team.average then
-        facts[#facts + 1] = { words.ready, L.goalsAverage:format(team.average) }
+        facts[#facts + 1] = { words.gear, L.goalsAverage:format(team.average) }
     end
     local rows = {}
     for index = 1, math.min(4, team and #team.slots or 0) do
@@ -263,7 +268,7 @@ local function rosterEntry(self, listed)
             local facts, parts, note
             if date then
                 facts = dateFacts(self, date)
-                parts = teamSheet(date.raid and self.squads:team(date, self.at), shown.found, facts)
+                parts = teamSheet(self, date, shown.found, facts)
                 note = shown.found.count
             else
                 facts = { { words.seats, Page.about(core, roster) } }
@@ -322,7 +327,7 @@ local function raidEntry(self, key, date)
             local facts, parts, found = {}, nil, nil
             if date then
                 facts, found = dateFacts(self, date), Entry.read(core, date, {}, self.at)
-                parts = teamSheet(self.squads:team(date, self.at), found, facts)
+                parts = teamSheet(self, date, found, facts)
             end
             return {
                 title = name,
@@ -585,12 +590,15 @@ local function squadEntry(self, row)
         or gaps[1] and words.gaps:format(#gaps)
         or fit.percent < 100 and L.goalsMemberNear
         or L.goalsMemberDone
+    local found = self.prepared and self.prepared.byGuid[row.guid]
+    -- Of who has told nothing the sentence says why.
+    local said = found and (fit or found.lacks[1]) and addon.RaidReady.line(found) or nil
     return {
         name = name,
         color = color,
         classID = member.classID,
         online = member.presence == "memberStatusOnline",
-        text = addon.joined(L.calendarRoles[row.role], state),
+        text = addon.joined(L.calendarRoles[row.role], said or state),
         value = fit and L.goalsShare:format(fit.percent) or nil,
         verb = L.padMembers.profile,
         open = function()
@@ -602,7 +610,7 @@ local function squadEntry(self, row)
                 color = color,
                 text = L.calendarRoles[row.role] or "",
                 subject = self.subject,
-                note = fit and L.goalsPercent:format(fit.percent) or state,
+                note = addon.joined(said, fit and L.goalsPercent:format(fit.percent) or not said and state),
                 parts = gaps[1] and { { words.improve, gaps } } or nil,
             }
         end,
@@ -704,6 +712,7 @@ function View:refresh()
     if self.team then
         self.squads:request(self.team)
     end
+    self.prepared = self.team and addon.RaidReady.team(core, date, self.team)
     self.guids = Page.guids(core, shown, self.team)
     Page.request(core, shown)
     local goals = self.squads:others(date and date.event.capacity)

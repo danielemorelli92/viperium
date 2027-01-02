@@ -872,6 +872,16 @@ L.goalsMemberState = {
     profile = "Profilo non ancora ricevuto: arriva quando entra con Viperium",
     build = "Talenti non ancora ricevuti: arrivano quando entra con Viperium",
 }
+-- Who is ready for a raid of ten (RaidReady).
+L.raidPrepared = {
+    count = "Pronti: %d su %d",
+    unknown = "non noti: %d",
+    ready = "Pronto",
+    lacks = "Manca: %s",
+    untold = "Non noto: %s",
+    parts = { level = "livello 60", access = "accesso", gear = "equipaggiamento" },
+    about = "È pronto chi è al livello 60, ha l’accesso al raid e un equipaggiamento sufficiente per la sua build.",
+}
 L.goalsNone = "Nessun raid in calendario"
 L.goalsOthers = "Altri obiettivi"
 L.goalsLevel = "%d membri al livello %d"
