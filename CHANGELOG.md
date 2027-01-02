@@ -6,6 +6,10 @@
 - **World of Tools checked up to 1.4.2** (31 December): prices, map, arrow and quest details are connected as before.
 - `ToolsOverlap`: reads which functions of World of Tools do the same as Viperium (gear numbers on items, dungeon window, profession plan, levelling guide), keeps one of the two after a press of the player and puts everything back. Nothing shows it yet: the first configuration will. Not tried in the game.
 
+## 3.167.0
+
+- **Guidami for the quests, the enemy to kill**: the crossed swords no longer show through the animated figure; they came back at every redraw. Under the name a small sign says what is wanted: the swords with «Basta ucciderli», or the item, in a golden box, with «Devono lasciarti gli oggetti». The figure is larger, a little to the side and on a lit ground, with its level in a box of its own; the piece of the progress for the stop of now is gold, and a line divides what to do from what comes after. Not tried in the game.
+
 ## 3.166.0
 
 - **Equipaggiamento, the chosen piece**: «Impegno» and «Bis pre-raid» together no longer cover «Cosa cambia». When they do not both fit beside «Come prenderlo» they go on the line under it, at every width of the window and with the joystick too.

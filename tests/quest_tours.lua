@@ -495,6 +495,20 @@ test("the details of a quest say whom to kill, who leaves what and what to use",
     equal(Details.asked(1690, { bandit, thief })[2].objective, thief)
 end)
 
+test("the window tells who is only to be killed from who must leave something", function()
+    local Deeds, texts = addon.QuestTourDeeds, addon.L.tours
+    equal(Deeds.aim({ act = "kill", need = 15 }).text, texts.aims.kill)
+    equal(Deeds.aim({ act = "kill", need = 15 }).item, nil)
+    equal(Deeds.aim({ act = "kill" }).text, texts.aims.killOne)
+    local drop = Deeds.aim({ act = "collect", npc = 9163, item = 11830, need = 8 })
+    equal(drop.text, texts.aims.drop)
+    equal(drop.item, 11830)
+    equal(Deeds.aim({ act = "collect", npc = 9163, item = 11830, need = 1 }).text, texts.aims.dropOne)
+    -- From the ground or from a merchant nobody is killed.
+    equal(Deeds.aim({ act = "collect", item = 11830, need = 8 }), nil)
+    equal(Deeds.aim({ act = "find" }), nil)
+end)
+
 test("what there is to do at a stop is an action, a name and its quest", function()
     local Deeds = addon.QuestTourDeeds
     local platform = addon.Platform.new({

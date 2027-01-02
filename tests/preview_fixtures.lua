@@ -5994,6 +5994,9 @@ function Fixtures.views(ui, client)
         prepara = "prepare",
         campo = "field",
         oggetto = "use",
+        uccidi = "hunt",
+        bottino = "drop",
+        ["bottino-stretta"] = "narrow",
         minima = "tiny",
         grande = "large",
         bassa = "low",
@@ -6070,6 +6073,63 @@ function Fixtures.views(ui, client)
                 runtime.MapArt.read = function()
                     return { width = 1002, height = 668, pieces = {}, complete = true }
                 end
+            elseif kind == "hunt" or kind == "drop" or kind == "narrow" then
+                -- Un'Goro: a quest that wants two creatures dead, the first one done, and
+                -- one that wants what they leave.
+                local hunt = kind == "hunt"
+                local mission = hunt and { id = 4501, name = "Beware of Pterrordax", xp = 5650 }
+                    or { id = 4503, name = "Shizzle's Flyer", xp = 4900 }
+                state.kind = "stop"
+                state.round = setmetatable({
+                    name = "Un'Goro Crater",
+                    zone = 1449,
+                    row = { missions = { mission } },
+                    along = {},
+                    meanwhile = {},
+                }, { __index = round })
+                state.stop = {
+                    number = 1,
+                    field = true,
+                    x = 28.4,
+                    y = 41.6,
+                    title = "Frenzied Pterrordax",
+                    lines = {},
+                    tags = {},
+                    tasks = { { kind = "work", quest = mission.id, index = 2, mission = mission } },
+                }
+                local runtime = Fixtures.context.runtime
+                runtime.NameCatalog.itemName = function(_, id)
+                    return id == 11830 and "Webbed Diemetradon Scale" or "Webbed Pterrordax Scale"
+                end
+                runtime.ActivityReader.objectives = function(_, id)
+                    return id == 4501
+                            and {
+                                {
+                                    type = "monster",
+                                    text = "Pterrordax slain: 10/10",
+                                    have = 10,
+                                    need = 10,
+                                    done = true,
+                                },
+                                {
+                                    type = "monster",
+                                    text = "Frenzied Pterrordax slain: 8/15",
+                                    have = 8,
+                                    need = 15,
+                                },
+                            }
+                        or id == 4503 and {
+                            {
+                                type = "item",
+                                text = "Webbed Diemetradon Scale: 8/8",
+                                have = 8,
+                                need = 8,
+                                done = true,
+                            },
+                            { type = "item", text = "Webbed Pterrordax Scale: 3/8", have = 3, need = 8 },
+                        }
+                        or nil
+                end
             elseif kind == "prepare" then
                 local mission = round.stops[1].tasks[1].mission
                 state.stop = round.stops[1]
@@ -6131,7 +6191,7 @@ function Fixtures.views(ui, client)
             end
             local saved = ui.tourCard:saved()
             saved.small = (kind == "small" or kind == "tiny") or nil
-            saved.width = (kind == "large" or kind == "low") and 500 or nil
+            saved.width = (kind == "large" or kind == "low") and 500 or kind == "narrow" and 264 or nil
             saved.height = kind == "low" and 210 or nil
             tours.tick = function()
                 return state
@@ -6141,7 +6201,9 @@ function Fixtures.views(ui, client)
         end
         local runtime = Fixtures.context.runtime
         local objectives, art = runtime.ActivityReader.objectives, runtime.MapArt.read
+        local itemName = runtime.NameCatalog.itemName
         view.after = function()
+            runtime.NameCatalog.itemName = itemName
             runtime.ActivityReader.objectives, runtime.MapArt.read = objectives, art
             core.tours.tick = nil
             core.tours:stop()

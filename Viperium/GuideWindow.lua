@@ -226,7 +226,7 @@ function Window.setPicture(card, files, width)
 end
 
 --- The progress under the header: one piece for each step, or one bar.
-function Window.setProgress(card, done, total, width, whole)
+function Window.setProgress(card, done, total, width, whole, lit)
     local count = whole and 1 or math.max(1, total)
     local each = (width - 2 - (count - 1) * 2) / count
     for index = 1, math.max(count, #card.pieces) do
@@ -249,6 +249,9 @@ function Window.setProgress(card, done, total, width, whole)
             region:SetHeight(card.progressHeight)
             region:SetShown(index <= count)
         end
+        piece.ground:SetColorTexture(
+            unpack(lit and not whole and index == done + 1 and colors.gold or colors.dividerStrong)
+        )
         piece.ground:SetWidth(math.max(1, each))
         piece.fill:SetWidth(math.max(1, each * math.min(1, fraction)))
         piece.fill:SetShown(index <= count and fraction > 0)
