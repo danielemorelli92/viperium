@@ -520,6 +520,7 @@ PvpDraftView.lua
 HelpMatches.lua
 GearShare.lua
 Squads.lua
+RaidReady.lua
 GuildRuns.lua
 GuildBoard.lua
 GuildDiary.lua

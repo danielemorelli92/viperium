@@ -120,6 +120,7 @@ local suites = {
     "equipment_choices",
     "help_matches",
     "pre_raid",
+    "raid_ready",
     "squads",
     "wishes",
     "piece_costs",

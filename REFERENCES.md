@@ -334,6 +334,11 @@ Every piece of the lists is in ForeverDB 2027.01.01.380 with a source. The lists
 
 Left out of `WorldGearData.lua` because no list of Forever names a way to learn them and Classic had none: Mithril Plate Gloves, Thorium Greatsword, Bleakwood Hew, Inlaid Thorium Hammer, Blood Talon, Darkspear, Onyxia Scale Breastplate and Reforged Blade of Heroes ([Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/blacksmithing-plans), ForeverDB).
 
+
+### Enough for a raid
+
+Measured on 2027-01-02 for `PreRaidData.enough`, with the stats of LibItemDB 1.18.1 (GPL-3, above) and the weights of the addon, no page copied. For each build and place: every piece of item level 50 to 60 from the dungeons and the world of our data, of the same kind as the one of the list, in order of worth for the build; the one better than six in ten is taken. The sum over the sum of the list, to the nearest 5. It leaves out effects, sets and the limit of hit. An estimate: the game is where it is corrected.
+
 ## Profession specializations
 
 `SpecializationData.lua` is written by hand, read on 2027-01-01:
