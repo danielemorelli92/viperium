@@ -2399,7 +2399,7 @@ The owner asked for the cause of the popup that only the member with the gamepad
 ## Specializations of the professions (owner request, 2027-01-01)
 
 - Owner: crafting should guide not only through the ranks but also to the specializations with their quests, for every profession: which one suits him, where to go, what to do step by step, besides what he has already done.
-- **A chapter of the page of a profession**, beside the ranks, on every profession: one without a specialization says so instead of leaving a doubt. Same parts as Accessi: cards, steps, a side column ("One look for every guide").
+- **A chapter of the page of a profession**, beside the ranks. Same parts as Accessi: cards, steps, a side column ("One look for every guide").
 - **Facts as they are in Forever** (`SpecializationData`): only Blacksmithing, Leatherworking and Engineering have a choice. Mining and Tailoring have one special quest each, shown in the same place.
 - **The advice** is a short table, class and way of playing, and always says why. Who would wear nothing of what the profession makes is advised the path the guild has the least. A mastery follows the weapon in the hand. Our choice, to be corrected by use.
 - **Made or bought**: by default the character makes what the quests ask for, so Armorsmith includes the quests that teach the Ornate Mithril plans; the other choice leads to the orders of the guild and the auction house.
@@ -2407,6 +2407,20 @@ The owner asked for the cause of the popup that only the member with the gamepad
 - **Learned** means the spell of the specialization, or its last quest done with the rank it asks for: a wrong answer of the client must not send somebody to begin again. Changing is shown as what it costs, never advised.
 - **Leatherworking has no steps to change** (`Data.fixed`): who began the profession again on Forever had the same specialization, and the book had nothing to choose. Sending somebody to lose the profession for nothing is worse than saying that it cannot be done. A path closed by another one leaves Panoramica.
 - **Nothing of it for the character**: a rule without a path (a Shaman who heals or casts, for Blacksmithing) is advised what the guild has the least, and the reason says so.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## First the choice of a specialization, then its guide (owner request, 2027-01-02)
+
+- Owner: first describe the specializations and ask which one he wants, then show how to get it with the guide, with the way to change during it or after. Guidami puts what the chosen one asks for before the ranks. They are shown only when the points are those the game asks for. Approved on pictures.
+- **Two moments.** The paths stand side by side, each with whom it is for, what only it makes, what is left to do and its button. Chosen one, the page is its guide, with **Cambia scelta** (or **Confronta le altre** once it is learned).
+- **The choice here is only about the guide** and says so: in the game it counts with the last quest. Nothing done is lost by changing it. In Panoramica the new one takes the place of the old one.
+- **What the game says wins**: another path learned since the choice is the one shown. Who has one and chooses another sees what changing takes, and Guidami never sends anybody to give up a profession.
+- **The chapter appears with the rank** of the first path, 225 for Leatherworking and 200 for Blacksmithing and Engineering, and a mastery at 250 with Weaponsmith. Below it, and in the professions that have none, there is no second chapter, nothing in Cerca and nothing suggested in Panoramica. A rank lost afterwards (profession begun anew) hides it again. With a special quest alone the chapter is called **Missione speciale**.
+- **Guidami**: the steps are those of the page, with the same number. What can be done before what cannot: a piece whose recipe asks for a higher rank waits. When nothing else is left, or the level is too low, the ranks go on and the specialization comes back by itself. Blacksmithing at 300 does not hand over to Mining while its specialization is open.
+- **Recipes never read are not "not known"**: the step asks to open the profession, instead of sending to a merchant somebody who has the recipe. A pattern in the bags is used before anything is bought. What the character can gather itself opens the zones where to farm, the auction house after it.
+- **Special quests** (Smelt Dark Iron, Shadoweave Mask) keep a card of their own beside the followed path. They are not chosen, so Guidami does not put them first: our choice.
+- The joystick has the same two moments in its page of Professioni.
+- **A painting for each specialization** (owner), ten in all, painted and cut as the others ("Painted pictures"); the special quests keep the picture of their profession. Two subjects came out small: `painted.py` can now cut a share of the width also at the right.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Merchants that lack a supply (owner, 2027-01-01)

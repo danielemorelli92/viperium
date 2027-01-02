@@ -468,6 +468,9 @@ L.guidamiNext = "Poi"
 L.guidamiFacts = {
     -- Names of the rows of the window; the others are sentences.
     zone = "Zona",
+    -- Who gives a quest and who it is handed in to.
+    giver = "Da",
+    taker = "A",
     trainer = "Istruttore",
     known = "Istruttore",
     vendor = "Venditore",

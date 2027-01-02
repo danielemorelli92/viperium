@@ -345,7 +345,7 @@ add("scenes", "firstProfession", function(stage)
 end)
 
 -- A blacksmith on the way to Weaponsmith: the quest is taken, half of what it
--- asks for is in the bags.
+-- asks for is in the bags. The page asks which one to follow first.
 add("scenes", "specialization", function(stage)
     local core, api = stage.core, stage.core.platform.api
     stage:replace(core.roster.members[me(stage)], "level", 46)
@@ -378,7 +378,7 @@ add("scenes", "specialization", function(stage)
     end)
     core.settings.specializations = nil
     stage:openPage("rewardRecipeMaterials")
-    stage.window.views.rewardRecipeMaterials:showSkill(164, "weaponsmith")
+    stage.window.views.rewardRecipeMaterials:showSkill(164, true)
 end)
 
 add("scenes", "firstDungeon", function(stage)

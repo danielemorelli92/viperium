@@ -273,7 +273,7 @@ function readers.specialization(self, key)
     end
     return {
         title = guide.name,
-        subject = { file = Art.professionPicture(path.profession) },
+        subject = { file = Art.specializationPicture(key, path.profession) },
         page = "rewardRecipeMaterials",
         target = { id = path.profession, specialization = key },
         done = guide.done,

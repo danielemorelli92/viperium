@@ -2,7 +2,8 @@
 
 A painting is 3 to 1 and the addon shows 6 to 1: of its height only half stays. For each texture, the
 file of the painting and where the middle of that band is, as a share of the height from the top.
-A third number is the share of the width cut away at the left, to bring closer a subject too far right.
+A third number is the share of the width cut away at the left, to bring closer a subject too far right; a fourth the
+same at the right, for a subject that came out small.
 The cards of professions and reputations have texts and bars on their lower half: there faces stand high.
 """
 
@@ -92,4 +93,15 @@ PAINTED = {
     "CoverExcavationWetlands": ("gruppo-10/3-excavation-site-wetlands-ritoccata.png", 0.53),
     "CoverStockade": ("gruppo-10/4-the-stockade.png", 0.47),
     "CoverRagefireChasm": ("gruppo-10/5-ragefire-chasm-ritoccata.png", 0.49),
+    # The specializations of the professions: closer where the subject came out small.
+    "SpecArmorsmith": ("specializzazioni/1-armorsmith.png", 0.56),
+    "SpecWeaponsmith": ("specializzazioni/2-weaponsmith.png", 0.5, 0.1, 0.23),
+    "SpecSwordsmith": ("specializzazioni/3-swordsmith.png", 0.49, 0.1),
+    "SpecHammersmith": ("specializzazioni/4-hammersmith.png", 0.465, 0.15),
+    "SpecAxesmith": ("specializzazioni/5-axesmith.png", 0.45, 0.05),
+    "SpecDragonscale": ("specializzazioni/6-dragonscale-leatherworking.png", 0.52),
+    "SpecElemental": ("specializzazioni/7-elemental-leatherworking.png", 0.52, 0.12),
+    "SpecTribal": ("specializzazioni/8-tribal-leatherworking.png", 0.49),
+    "SpecGnomish": ("specializzazioni/9-gnomish-engineering.png", 0.545, 0, 0.07),
+    "SpecGoblin": ("specializzazioni/10-goblin-engineering.png", 0.5, 0.2),
 }

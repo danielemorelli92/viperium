@@ -108,6 +108,16 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfLeather.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfMining.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfTailoring.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecArmorsmith.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecAxesmith.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecDragonscale.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecElemental.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecGnomish.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecGoblin.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecHammersmith.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecSwordsmith.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecTribal.blp
+## X-Viperium-Texture: Interface\AddOns\Viperium\SpecWeaponsmith.blp
 ## X-Viperium-Texture: Interface\AddOns\Viperium\LootSigns.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\LootRing.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\LootDieA.blp
@@ -606,6 +616,8 @@ ProfessionStations.lua
 GuidamiPathStops.lua
 GuidamiPathState.lua
 GuidamiPath.lua
+GuidamiSpecialization.lua
+ProfessionSpecializationChoice.lua
 ProfessionSpecializationView.lua
 ProfessionPages.lua
 ProfessionStep.lua

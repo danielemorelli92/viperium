@@ -4308,13 +4308,18 @@ function Fixtures.views(ui, client)
         end
     end
     -- `state` = { done = { quest = true }, taken = { quest = true }, held = { item =
-    -- count }, spells = { spell = true }, path = the one clicked, buy = true }.
+    -- count }, spells = { spell = true }, follow = the chosen one, buy = true,
+    -- recipes = { spell = true } known, unread = true for recipes never read }.
     local function specialization(name, rows, state)
         local saved = {}
         local view
         list[#list + 1] = {
             name = name,
             page = "rewardRecipeMaterials",
+            -- `guided`: the window of Guidami in the place of the page.
+            root = state.guided and not state.ranks and function()
+                return ui.guidamiObjective
+            end or nil,
             open = function()
                 if not ui.frame:IsShown() then
                     ui:show()
@@ -4351,16 +4356,54 @@ function Fixtures.views(ui, client)
                 }, { __index = saved.book })
                 saved.enum = api.Enum
                 api.Enum = setmetatable({ SpellBookSpellBank = { Player = 0 } }, { __index = saved.enum })
-                core.settings.specializations =
-                    { [core.character] = { buy = state.buy, [rows[1].id] = state.path } }
+                core.settings.specializations = { [core.character] = { buy = state.buy } }
+                core.recipes.learning = function(_, recipe)
+                    if not state.unread then
+                        return state.recipes ~= nil and state.recipes[recipe.spell] == true
+                    end
+                end
+                if state.class then
+                    local member = core.roster.members[core.character]
+                    saved.class, saved.level = member.classID, member.level
+                    member.classID, member.level = state.class, state.level
+                    core.profiles.scoringProfile = function()
+                        return { combat = { role = "TANK" } }
+                    end
+                end
+                if state.follow then
+                    addon.Specializations.follow(core, state.follow)
+                end
                 view:showSkill(rows[1].id)
-                view:openChapter(2, state.path)
+                view:openChapter(2)
+                if state.choosing then
+                    view.specialization.choosing = true
+                    view:layout()
+                end
+                if state.guided then
+                    view:setGuidamiActive(true, true)
+                    if state.ranks then
+                        view:openChapter(1)
+                    else
+                        ui:toggle()
+                    end
+                end
                 client.settle()
             end,
             after = function()
+                core.recipes.learning = nil
                 core.profiles:localProfile(core.character).professions = saved.professions
                 api.C_QuestLog, api.C_Item.GetItemCount, api.C_SpellBook = saved.log, saved.count, saved.book
                 core.settings.specializations = saved.settings
+                if state.class then
+                    local member = core.roster.members[core.character]
+                    member.classID, member.level = saved.class, saved.level
+                    core.profiles.scoringProfile = nil
+                end
+                if state.guided then
+                    view:setGuidamiActive(false)
+                    ui:show()
+                end
+                view.specialization.choosing = nil
                 api.C_Item.GetItemNameByID, api.Enum = saved.name, saved.enum
                 view.selectedSkill, view.chapter = nil, nil
                 view:refresh(true)
@@ -4376,26 +4419,76 @@ function Fixtures.views(ui, client)
     specialization(
         "progressione-professioni-specializzazione",
         { smith },
-        { taken = taken, held = { [3853] = 4, [3855] = 1 } }
+        { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith" }
     )
     specialization(
         "progressione-professioni-specializzazione-ordini",
         { smith },
-        { taken = taken, held = { [3853] = 4, [3855] = 1 }, buy = true }
+        { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith", buy = true }
     )
-    -- Nothing begun: the word to say before the quest, and who teaches what.
-    specialization("progressione-professioni-specializzazione-inizio", { smith }, {})
+    -- A Druid who has done the seven quests before the last one of Tribal.
+    local wild = { [2854] = true, [2856] = true, [2857] = true, [2855] = true, [2858] = true }
+    wild[2859], wild[2860] = true, true
+    local hides = { row(165, "Conciatura", 284), row(393, "Scuoiatura", 300) }
+    for name, more in pairs({
+        scegli = {},
+        scelta = { follow = "tribal" },
+        cambia = { follow = "tribal", choosing = true },
+        guidami = { follow = "tribal", guided = true },
+    }) do
+        more.class, more.level, more.done = 11, 57, wild
+        specialization("progressione-professioni-specializzazione-" .. name, hides, more)
+    end
+    -- Guidami with a recipe to get, pieces to make and an enemy to look for.
+    for name, state in pairs({
+        ricetta = { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith" },
+        leggi = { taken = taken, follow = "weaponsmith", unread = true },
+        crea = {
+            taken = taken,
+            held = { [3853] = 1, [3859] = 20 },
+            follow = "weaponsmith",
+            recipes = { [3496] = true },
+        },
+        -- The chapter of the ranks says what comes first.
+        salire = { taken = taken, follow = "weaponsmith", ranks = true },
+        ordine = { taken = taken, held = { [3853] = 4, [3855] = 1 }, follow = "weaponsmith", buy = true },
+    }) do
+        state.guided = true
+        specialization("progressione-professioni-specializzazione-guidami-" .. name, { smith }, state)
+    end
+    specialization(
+        "progressione-professioni-specializzazione-guidami-raccogli",
+        { smith, row(186, "Estrazione", 250) },
+        {
+            follow = "armorsmith",
+            done = { [2756] = true, [2757] = true, [2760] = true },
+            taken = { [2761] = true },
+            held = { [3860] = 25 },
+            guided = true,
+        }
+    )
+    specialization(
+        "progressione-professioni-specializzazione-guidami-nemici",
+        { tanner },
+        { follow = "elemental", taken = { [5146] = true }, held = { [7077] = 2, [7079] = 1 }, guided = true }
+    )
+    -- Nothing begun yet, with a special quest under the choice.
+    specialization(
+        "progressione-professioni-specializzazione-inizio",
+        { smith, row(186, "Estrazione", 250) },
+        {}
+    )
     -- From one way of the smiths to a mastery of the other.
     specialization(
         "progressione-professioni-specializzazione-cambio",
         { row(164, "Forgiatura", 275) },
-        { path = "axesmith", done = { [5301] = true }, spells = { [9788] = true } }
+        { follow = "weaponsmith", done = { [5301] = true }, spells = { [9788] = true } }
     )
     specialization(
         "progressione-professioni-specializzazione-armature",
         { smith, row(186, "Estrazione", 250) },
         {
-            path = "armorsmith",
+            follow = "armorsmith",
             done = { [2756] = true, [2757] = true, [2760] = true, [2761] = true },
             held = { [3860] = 25 },
         }
@@ -4408,17 +4501,17 @@ function Fixtures.views(ui, client)
     specialization(
         "progressione-professioni-specializzazione-cuoio",
         { tanner },
-        { path = "elemental", held = { [7077] = 2, [7079] = 1 } }
+        { follow = "elemental", held = { [7077] = 2, [7079] = 1 } }
     )
     specialization("progressione-professioni-specializzazione-esclusa", { tanner }, {
-        path = "dragonscale",
+        follow = "dragonscale",
         done = { [5146] = true },
         spells = { [10658] = true },
     })
     specialization(
         "progressione-professioni-specializzazione-ingegneria",
-        { row(202, "Ingegneria", 190) },
-        { path = "gnomish" }
+        { row(202, "Ingegneria", 210) },
+        { follow = "gnomish" }
     )
     specialization("progressione-professioni-specializzazione-nessuna", { row(171, "Alchimia", 210) }, {})
     specialization("progressione-professioni-specializzazione-sartoria", { row(197, "Sartoria", 240) }, {})

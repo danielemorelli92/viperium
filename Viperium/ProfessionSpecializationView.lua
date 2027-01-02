@@ -1,8 +1,9 @@
 local _, addon = ...
--- The chapter "Specializzazione" of a profession: a card for each path on top,
--- the steps of the chosen one below, and beside them whom it suits, what it
--- makes, who has it in the guild and what to know before choosing. It stands
--- under the banner of the page Professioni (ProfessionLayout).
+-- The chapter "Specializzazione" of a profession. First the paths side by side
+-- (ProfessionSpecializationChoice); once one is chosen, its card on top, its
+-- steps below, and beside them whom it suits, what it makes, who has it in the
+-- guild and what to know. A special quest has a card of its own. It stands under
+-- the banner of the page Professioni (ProfessionLayout).
 local L, Theme, Art = addon.L, addon.Theme, addon.Art
 local Card, Guides, Spec = addon.PictureCard, addon.Guides, addon.Specializations
 local Data = addon.SpecializationData
@@ -32,15 +33,27 @@ function View.new(page, parent)
     frame:SetAllPoints(parent)
     frame:Hide()
     local self = setmetatable({ page = page, core = page.core, frame = frame, cards = {}, icons = {} }, View)
-    self.title = Theme.text(frame, "bar", colors.goldTitle)
-    self.title:SetWordWrap(false)
-    self.chip = Theme.chip(frame, "grey", "")
     self.follow = addon.FollowButton.new(frame, self.core, 30)
     self.makes = Theme.choices(frame, T.makes, function(index)
         Spec.setMakes(self.core, index == 1)
         self:redraw()
     end, true, 28)
     self.steps = addon.StepList.new(frame)
+    self.change = Theme.actionButton(frame, "secondary", T.change, 150, function()
+        self.choosing = true
+        self.page.scroll:SetVerticalScroll(0)
+        self:redraw()
+    end, 30)
+    self.choice = addon.ProfessionSpecializationChoice.new(frame, self.core, {
+        choose = function(key)
+            self:choose(key)
+        end,
+        back = function()
+            self:forget()
+            self.page.scroll:SetVerticalScroll(0)
+            self:redraw()
+        end,
+    })
     self.side = CreateFrame("Frame", nil, frame)
     self.parts = {}
     for _, key in ipairs({ "why", "creates", "guild", "know" }) do
@@ -48,9 +61,6 @@ function View.new(page, parent)
     end
     self.message = Theme.text(frame, "body", colors.secondary)
     self.message:SetWordWrap(true)
-    self.back = Theme.actionButton(frame, "secondary", T.levelling, 150, function()
-        page:openChapter(1)
-    end, 30)
     return self
 end
 
@@ -58,15 +68,19 @@ function View:redraw()
     self.page:layout()
 end
 
--- The professions of a row of the page: two of them may be joined.
-local function professionsOf(selected)
-    local rows = selected.id == "combined" and { selected.fishing, selected.cooking }
-        or { selected, selected.farmingSkinning or selected.gathering }
-    local ids = {}
-    for index, row in ipairs(rows) do
-        ids[index] = row.id
+--- Where the joystick begins: on the advised path, then on the step to do.
+function View:begin()
+    if not self.key then
+        return self.choice.begin
     end
-    return ids
+    local row = self.steps.rows[self.steps.next or 0]
+    local button = row and row.buttons[1]
+    return button and button:IsShown() and button or nil
+end
+
+--- Back to what was chosen: neither comparing nor on a special quest.
+function View:forget()
+    self.choosing, self.special = nil, nil
 end
 
 -- Actions ---------------------------------------------------------------------
@@ -88,7 +102,9 @@ function run.spots(self, target)
 end
 
 function run.path(self, key)
-    self:choose(key)
+    self:open(key)
+    self.page.scroll:SetVerticalScroll(0)
+    self:redraw()
 end
 
 function run.leveling(self)
@@ -97,6 +113,12 @@ end
 
 function run.craft(self, profession)
     self.core.recipes:openProfession(profession)
+end
+
+function run.gather(self, request)
+    if self.page.openGathering then
+        self.page.openGathering(request)
+    end
 end
 
 function run.order(self)
@@ -130,11 +152,32 @@ end
 
 -- Drawing -----------------------------------------------------------------------
 
+--- Takes a path to follow: its guide opens, Guidami puts its steps first, and in
+--- Panoramica it takes the place of the one followed before.
 function View:choose(key)
-    Spec.choose(self.core, key)
-    self.key = key
+    local core, guides = self.core, Guides.of(self.core)
+    local before = Spec.followed(core, Data.paths[key].profession)
+    local old = before and before ~= key and Guides.id("specialization", before)
+    Spec.follow(core, key)
+    if old and guides:own() and guides:follows(old) then
+        guides:follow(old, false)
+        guides:follow(Guides.id("specialization", key), true)
+    end
+    self:forget()
     self.page.scroll:SetVerticalScroll(0)
-    self:redraw()
+    self.page:refresh(true)
+end
+
+-- Opens the page where a path is: its guide when it is the followed one, else
+-- the choice it is in.
+function View:open(key)
+    local path = Data.paths[key]
+    self:forget()
+    if path.special then
+        self.special = key
+    else
+        self.choosing = Spec.followed(self.core, path.profession) ~= key or nil
+    end
 end
 
 -- The word above the name of a path: how it stands, or that it is the advised
@@ -155,36 +198,36 @@ local function standing(core, guide, advised)
     end
 end
 
+-- The card of the followed path and those of the special quests, in a row.
 function View:drawCards(keys, width, top)
-    local columns = math.min(#keys, width >= 860 and 5 or 3)
-    -- A row of its own for what does not fill it: no card alone at the end.
-    if #keys > columns then
-        columns = math.ceil(#keys / 2)
-    end
-    local wide = math.min(420, math.floor((width - (columns - 1) * cardGap) / math.max(1, columns)))
+    local wide = math.floor((width - (#keys - 1) * cardGap) / math.max(1, #keys))
     for index = 1, math.max(#keys, #self.cards) do
         local key, card = keys[index], self.cards[index]
         if key and not card then
             card = Card.new(self.frame, self.core.platform, function(own)
-                self:choose(own.key)
+                self:open(own.key)
+                self:redraw()
             end)
             self.cards[index] = card
         end
         card:SetShown(key ~= nil)
         if key then
             local guide = Spec.read(self.core, key)
-            local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
+            local followed = not guide.path.special
             card.key = key
-            card:SetSize(wide, cardHeight)
+            card:SetSize(followed and wide or math.min(wide, 480), cardHeight)
             card:ClearAllPoints()
-            card:SetPoint("TOPLEFT", column * (wide + cardGap), -top - row * (cardHeight + cardGap))
+            card:SetPoint("TOPLEFT", (index - 1) * (wide + cardGap), -top)
             local kind, tone = standing(self.core, guide, self.advised[key] and key)
+            if followed and guide.state ~= "learned" then
+                kind, tone = addon.joined(T.following, kind), colors.successText
+            end
             Card.set(card, {
                 kind = kind,
                 tone = tone,
                 title = guide.name,
                 info = T.paths[key],
-                subject = { file = Art.professionPicture(guide.path.profession) },
+                subject = { file = Art.specializationPicture(key, guide.path.profession) },
                 fraction = guide.state ~= "closed" and guide.done / math.max(1, guide.total) or nil,
                 count = guide.state ~= "closed" and L.guideRank:format(guide.done, guide.total) or nil,
                 finished = guide.finished,
@@ -192,7 +235,7 @@ function View:drawCards(keys, width, top)
             })
         end
     end
-    return top + math.ceil(#keys / math.max(1, columns)) * (cardHeight + cardGap)
+    return top + (#keys > 0 and cardHeight + cardGap or 0)
 end
 
 -- A part of the side at `y`; the height it reaches.
@@ -272,129 +315,129 @@ function View:drawSide(guide, x, top, width)
         path.parent and T.notes.masters or not path.special and T.notes[path.profession] or nil,
     }
     notes[#notes + 1] = T.notes[guide.key]
+    if not path.special and (guide.state == "open" or guide.state == "started") then
+        table.insert(notes, 1, T.freeNow)
+    end
     y = placePart(parts.know, T.know, Names.prose(table.concat(notes, "\n\n")), y, width)
     side:SetHeight(math.max(1, y))
     return top + y
 end
 
--- A profession with nothing to choose says so, and where to go on.
-function View:drawNone(professions, special, top, width)
-    local names = {}
-    for index, id in ipairs(professions) do
-        names[index] = L.professionNames[id]
-    end
-    local name = names[2] and T.both:format(names[1], names[2]) or names[1]
-    Theme.setText(self.message, special and T.noneSpecial:format(name) or T.noneText)
-    self.message:Show()
-    self.message:ClearAllPoints()
-    self.message:SetWidth(math.min(width, 620))
-    if special then
-        self.message:SetPoint("TOPLEFT", 0, -top)
-        return top + math.ceil(self.message:GetStringHeight() or 16) + 12
-    end
-    Theme.setText(self.title, T.none:format(name))
-    self.title:Show()
-    self.title:ClearAllPoints()
-    self.title:SetPoint("TOPLEFT", 0, -top - 4)
-    self.message:SetPoint("TOPLEFT", 0, -top - 34)
-    local y = top + 34 + math.ceil(self.message:GetStringHeight() or 16) + 14
-    self.back:Show()
-    self.back:ClearAllPoints()
-    self.back:SetPoint("TOPLEFT", 0, -y)
-    return y + 30
-end
-
--- The name of the chosen path, how it stands and "In Panoramica".
+-- "In Panoramica", the way back to the choice, and who makes the things asked.
 function View:drawHead(guide, top, width)
-    self.title:Show()
-    Theme.setText(self.title, guide.name)
-    self.title:ClearAllPoints()
-    self.title:SetPoint("TOPLEFT", 0, -top - 8)
-    local kind = standing(self.core, guide, self.advised[guide.key] and guide.key)
-    self.chip:SetShown(kind ~= nil)
-    if kind then
-        Theme.setChip(
-            self.chip,
-            guide.finished and "green" or self.advised[guide.key] and "gold" or "grey",
-            kind
+    local right = self.across
+    self.change:SetShown(self.chooses)
+    if self.chooses then
+        local followed = not guide.path.special
+        Theme.setText(
+            self.change.label,
+            guide.state == "learned" and followed and T.compare
+                or (followed or self.followed) and T.change
+                or T.chooseTitle
         )
-        self.chip:ClearAllPoints()
-        self.chip:SetPoint("LEFT", self.title, "RIGHT", 12, 0)
-        -- On a narrow page only the card says it.
-        local taken = Theme.textWidth(self.title, 9) + 12 + self.chip:GetWidth() + 12 + self.follow:GetWidth()
-        self.chip:SetShown(taken <= width)
+        self.change:SetWidth(math.max(150, math.ceil(Theme.textWidth(self.change.label, 7)) + 28))
+        self.change:ClearAllPoints()
+        self.change:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", right, -top - 3)
+        right = right - self.change:GetWidth() - 10
     end
     addon.FollowButton.set(
         self.follow,
         not guide.finished and guide.state ~= "closed" and Guides.id("specialization", guide.key) or nil
     )
     self.follow:ClearAllPoints()
-    self.follow:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", width, -top - 3)
-    top = top + headHeight
+    self.follow:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", right, -top - 3)
     local making = (guide.state == "open" or guide.state == "started") and Spec.crafts(guide.key)
     self.makes:SetShown(making)
     if making then
         Theme.selectChoice(self.makes, Spec.makes(self.core) and 1 or 2)
         self.makes:ClearAllPoints()
-        self.makes:SetPoint("TOPLEFT", 0, -top)
-        top = top + Theme.layoutChoices(self.makes, width) + 10
+        self.makes:SetPoint("TOPLEFT", 0, -top - 4)
+        Theme.layoutChoices(self.makes, width)
     end
-    return top
+    -- A row of buttons on the steps, or nothing above them.
+    return top + (making and 38 or headHeight)
 end
 
---- Draws the chapter for a row of the page from `top`, at the path `wanted` when
---- one is asked for; the height reached.
+-- The first moment: the paths side by side and, under them, the special quests.
+function View:drawChoice(owner, specials, width, top)
+    local core, followed = self.core, self.followed
+    for _, widget in ipairs({ self.follow, self.change }) do
+        widget:Hide()
+    end
+    self.steps:draw({}, width, 0, top)
+    top = self.choice:draw({
+        keys = Spec.options(core, owner, followed ~= nil),
+        advised = self.advised,
+        following = followed,
+        profession = owner,
+        standing = function(row)
+            if row.key == followed and row.state ~= "learned" then
+                return T.following, colors.successText
+            end
+            return standing(core, row, self.advised[row.key] and row.key)
+        end,
+    }, width, top)
+    return self:drawCards(specials, width, top)
+end
+
+--- Draws the chapter for a row of the page from `top`, where the path `wanted`
+--- is when one is asked for; the height reached.
 function View:draw(selected, width, top, wanted)
     local core = self.core
-    local professions = professionsOf(selected)
-    local keys = Spec.keys(professions)
-    local owner = professions[1]
-    if self.owner ~= owner or self.character ~= core.character then
-        self.owner, self.character, self.key = owner, core.character, nil
-    end
-    self.key = wanted or self.key
-    local present, real = false, false
-    for _, key in ipairs(keys) do
-        present = present or key == self.key
-        real = real or not Data.paths[key].special
-    end
-    if not present then
-        self.key = Spec.first(core, professions)
+    local professions = Spec.professions(selected)
+    local specials, owner = Spec.specials(core, professions), nil
+    if self.owner ~= professions[1] or self.character ~= core.character then
+        self.owner, self.character = professions[1], core.character
+        self:forget()
     end
     self.advised = {}
     for _, profession in ipairs(professions) do
+        owner = owner or Spec.options(core, profession)[1] and profession or nil
         local key, reason = Spec.advised(core, profession)
         if key then
             self.advised[key] = reason
         end
     end
-    for _, widget in ipairs({ self.title, self.chip, self.makes, self.message, self.back, self.side }) do
+    if wanted and Spec.shown(core, wanted) then
+        self:open(wanted)
+    end
+    self.followed = owner and Spec.followed(core, owner)
+    self.chooses, self.across = owner ~= nil, width
+    for _, widget in ipairs({ self.makes, self.message, self.side }) do
         widget:Hide()
     end
-    if not real then
-        top = self:drawNone(professions, #keys > 0, top, width)
+    self.choice.frame:Hide()
+    local special = self.special
+    special = special and Spec.shown(core, special) and special or not owner and specials[1] or nil
+    self.key = special or not self.choosing and self.followed or nil
+    if not self.key then
+        return self:drawChoice(owner, specials, width, top)
     end
-    local after = self:drawCards(keys, width, top)
-    if #keys == 0 then
-        addon.FollowButton.set(self.follow, nil)
-        self.steps:draw({}, width, 0, top)
-        return top
+    local cards = { self.followed }
+    for _, key in ipairs(specials) do
+        cards[#cards + 1] = key
     end
+    top = self:drawCards(cards, width, top)
     local guide = Spec.read(core, self.key)
     local across = width >= narrow
     local main = across and width - sideWidth - columnGap or width
-    top = self:drawHead(guide, after, main)
+    local after = top
+    top = self:drawHead(guide, top, main)
     for _, step in ipairs(guide.steps) do
         step.buttons = step.state ~= "done" and buttons(self, step) or nil
     end
-    local now = guide.next
+    local now, page = guide.next, self.page
+    if now and now.buttons and now.buttons[1] and page.guideToggle:IsShown() and not page.farmingEnabled then
+        -- One golden button on a page: «Guidami», until it is started.
+        now.buttons[1].quiet = true
+    end
     for _, step in ipairs(guide.steps) do
         -- The next step has its buttons under it, the others one on the side.
         if step ~= now and step.buttons then
             step.side, step.buttons = step.buttons[1], nil
         end
     end
-    local bottom = self.steps:draw(guide.steps, main, 0, top)
+    local bottom = self.steps:draw(guide.steps, main, 0, top, guide.at)
     if guide.text then
         Theme.setText(self.message, Names.prose(guide.text))
         self.message:Show()

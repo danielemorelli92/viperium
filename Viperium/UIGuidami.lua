@@ -44,6 +44,9 @@ function UI:followProfessions(inputsChanged, quiet)
             end
         end
     end
+    if ready and not onPage and professions.guided and professions:renewSpecialization() then
+        self:refreshGuidamiObjective(professions)
+    end
     if professions.guidamiDue and quiet then
         if onPage or not professions.guided then
             professions.guidamiDue = nil
@@ -167,6 +170,7 @@ local function stepOnMap(core, professions)
         or not step
         or step.mode ~= "on"
         or not professions.farmingEnabled
+        or professions.guidamiState and professions.guidamiState.special
         or professions.owner ~= core.character
         or professions.guild ~= core.guild
         or not addon.isInteger(step.left, 1, 1000000)
@@ -427,10 +431,10 @@ function UI:createGuidamiObjective()
                     target.label,
                     "guidami"
                 )
-            elseif target and target.area then
+            elseif target and (target.area or target.spots) then
                 opened = addon.ItemSources.show(
                     self.core,
-                    { spots = { target.area }, place = target },
+                    { spots = target.spots or { target.area }, place = target },
                     target.map,
                     target.label,
                     "guidami"
@@ -461,8 +465,14 @@ function UI:createGuidamiObjective()
             return self:canOpenGuidamiProfession()
         end,
         page = function()
+            local view = self.rewardRecipeMaterials
             self.page = "rewardRecipeMaterials"
             self:show()
+            -- The step is told by the chapter it belongs to.
+            local chapter = view and view.guidamiState and view.guidamiState.special and 2 or 1
+            if view and (view.chapter or 1) ~= chapter then
+                view:openChapter(chapter)
+            end
         end,
     })
     self.guidamiObjective = card
