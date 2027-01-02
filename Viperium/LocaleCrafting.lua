@@ -378,6 +378,8 @@ L.recipeTierCount = "%d ricette"
 L.recipeTierCountOne = "1 ricetta"
 -- "Name: value": a page shows them as rows (RecipeSources.fact).
 L.recipeSourceVendor = "Venditore: %s"
+-- After the merchant or the quest of a feast.
+L.recipeSourceSeason = "solo durante l’evento %s"
 L.recipeSourcesTitle = "Dove si trova"
 L.recipeStatusTitle = "Situazione"
 L.recipeSourceQuest = "Missione: %s"

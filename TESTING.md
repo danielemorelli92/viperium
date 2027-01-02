@@ -2019,3 +2019,11 @@ Close and open the game again: there are new files. Alone: Diagnostica › Prove
 6. Who organizes logs in twenty minutes before: within a minute the list is complete.
 7. A quarter of an hour after the beginning the list is the one of always.
 8. If **Riparazioni** never appears, send the diagnostics: the client does not give `GetInventoryItemDurability`.
+
+## Merchants of a feast (owner, 2027-01-02, NOT RUN on Forever)
+
+Needs a character who met a merchant of the feast, or a guild that did.
+
+1. Leatherworking at 290, after 2 January at 6: the guide and Guidami no longer say «Impara Winter Boots». With nothing better by price they say Runic Leather Headband, from Jase Farlane at Light's Hope Chapel.
+2. Ricette, Pattern: Winter Boots: «Venditore» ends with «solo durante l’evento Winter Veil».
+3. During a feast (Darkmoon Faire from 8 February in Mulgore, or the next Winter Veil), a recipe of its merchants in Guidami has the row «Resta fino a» with day and hour.

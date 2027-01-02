@@ -975,3 +975,16 @@ test("the owned recipe list joins bags, bank and inbox with the place of each co
     record.farmInventory.mailbox = { slots = {}, observedAt = seen + 60 }
     equal(#core.recipes:find("bags"), 2)
 end)
+
+test("a recipe that only a feast gives says so", function()
+    local Sources, L = addon.RecipeSources, addon.L
+    local function first(item)
+        return Sources.text(Sources.of({ item = item }))
+    end
+    local veil = L.recipeSourceSeason:format(L.worldEventShort.winterVeil)
+    equal(first(34262), L.recipeSourceVendor:format("Penney Copperpinch, Orgrimmar 53.2, 65.9, " .. veil))
+    assert(first(17720):find(veil, 1, true))
+    assert(first(21724):find(L.worldEventShort.lunarFestival, 1, true))
+    assert(first(22729):find(L.worldEventShort.darkmoonFaire, 1, true))
+    assert(not first(15734):find("evento", 1, true))
+end)

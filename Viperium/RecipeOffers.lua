@@ -401,6 +401,11 @@ function Offers.list(prices, skill, saved, stock)
         end
         local price = row.pattern and prices:pattern(row.pattern)
         local vendor = price or row.cost
+        -- The merchants of a feast sell only while it runs.
+        local sale = addon.WorldEvents.sale(platform, row.pattern, row.place and row.place.npc)
+        if sale and not sale.finish then
+            vendor = nil
+        end
         local auction = row.pattern and onSale(prices, row.pattern)
         if auction and (not vendor or auction < vendor) then
             add(row, { source = "auction", cost = auction, seen = true, pattern = row.pattern })

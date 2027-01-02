@@ -120,6 +120,26 @@ local function learningSentence(how, where, pattern, price)
     return table.concat(parts, " ")
 end
 
+-- Until when the merchant of a feast sells a recipe: the event and a moment as
+-- "oggi 06:00"; nil for one who is always there.
+local function seasonEnd(platform, recipe, npc)
+    local sale = recipe.source == "vendor" and addon.WorldEvents.sale(platform, recipe.pattern, npc)
+    if sale and sale.finish then
+        return L.worldEventShort[sale.key], addon.CalendarWords.nearMoment(sale.finish, platform:serverTime())
+    end
+end
+
+local function seasonSentence(platform, recipe, npc)
+    local event, finish = seasonEnd(platform, recipe, npc)
+    return event and L.learningWords.season:format(event, finish) or nil
+end
+
+--- The same as a row of the Guidami window.
+function View:seasonFact(recipe, npc)
+    local event, finish = seasonEnd(self.core.platform, recipe, npc)
+    return event and { L.guidamiFacts.leaves, finish } or nil
+end
+
 -- Where the recipe of a guided Leatherworking step is learned (list of Facts).
 local function leatherLearningFacts(platform, route)
     local recipe, preview = route.recipe, route.preview or {}
@@ -130,7 +150,8 @@ local function leatherLearningFacts(platform, route)
             recipe.pattern and itemLabel(platform, recipe.pattern)
         ),
     }
-    facts[2] = preview.minimum
+    facts[2] = seasonSentence(platform, recipe, preview.npc or recipe.npc)
+    facts[#facts + 1] = preview.minimum
         and L.learningWords.needs:format(L.rewardLeatherLearnSkill:format(preview.minimum))
     return facts
 end
@@ -147,15 +168,17 @@ end
 local function routeLearning(platform, step, place, price)
     local recipe = step.recipe
     local pattern = recipe.pattern and addon.NameCatalog.itemName(platform, recipe.pattern)
-    return {
+    local facts = {
         learningSentence(
             L.professionRouteLearnType[recipe.source],
             place and learningPlace(platform, place, L.professionRoutePlaces[place.place]),
             pattern and addon.Widgets.display(pattern),
             price
         ),
-        place and place.note and L.professionRouteNotes[place.note] or nil,
+        seasonSentence(platform, recipe, place and place.npc),
     }
+    facts[#facts + 1] = place and place.note and L.professionRouteNotes[place.note] or nil
+    return facts
 end
 
 -- What learning a recipe costs: the price a trainer or merchant showed this
@@ -275,6 +298,7 @@ function View:recipeFacts(route)
         facts[#facts + 1] =
             { recipe.source == "auction" and labels.auction or labels.cost, prices:money(cost) }
     end
+    facts[#facts + 1] = self:seasonFact(recipe, npc)
     facts[#facts + 1] = self:marketFact(recipe)
     return facts
 end

@@ -34,6 +34,21 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.164.0",
+        {
+            "crafting",
+            "fixed",
+            "Venditori delle feste",
+            "Le loro ricette compaiono solo a festa in corso, con scritto fino a quando resta il venditore.",
+        },
+        {
+            "crafting",
+            "better",
+            "Ricette",
+            "Si legge a quale festa appartiene una ricetta.",
+        },
+    },
+    {
         version = "3.163.0",
         {
             "overview",

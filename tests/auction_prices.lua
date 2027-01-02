@@ -2559,3 +2559,63 @@ test("the texts of the professions admit no gap and no estimate", function()
         end
     end
 end)
+
+-- 2 January 2027: "Impara Winter Boots" an hour after the end of Winter Veil.
+test("the merchant of a feast is advised only while it runs", function()
+    local reader, Date = addon.RecipeItemReader.read, addon.CalendarDate
+    local prices, state, values = learner(165, { [44953] = { 34086, { { 8170, 4 } } } }, { 19058 })
+    addon.RecipeItemReader.read = function(_, item)
+        return item == 34262 and { item = item, spell = 44953, profession = 165, rank = 285 } or nil
+    end
+    local trades = prices.platform.api.C_TradeSkillUI
+    trades.GetRecipeInfo = function(id)
+        return id == 44953 and { name = "Winter Boots", learned = false, maxTrivialLevel = 320 } or nil
+    end
+    local store = prices:store()
+    store.recipes[34262] =
+        { spell = 44953, skill = 165, rank = 285, npc = "Nardstrum Copperpinch", map = 1458 }
+    store.patterns[34262] = 5000
+    store.vendors[17194] = 2
+    local skill = { id = 165, name = "Leatherworking", rank = 290, maximum = 300 }
+    local function offered()
+        for _, offer in ipairs(addon.RecipeOffers.list(prices, skill, values, none)) do
+            if offer.id == 44953 then
+                return offer.learn
+            end
+        end
+    end
+    local view = setmetatable({ core = prices.core }, { __index = addon.RewardRecipeMaterialsView })
+    local boots =
+        { id = 44953, source = "vendor", pattern = 34262, npc = "Nardstrum Copperpinch", price = 5000 }
+    local function leaves()
+        for _, fact in ipairs(view:recipeFacts({ recipe = boots })) do
+            if fact[1] == addon.L.guidamiFacts.leaves then
+                return fact[2]
+            end
+        end
+    end
+    local ok, problem = pcall(function()
+        prices.core.prices = prices
+        state.now = Date.parseRome("01/01/2027 12:00")
+        equal(offered().source, "vendor")
+        equal(prices:vendor(17194), 2)
+        equal(leaves(), "domani 06:00")
+        state.now = Date.parseRome("02/01/2027 06:05")
+        equal(offered(), nil)
+        equal(prices:vendor(17194), nil)
+        equal(leaves(), nil)
+        -- What takes its place is sold all year: Jase Farlane's headband.
+        local route = addon.ProfessionChoice.leatherworking(prices, skill, "Horde", nil, none)
+        equal(route.recipe.id, 19082)
+        -- Somebody may still auction the pattern.
+        store.items[34262] = { p = 7000, q = 1, t = state.now }
+        equal(offered().source, "auction")
+        -- Any pattern of the same merchants, also one not in our data.
+        store.items[34262] = nil
+        store.recipes[34262], store.recipes[999001] = nil, store.recipes[34262]
+        store.patterns[999001] = 5000
+        equal(offered(), nil)
+    end)
+    addon.RecipeItemReader.read = reader
+    assert(ok, problem)
+end)

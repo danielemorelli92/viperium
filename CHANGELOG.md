@@ -9,6 +9,10 @@
 - **Before a Raid, bags and repairs**: from the day before, the event says how many potions, elixirs and foods for your role are in your bags and how worn the worst piece is. In the last hour the list of who comes says how many have everything; what each one lacks is for who organizes. One notice half an hour before, only to who lacks something, with its entry in Avvisi and in Suoni.
 - All of it with the joystick too, and in Diagnostica › Prove. New files: close and open the game again. Not tried in the game.
 
+## 3.164.0
+
+- **The guide of a profession no longer sends to a merchant of a feast that is over.** At 290 in Leatherworking it still said «Impara Winter Boots» from Nardstrum Copperpinch, who leaves with Winter Veil. Now the recipe is offered only while the feast runs, or while somebody auctions it, and then the window says «Resta fino a» with day and hour. The same holds for every recipe of the merchants of Winter Veil, of the Lunar Festival and of the Darkmoon Faire, and for Holiday Spices and Holiday Spirits. Where a recipe comes from now names the feast. Not tried in the game.
+
 ## 3.163.0
 
 - **On every item, who in the guild can make it**: «Lo fanno» and up to three names, in green who is online, then how many others. It comes from the recipes members already share; nothing new is sent. Nothing is written when nobody can. Opzioni turns it off. Not tried in the game.
