@@ -118,6 +118,13 @@ end
 -- Zone maps behind the battlegrounds (client uiMapIDs of the classic zones).
 local battlegroundMaps = { [Model.pvp.warsong] = 1460, [Model.pvp.arathi] = 1461, [Model.pvp.alterac] = 1459 }
 
+-- The client may list as one a dungeon that has several wings here.
+local whole = {
+    ["Dire Maul"] = "direMaulWest",
+    ["Scarlet Monastery"] = "scarletCathedral",
+    ["Blackrock Spire"] = "lowerBlackrockSpire",
+}
+
 --- The banner subject of a signal or of a draft with the same fields.
 function Parts.subject(core, row)
     local platform = core.platform
@@ -125,7 +132,7 @@ function Parts.subject(core, row)
     if row.kind == "dungeon" then
         local activity = addon.SignalReader.activity(platform, row.activity)
             or { id = row.activity, name = row.activityName or "" }
-        key = Needs.dungeonKey(core, activity)
+        key = Needs.dungeonKey(core, activity) or whole[activity.name]
     elseif row.kind == "help" then
         local quest = row.quests[1] and addon.DungeonCatalogue.quest(row.quests[1])
         key = quest and quest.dungeons[1]
@@ -422,8 +429,9 @@ function Parts.needsLine(needs)
 end
 
 --- The role question: three toggles over an even strip. choice:set(mask)
---- shows a mask; a click reports the new one.
-function Parts.roleChoice(parent, height, onChange)
+--- shows a mask; a click reports the new one. `large` draws them as the group
+--- finder of the game: the emblem over the name, with a box to tick.
+function Parts.roleChoice(parent, height, onChange, large)
     local strip = CreateFrame("Frame", nil, parent)
     strip:SetHeight(height)
     strip.roles = {}
@@ -447,6 +455,21 @@ function Parts.roleChoice(parent, height, onChange)
         control.mark = Theme.rectangle(control, colors.gold, "ARTWORK")
         Theme.sideMark(control.mark, control)
         control.mark:SetWidth(2)
+        if large then
+            control.icon:ClearAllPoints()
+            control.icon:SetSize(height - 32, height - 32)
+            control.icon:SetPoint("TOP", 0, -5)
+            local width = math.ceil(Theme.textWidth(control.label, 7)) + 1
+            local box = CreateFrame("Frame", nil, control)
+            box:SetSize(16, 16)
+            box:SetPoint("BOTTOM", -(width + 6) / 2, 6)
+            Theme.roundBox(box, colors.well, colors.frame, 16)
+            control.tick = Theme.icon(box, "check", 12, colors.goldTitle)
+            control.tick:SetPoint("CENTER")
+            control.label:ClearAllPoints()
+            control.label:SetPoint("LEFT", box, "RIGHT", 6, 0)
+            control.label:SetWidth(width)
+        end
         strip.roles[index] = control
     end
     local function arrange(_, width)
@@ -472,6 +495,9 @@ function Parts.roleChoice(parent, height, onChange)
             control.label:SetTextColor(unpack(selected and colors.selectedText or colors.muted))
             Parts.roleIcon(control.icon, role.name, selected and 1 or 0.55)
             control.mark:SetShown(selected)
+            if control.tick then
+                control.tick:SetShown(selected)
+            end
         end
     end
     return strip

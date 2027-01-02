@@ -497,14 +497,32 @@ end
 list:start("specialization")
 do
     local view = list.rehearsal.window.views.rewardRecipeMaterials
-    local guide = runtime.Specializations.read(list.rehearsal.core, "weaponsmith")
-    assert(view.chapter == 2 and view.specialization.key == "weaponsmith")
+    local Spec, stage = runtime.Specializations, list.rehearsal.core
+    local page = view.specialization
+    local guide = Spec.read(stage, "weaponsmith")
+    -- First the choice, then the guide of what was chosen, which Guidami follows.
+    assert(view.chapter == 2 and not page.key and page.choice.frame:IsShown())
+    assert(page.choice.columns[1].box:IsShown() and not view.guidamiState.special)
+    page.choice.columns[2].press()
+    assert(Spec.followed(stage, 164) == "weaponsmith" and page.key == "weaponsmith")
+    assert(not page.choice.frame:IsShown() and view.guidamiState.special == "weaponsmith")
+    assert(view.guideToggle:IsShown())
     assert(guide.state == "started" and guide.next.note == runtime.L.guideRank:format(1, 4))
     -- Blacksmithing and Mining share the page: each path opens as it is asked for.
     view:showSkill(186, "darkIron")
-    assert(view.chapter == 2 and view.specialization.key == "darkIron")
+    assert(view.chapter == 2 and page.key == "darkIron")
+    -- The card of the followed one goes back to it; "Cambia scelta" compares.
+    page.cards[1]:Click()
+    assert(page.key == "weaponsmith")
+    page.change:Click()
+    assert(page.choice.frame:IsShown())
+    page.choice.back:Click()
+    assert(page.key == "weaponsmith")
+    -- Another path opens the choice it is in.
     view:showSkill(164, "armorsmith")
-    assert(view.specialization.key == "armorsmith")
+    assert(page.choice.frame:IsShown())
+    page.choice.columns[1].press()
+    assert(page.key == "armorsmith" and view.guidamiState.special == "armorsmith")
 end
 list.rehearsal:finish(true)
 

@@ -462,8 +462,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     end
     presentMapButtons(self, batch)
     diagnose(self, batch)
-    self.guidamiState = not batch.complete and self:guidamiStateFor(batch) or nil
-    self:presentOpener(farm.readProfession, self.guidamiState)
+    local state = not batch.complete and self:guidamiStateFor(batch) or nil
+    self:presentOpener(farm.readProfession, state)
+    self:chooseGuided(state, skill)
     self.guidamiInputsPending = nil
     self:layout()
     if self.farmingEnabled and self.guidamiChanged then

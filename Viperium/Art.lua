@@ -93,6 +93,19 @@ Art.professionPictures = {
     [356] = "ProfFishing",
     [393] = "ProfLeather",
 }
+-- The specializations of the professions; the special quests have none.
+Art.specializationPictures = {
+    armorsmith = "SpecArmorsmith",
+    weaponsmith = "SpecWeaponsmith",
+    swordsmith = "SpecSwordsmith",
+    hammersmith = "SpecHammersmith",
+    axesmith = "SpecAxesmith",
+    dragonscale = "SpecDragonscale",
+    elemental = "SpecElemental",
+    tribal = "SpecTribal",
+    gnomish = "SpecGnomish",
+    goblin = "SpecGoblin",
+}
 -- In the order of Locale competitionKinds.
 Art.competitionPictures =
     { "ProfFishing", "ProfHerbalism", "EventHunt", "EventDuel", "EventTrophy", "RepWarsong" }
@@ -107,6 +120,12 @@ end
 --- The picture of a profession by skill line; the guild fire for others.
 function Art.professionPicture(id)
     return Art.picture(Art.professionPictures[id] or "GuildFire")
+end
+
+--- The picture of a specialization, else the one of its profession.
+function Art.specializationPicture(key, profession)
+    local own = Art.specializationPictures[key]
+    return own and Art.picture(own) or Art.professionPicture(profession)
 end
 
 function Art.competitionPicture(kind)

@@ -299,31 +299,37 @@ test("the quick panel offers what waits, the last dungeon and those of the level
                 }
         end,
     }
-    local function ids()
+    local function ids(everything)
         local found = {}
-        for index, row in ipairs(b.groups:quickRows(now(b))) do
-            found[index] = row.id .. (row.last and " last" or "") .. (row.key and " open" or "")
+        for index, rows in ipairs({ b.groups:quickRows(now(b), everything) }) do
+            local part = {}
+            for at, row in ipairs(rows) do
+                part[at] = row.id:gsub("dungeon/", "") .. (row.key and " open" or "")
+            end
+            found[index] = table.concat(part, ", ")
         end
-        return table.concat(found, ", ")
+        return table.concat(found, " | ")
     end
     -- Level 22: the middle of Bastioni and Torre is as close, Cripta is too high.
-    equal(ids(), "dungeon/82, dungeon/84, dungeon/81")
+    equal(ids(), " | 82, 84, 81")
     local draft = b.groups:dungeonInput(addon.SignalReader.activity(b.platform, 82), now(b))
     equal(draft.xp, true)
     equal(draft.loot, false)
     local status, own = b.groups:publish(draft)
     equal(status, "signalPublished")
-    equal(b.groups:quickRows(now(b))[1].own, true)
+    equal(select(2, b.groups:quickRows(now(b)))[1].own, true)
     b.groups:withdraw(own)
-    equal(ids(), "dungeon/82 last, dungeon/84, dungeon/81")
-    -- A search of another comes first, and its row joins it.
+    equal(ids(), " | 82, 84, 81")
+    -- Every dungeon, also those of other levels.
+    equal(ids(true), " | 82, 84, 81, 83")
+    -- A search of another stands apart, and its row joins it.
     local key = publish(a, dungeon)
     world:step(18)
-    equal(ids(), "dungeon/81 open, dungeon/82 last, dungeon/84")
+    equal(ids(), "81 open | 82, 84")
     equal(b.groups:quickRows(now(b))[1].key, key)
-    -- Refused, it does not come first; its dungeon still says that it is open.
+    -- Refused, it does not call any more; its dungeon still says that it is open.
     b.groups:answerOffer(key, "later")
-    equal(ids(), "dungeon/82 last, dungeon/84, dungeon/81 open")
+    equal(ids(), " | 82, 84, 81 open")
     -- A planned one is no reason not to search now.
     a.groups:withdraw(key)
     world:step(6)

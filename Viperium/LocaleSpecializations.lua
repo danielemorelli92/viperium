@@ -6,6 +6,10 @@ local L = addon.L
 L.specialization = {
     chapters = { "Salire di livello", "Specializzazione" },
     special = "Missione speciale",
+    -- On the ranks, while Guidami leads through the other chapter.
+    first = "Guidami porta prima a %s, poi torna qui",
+    -- The kind of the step in the window of Guidami.
+    guidami = "SPECIALIZZAZIONE · %d DI %d",
     -- On the card of a path, above its name.
     states = {
         learned = "È la tua",
@@ -21,6 +25,7 @@ L.specialization = {
     get = "Procurati %d %s",
     canMake = "Lo sai già creare",
     rankFor = "Si crea con %s a %d",
+    usePattern = "Usa la ricetta che hai nelle borse",
     trainer = "Ricetta dal maestro",
     trainerAt = "Ricetta da %s, %s",
     materials = "Materiali: %s",
@@ -60,6 +65,35 @@ L.specialization = {
     smithMeta = "In %s. Scegli «%s»",
     again = "Torna da %s",
     againMeta = "Ti insegna di nuovo %s",
+    -- The choice, side by side, and the way back to it.
+    chooseTitle = "Scegli la specializzazione",
+    changeTitle = "Cambia specializzazione",
+    chooseText = "Confrontale e scegli quale seguire: la guida ti porta a prenderla passo passo. Qui puoi cambiare quando vuoi.",
+    choose = "Scegli questa",
+    change = "Cambia scelta",
+    compare = "Confronta le altre",
+    backToGuide = "Torna alla guida",
+    howToChange = "Come si cambia",
+    following = "La stai seguendo",
+    toGet = "Per averla",
+    costs = {
+        need = "Requisiti",
+        needText = "livello %d, grado %d",
+        quests = "Missioni da fare",
+        questsText = "%d, già fatte %d",
+        make = "Oggetti da creare",
+        gather = "Altri oggetti da portare",
+        dungeon = "Dungeon",
+        mine = "L'hai già",
+        none = "niente",
+    },
+    ties = {
+        [164] = "Nel gioco vale quando consegni l'ultima missione. Armorsmith e Weaponsmith si escludono: per cambiare si ricomincia la professione.",
+        [165] = "Nel gioco vale quando consegni l'ultima missione: se ne ha una sola e, per ora, poi non si cambia più.",
+        [202] = "Nel gioco vale quando consegni l'ultima missione. Gnomish e Goblin si escludono: per cambiare si ricomincia la professione.",
+        swordsmith = "Nel gioco vale quando consegni l'ultima missione: delle tre maestrie se ne ha una sola.",
+    },
+    freeNow = "Finché non consegni l'ultima missione puoi ancora prenderne un'altra.",
     -- On the side of the steps.
     why = "Per chi è",
     creates = "Cosa crei solo con questa",
@@ -119,15 +153,11 @@ L.specialization = {
     -- What to know before choosing, by path or by profession.
     notes = {
         [164] = "Armorsmith e Weaponsmith si escludono. Per cambiare si ricomincia la professione da capo.",
-        [165] = "Se ne può avere una sola e, per ora, non si cambia nemmeno ricominciando la professione: scegli bene.",
+        [165] = "Se ne può avere una sola e, per ora, non si cambia nemmeno ricominciando la professione.",
         [202] = "Gnomish e Goblin si escludono. Per cambiare si ricomincia la professione da capo.",
         gnomish = "La tessera che ricevi dura 14 giorni e serve solo per imparare ricette nuove dal maestro. Oglethorpe Obnoticus la rinnova per 2 monete d'oro.",
         goblin = "La tessera che ricevi dura 14 giorni e serve solo per imparare ricette nuove dal maestro. Nixx Sprocketspring la rinnova per 2 monete d'oro. Goblin Sapper Charge può usarla ogni ingegnere.",
         masters = "Delle tre maestrie se ne può avere una sola.",
         darkIron = "La Black Forge, dove si fonde, è dentro Blackrock Depths.",
     },
-    none = "%s: nessuna specializzazione",
-    noneText = "In Forever qui non c'è nulla da scegliere: tutte le ricette sono aperte a tutti. Segui la guida per salire di livello.",
-    noneSpecial = "%s non ha specializzazioni, ma ha una missione speciale.",
-    both = "%s e %s",
 }

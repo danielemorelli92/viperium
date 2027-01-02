@@ -34,6 +34,27 @@ L.releaseBlocked =
 -- is in CHANGELOG.md.
 L.releaseChanges = {
     {
+        version = "3.156.0",
+        {
+            "groups",
+            "better",
+            "Finestra di Cerca gruppo",
+            "Più grande, con i ruoli, chi cerca adesso e l'elenco di tutti i Dungeon con i livelli.",
+        },
+        {
+            "rewardRecipeMaterials",
+            "new",
+            "Scegli la specializzazione",
+            "Le strade una accanto all'altra: per chi è ognuna, cosa fa solo lei e cosa ti manca.",
+        },
+        {
+            "rewardRecipeMaterials",
+            "better",
+            "Guida alla specializzazione",
+            "Guidami la mette per prima: con chi parlare, quale ricetta prendere, cosa creare o raccogliere.",
+        },
+    },
+    {
         version = "3.155.0",
         {
             "rewardExperience",

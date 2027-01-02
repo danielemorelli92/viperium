@@ -393,30 +393,40 @@ function Professions:show(chapter)
     self.mouse:openChapter(chapter == "special" and 2 or 1)
 end
 
-local function shownSkill(mouse)
-    for _, skill in ipairs(mouse.skills or {}) do
-        if skill.id == mouse.selectedSkill then
-            return skill
-        end
+--- The choice, or another guide, begins where there is something to do.
+function Professions:settle()
+    Gallery.settle(self)
+    local page = self.inside and self.mouse.chapter == 2 and self.mouse.specialization
+    local seen = page and (page.key or "choice") or nil
+    if seen and seen ~= self.seen then
+        -- Read again: the golden button of the head is known only now.
+        addon.GameWindows.ui.frame.begin, addon.GamepadPage.settling = page:begin(), true
     end
+    self.seen = seen
 end
 
 function Professions:head()
     local mouse = self.mouse
-    local skill = shownSkill(mouse)
+    local skill = mouse:shownSkill()
     if not skill then
         return { title = L.navigationTabs.rewardRecipeMaterials }
     end
     local entry, chapters = self:entryOf(skill), L.specialization.chapters
     -- Started, the guide is stopped from «Altro»: X never undoes.
-    local starts = mouse.guideToggle:IsShown() and not mouse.farmingEnabled and mouse.chapter ~= 2
+    local special = mouse:specialChapter()
+    local second = special ~= nil and mouse.chapter == 2
+    local starts = mouse.guideToggle:IsShown() and not mouse.farmingEnabled
+    -- Among the paths X chooses: no second golden button.
+    if second and mouse.specialization and not mouse.specialization.key then
+        starts = false
+    end
     return {
         title = entry.title,
         text = entry.lines[2],
         subject = entry.subject,
         fraction = entry.fraction,
-        chapters = { { "path", chapters[1] }, { "special", chapters[2] } },
-        chapter = mouse.chapter == 2 and "special" or "path",
+        chapters = special and { { "path", chapters[1] }, { "special", special } } or nil,
+        chapter = second and "special" or "path",
         gold = starts and {
             L.farmToggleOff,
             function()
@@ -430,7 +440,7 @@ end
 --- «Altro» stops the guide and puts the profession in Panoramica.
 function Professions:more()
     local mouse = self.mouse
-    local skill = self.inside and shownSkill(mouse)
+    local skill = self.inside and mouse:shownSkill()
     if not skill then
         return {}
     end

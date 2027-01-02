@@ -69,6 +69,7 @@ local function rewardAccessChanged()
     -- The steps of a specialization follow the same quests.
     if ui.rewardRecipeMaterials then
         ui.rewardRecipeMaterials.questsChanged = true
+        ui.rewardRecipeMaterials.specializationDue = true
     end
 end
 
@@ -492,6 +493,8 @@ local handlers = {
             platform:plain(recipeID),
             platform:plain(baseRecipeID)
         )
+        -- The step of a specialization that sent to learn it is over.
+        rewardAccessChanged()
         -- The guild hears of it from the reading that finds the recipe.
         tradeSkillsChanged()
     end,
